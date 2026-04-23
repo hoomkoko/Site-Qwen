@@ -55,12 +55,6 @@ export function DashboardPendingTasks({
               <th scope="col" style={{ width: 140 }}>
                 Status
               </th>
-              <th scope="col" style={{ width: 110 }}>
-                Owner
-              </th>
-              <th scope="col" style={{ width: 56 }}>
-                Age
-              </th>
               <th scope="col" style={{ width: 60 }}>
                 Action
               </th>
@@ -78,17 +72,13 @@ export function DashboardPendingTasks({
                 <td>
                   <div>
                     <strong>{task.title}</strong>
-                    <span className="ds-table-meta">{task.context}</span>
+                    <span className="ds-table-meta">
+                      {task.context} - {task.owner} - {task.ageLabel}
+                    </span>
                   </div>
                 </td>
                 <td>
                   <SeverityBadge severity={task.severity}>{task.status}</SeverityBadge>
-                </td>
-                <td>
-                  <span className="ds-table-meta">{task.owner}</span>
-                </td>
-                <td>
-                  <span className="ds-table-meta">{task.ageLabel}</span>
                 </td>
                 <td>
                   <Link href={task.href} className="control-secondary-link">

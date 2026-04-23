@@ -42,23 +42,15 @@ export function DashboardRecentBookings({ bookings }: { bookings: BookingRecord[
               <th scope="col" style={{ width: 88 }}>
                 Ref
               </th>
-              <th scope="col" style={{ width: 160 }}>
+              <th scope="col" style={{ width: 150 }}>
                 Customer
               </th>
-              <th scope="col" style={{ width: 160 }}>
-                Tour
-              </th>
+              <th scope="col">Tour</th>
               <th scope="col" style={{ width: 80 }}>
                 Amount
               </th>
               <th scope="col" style={{ width: 88 }}>
-                Payment
-              </th>
-              <th scope="col" style={{ width: 88 }}>
                 Status
-              </th>
-              <th scope="col" style={{ width: 96 }}>
-                Date
               </th>
               <th scope="col" style={{ width: 60 }}>
                 Open
@@ -70,6 +62,7 @@ export function DashboardRecentBookings({ bookings }: { bookings: BookingRecord[
               <tr key={b.id}>
                 <td>
                   <span className="ds-booking-ref">{b.reference}</span>
+                  <span className="ds-table-meta">{b.createdAtLabel}</span>
                 </td>
                 <td>
                   <div>
@@ -84,13 +77,8 @@ export function DashboardRecentBookings({ bookings }: { bookings: BookingRecord[
                   <strong>{formatTRY(bookingNetAmount(b))}</strong>
                 </td>
                 <td>
+                  <span className="ds-table-title">{b.status}</span>
                   <span className="ds-table-meta">{b.paymentStatus}</span>
-                </td>
-                <td>
-                  <span className="ds-table-meta">{b.status}</span>
-                </td>
-                <td>
-                  <span className="ds-table-meta">{b.createdAtLabel}</span>
                 </td>
                 <td>
                   <Link href={`/bookings/${b.id}`} className="control-secondary-link">

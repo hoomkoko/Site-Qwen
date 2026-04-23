@@ -16,7 +16,7 @@ export function SafeResponsiveChart({
   className,
   fallback,
 }: {
-  children: ReactNode;
+  children: ReactNode | ((size: { width: number; height: number }) => ReactNode);
   className?: string;
   fallback?: ReactNode;
 }) {
@@ -80,7 +80,9 @@ export function SafeResponsiveChart({
       data-chart-height={Math.round(size.height)}
     >
       {isReady
-        ? children
+        ? typeof children === 'function'
+          ? children(size)
+          : children
         : (fallback ?? <div className="ds-analytics-chart-fallback" aria-hidden="true" />)}
     </div>
   );

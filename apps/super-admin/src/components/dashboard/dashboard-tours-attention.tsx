@@ -70,12 +70,6 @@ export function DashboardToursAttention({
                 Media health
               </th>
               <th scope="col" style={{ width: 96 }}>
-                Edited by
-              </th>
-              <th scope="col" style={{ width: 96 }}>
-                Published
-              </th>
-              <th scope="col" style={{ width: 120 }}>
                 Actions
               </th>
             </tr>
@@ -91,6 +85,9 @@ export function DashboardToursAttention({
                         Missing: {tour.missingIndicators.slice(0, 2).join(', ')}
                       </span>
                     )}
+                    <span className="ds-table-meta">
+                      {tour.ownerLabel} - {tour.lastPublishedLabel ?? 'Not published'}
+                    </span>
                   </div>
                 </td>
                 <td>
@@ -108,14 +105,6 @@ export function DashboardToursAttention({
                     className={`ds-media-pill ${tour.mediaHealth === 'issue' ? 'ds-media-pill-issue' : tour.mediaHealth === 'warning' ? 'ds-media-pill-warn' : 'ds-media-pill-ok'}`}
                   >
                     {tour.mediaHealthHint}
-                  </span>
-                </td>
-                <td>
-                  <span className="ds-table-meta">{tour.ownerLabel}</span>
-                </td>
-                <td>
-                  <span className="ds-table-meta">
-                    {tour.lastPublishedLabel ?? 'Not published'}
                   </span>
                 </td>
                 <td>
