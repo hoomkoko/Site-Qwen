@@ -27,13 +27,17 @@
   background: rgba(127, 166, 178, 0.14);
 }
 
-.public-site-shell .navbar.site-header {
+.public-site-shell .navbar.site-header,
+.public-site-shell .navbar.site-header.scrolled {
   inset: 0 0 auto;
   border-bottom: 1px solid transparent;
+  padding: 0.65rem 0;
+}
+
+.public-site-shell .navbar.site-header {
   background: linear-gradient(180deg, rgba(20, 35, 43, 0.18) 0%, rgba(20, 35, 43, 0.02) 100%);
   backdrop-filter: blur(0);
   box-shadow: none;
-  padding: 0.65rem 0;
   transition:
     background-color var(--duration-base) var(--ease-standard),
     border-color var(--duration-base) var(--ease-standard),
@@ -46,7 +50,6 @@
   background: rgba(251, 247, 240, 0.86);
   backdrop-filter: blur(18px);
   box-shadow: 0 18px 42px -34px rgba(17, 28, 33, 0.48);
-  padding: 0.65rem 0;
 }
 
 .public-site-shell .site-header-inner {
@@ -68,6 +71,8 @@
   justify-content: flex-end;
 }
 
+.public-site-shell .navbar.site-header .logo img,
+.public-site-shell .navbar.site-header.scrolled .logo img,
 .public-site-shell .logo-img {
   width: auto;
   height: auto;
@@ -1999,8 +2004,9 @@
   }
   .mob-topbar img {
     display: block;
-    width: auto;
-    height: 36px;
+    width: auto !important;
+    height: 34px !important;
+    max-width: 190px;
     object-fit: contain;
   }
   .mob-topbar-right {
@@ -2746,6 +2752,10 @@
   }
   .mob-topbar {
     padding: 9px 12px;
+  }
+  .mob-topbar img {
+    height: 32px !important;
+    max-width: 168px;
   }
   .mob-phone-strip {
     font-size: 0.82rem;
