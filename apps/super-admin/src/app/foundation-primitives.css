@@ -276,6 +276,45 @@ body {
   color: var(--text-primary);
 }
 
+.ui-tooltip-wrapper {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+}
+
+.ui-tooltip {
+  position: fixed;
+  z-index: 9000;
+  max-width: calc(100vw - 16px);
+  padding: 5px 9px;
+  border-radius: var(--radius-xs);
+  background: var(--text-primary);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-md);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ui-tooltip[data-side='top'] {
+  transform: translate(-50%, calc(-100% - 8px));
+}
+
+.ui-tooltip[data-side='bottom'] {
+  transform: translate(-50%, 8px);
+}
+
+.ui-tooltip[data-side='left'] {
+  transform: translate(calc(-100% - 8px), -50%);
+}
+
+.ui-tooltip[data-side='right'] {
+  transform: translate(8px, -50%);
+}
+
 .ui-input,
 .ui-textarea,
 .ui-select {
