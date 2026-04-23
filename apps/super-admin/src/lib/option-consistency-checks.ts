@@ -320,7 +320,6 @@ export function getOptionEditorSectionCompletion(
   option: TourStudioOptionCard
 ): Record<OptionEditorSectionId, OptionSectionCompletionState> {
   const optionContent = resolveOptionContent(option.optionContent);
-  const merchandisingContent = asRecord(optionContent.merchandising);
   const operations = asRecord(optionContent.operations);
   const guestExperience = asRecord(optionContent.guestExperience);
   const pricing = asRecord(optionContent.pricing);
@@ -335,8 +334,6 @@ export function getOptionEditorSectionCompletion(
   const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
   const pricingDateBlocks = asRecordArray(pricing?.pricingDateBlocks);
   const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
-  const hasStructuredTravelerPricing =
-    travelerTypePricing.length > 0 || asBoolean(pricing?.childMustBeWithAdult) === true;
   const pickupEnabled = isPickupEnabledFromMeetingOverride(
     option.meetingOverride,
     option.meetingPoint

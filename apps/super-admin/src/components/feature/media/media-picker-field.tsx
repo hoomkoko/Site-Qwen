@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -149,10 +150,16 @@ export function MediaPickerField({
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<PickerFilter>('all');
   const [query, setQuery] = useState('');
-  const [uploadedAssets, setUploadedAssets] = useState<MediaPickerAsset[]>([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [uploadState, uploadAction] = useActionState(uploadMediaInlineAction, initialUploadState);
+  const uploadedAssets = useMemo(
+    () =>
+      uploadState.items
+        .filter((item) => item.status === 'uploaded' && item.asset)
+        .map((item) => item.asset as MediaPickerAsset),
+    [uploadState.items]
+  );
 
   const libraryAssets = useMemo(
     () => dedupeAssets([...(assets ?? []), ...uploadedAssets]),
@@ -163,6 +170,12 @@ export function MediaPickerField({
     [libraryAssets, filter, query]
   );
   const selectedAsset = libraryAssets.find((asset) => asset.url === url) ?? null;
+
+  function handleUrlChange(nextUrl: string) {
+    setUrl(nextUrl);
+    onChange?.();
+    onValueChange?.(nextUrl);
+  }
 
   function resetDialogFilters() {
     setQuery('');
@@ -198,24 +211,6 @@ export function MediaPickerField({
     return () => dialog.removeEventListener('close', handleClose);
   }, []);
 
-  useEffect(() => {
-    const uploaded = uploadState.items
-      .filter((item) => item.status === 'uploaded' && item.asset)
-      .map((item) => item.asset as MediaPickerAsset);
-    if (!uploaded.length) return;
-
-    setUploadedAssets((current) => dedupeAssets([...uploaded, ...current]));
-    if (!url.trim() && uploadState.items[0]?.asset?.url) {
-      handleUrlChange(uploadState.items[0].asset.url);
-    }
-  }, [uploadState, url]);
-
-  function handleUrlChange(nextUrl: string) {
-    setUrl(nextUrl);
-    onChange?.();
-    onValueChange?.(nextUrl);
-  }
-
   function selectAsset(asset: MediaPickerAsset) {
     handleUrlChange(asset.url);
     handleCloseModal();
@@ -241,11 +236,11 @@ export function MediaPickerField({
               preload="metadata"
             />
           ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
+            <Image
               src={url}
               alt="Selected media"
               className="mpf-preview-img"
+              unoptimized
               loading="lazy"
               width={1280}
               height={720}
@@ -407,11 +402,11 @@ export function MediaPickerField({
                       preload="metadata"
                     />
                   ) : (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
+                    <Image
                       src={asset.url}
                       alt={asset.alt ?? ''}
                       className="mpf-asset-img"
+                      unoptimized
                       loading="lazy"
                       width={320}
                       height={180}
@@ -449,10 +444,16 @@ export function MediaPickerMultiField({
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<PickerFilter>('all');
   const [query, setQuery] = useState('');
-  const [uploadedAssets, setUploadedAssets] = useState<MediaPickerAsset[]>([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [uploadState, uploadAction] = useActionState(uploadMediaInlineAction, initialUploadState);
+  const uploadedAssets = useMemo(
+    () =>
+      uploadState.items
+        .filter((item) => item.status === 'uploaded' && item.asset)
+        .map((item) => item.asset as MediaPickerAsset),
+    [uploadState.items]
+  );
 
   const libraryAssets = useMemo(
     () => dedupeAssets([...(assets ?? []), ...uploadedAssets]),
@@ -463,6 +464,13 @@ export function MediaPickerMultiField({
     [libraryAssets, filter, query]
   );
   const selectedCount = urls.length;
+  function updateUrls(nextUrls: string[]) {
+    setUrls(nextUrls);
+    onChange?.();
+    onValueChange?.(nextUrls);
+  }
+
+  const [draggingUrl, setDraggingUrl] = useState<string | null>(null);
 
   function resetDialogFilters() {
     setQuery('');
@@ -497,30 +505,6 @@ export function MediaPickerMultiField({
     dialog.addEventListener('close', handleClose);
     return () => dialog.removeEventListener('close', handleClose);
   }, []);
-
-  useEffect(() => {
-    const uploaded = uploadState.items
-      .filter((item) => item.status === 'uploaded' && item.asset)
-      .map((item) => item.asset as MediaPickerAsset);
-    if (!uploaded.length) return;
-
-    setUploadedAssets((current) => dedupeAssets([...uploaded, ...current]));
-    updateUrls(
-      dedupeAssets([...uploaded, ...libraryAssets])
-        .filter(
-          (asset) => uploaded.some((entry) => entry.url === asset.url) || urls.includes(asset.url)
-        )
-        .map((asset) => asset.url)
-    );
-  }, [uploadState]);
-
-  const [draggingUrl, setDraggingUrl] = useState<string | null>(null);
-
-  function updateUrls(nextUrls: string[]) {
-    setUrls(nextUrls);
-    onChange?.();
-    onValueChange?.(nextUrls);
-  }
 
   function toggleAsset(asset: MediaPickerAsset) {
     if (urls.includes(asset.url)) {
@@ -581,7 +565,6 @@ export function MediaPickerMultiField({
                 onDragOver={handleDragOver}
                 onDragEnd={() => setDraggingUrl(null)}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 {isVideoUrl(url) ? (
                   <video
                     src={url}
@@ -591,10 +574,11 @@ export function MediaPickerMultiField({
                     preload="metadata"
                   />
                 ) : (
-                  <img
+                  <Image
                     src={url}
                     alt=""
                     className="mpf-chip-thumb"
+                    unoptimized
                     loading="lazy"
                     width={144}
                     height={108}
@@ -750,10 +734,11 @@ export function MediaPickerMultiField({
                         preload="metadata"
                       />
                     ) : (
-                      <img
+                      <Image
                         src={asset.url}
                         alt={asset.alt ?? ''}
                         className="mpf-asset-img"
+                        unoptimized
                         loading="lazy"
                         width={320}
                         height={180}

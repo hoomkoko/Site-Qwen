@@ -49,11 +49,11 @@ export function NotificationCenter({
   onItemRead,
 }: NotificationCenterProps) {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [position, setPosition] = useState<PopupPosition | null>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const unreadCount = notifications.filter((n) => n.unread).length;
+  const mounted = typeof document !== 'undefined';
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -75,10 +75,6 @@ export function NotificationCenter({
   const close = useCallback(() => {
     setOpen(false);
     triggerRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    setMounted(true);
   }, []);
 
   useEffect(() => {

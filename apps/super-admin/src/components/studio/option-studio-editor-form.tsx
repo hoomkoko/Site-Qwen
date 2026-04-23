@@ -25,7 +25,7 @@ import { TimezoneSelect } from '@/components/forms/timezone-select';
 import { useToast } from '@/components/ui/toast';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { normalizeWeekdayCode } from '@/lib/availability-rule-engine';
-import { GYG_GUIDE_MATERIALS, GYG_TRANSPORTATION_TYPES } from '@/lib/gyg-taxonomies';
+import { GYG_GUIDE_MATERIALS } from '@/lib/gyg-taxonomies';
 import { resolveOptionContent } from '@/lib/option-content';
 import {
   getOptionAgeRangeIds,
@@ -630,16 +630,6 @@ const MEETING_PICKUP_TRANSPORT_OPTIONS = [
   'On foot',
 ] as const;
 
-const PRICING_BASIS_LABELS: Record<string, string> = {
-  PER_PERSON: 'Per person',
-  PER_GROUP: 'Per group',
-  PER_HOUR: 'Per hour',
-  PER_VEHICLE: 'Per vehicle',
-  PER_BOAT: 'Per boat',
-  PER_TABLE: 'Per table',
-  PER_PACKAGE: 'Per package',
-};
-
 const SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES = [
   { id: 'student', label: 'Student (with ID)' },
   { id: 'student_eu', label: 'Student EU Citizens (with ID)' },
@@ -735,10 +725,6 @@ export function OptionStudioEditorForm({
   const pricingContent = optionContent.pricing;
   const operationsContent = optionContent.operations;
   const guestExperienceContent = optionContent.guestExperience;
-  const normalizedCapacityMode =
-    (asString(capacityRules?.mode) || 'fixed_total') === 'inherits_tour'
-      ? 'fixed_total'
-      : (asString(capacityRules?.mode) ?? 'fixed_total');
   const pickupEnabledDefault = isPickupEnabledFromMeetingOverride(
     option.meetingOverride,
     option.meetingPoint

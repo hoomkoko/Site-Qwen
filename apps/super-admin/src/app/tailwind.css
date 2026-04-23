@@ -11,14 +11,19 @@
    New styles go into the matching surface file, NOT into components.css. */
 @import './surfaces/shell.css' layer(components);
 @import './surfaces/dashboard.css' layer(components);
+@import './surfaces/homepage.css' layer(components);
 @import './surfaces/tours.css' layer(components);
 @import './surfaces/studio.css' layer(components);
 @import './surfaces/media.css' layer(components);
 @import './surfaces/reporting.css' layer(components);
+@import './surfaces/reviews.css' layer(components);
 @import './surfaces/settings.css' layer(components);
 @import './surfaces/bookings.css' layer(components);
 @import './surfaces/taxonomy.css' layer(components);
 @import './surfaces/users.css' layer(components);
+@import './foundation-primitives.css' layer(components);
+@import './foundation-shell.css' layer(components);
+@import './foundation-wizards.css' layer(components);
 
 @theme inline {
   /* Typography */
@@ -32,6 +37,7 @@
   --color-surface-raised: var(--surface-raised);
   --color-surface-modal: var(--surface-modal);
   --color-surface-sidebar: var(--surface-sidebar);
+  --color-surface-frost: var(--surface-frost);
 
   /* Text */
   --color-text-primary: var(--text-primary);
@@ -50,6 +56,8 @@
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-accent-secondary-soft: var(--accent-secondary-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);

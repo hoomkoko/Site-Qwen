@@ -25,10 +25,6 @@ export interface OptionEditorLiveSnapshot {
   hasCutoffSignals: boolean;
 }
 
-function hasPositivePrice(value: number | null) {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0;
-}
-
 export function getOptionEditorLiveSectionCompletion(
   snapshot: OptionEditorLiveSnapshot
 ): Record<OptionEditorSectionId, OptionLiveSectionCompletionState> {
