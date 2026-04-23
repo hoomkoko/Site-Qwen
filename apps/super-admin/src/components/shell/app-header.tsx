@@ -11,8 +11,7 @@ import { buildSuperAdminBreadcrumbs } from './super-admin-route-inventory';
 import { NotificationCenter, type NotificationItem } from './notification-center';
 import { StatusBadge } from './status-badge';
 import { SuperAdminCommandMenu } from './super-admin-command-menu';
-import { ThemeToggle } from './theme-toggle';
-import { translateShellLabel } from './super-admin-i18n';
+import { translateShellLabel, type SuperAdminUiLanguage } from './super-admin-i18n';
 
 const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
@@ -41,7 +40,7 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   },
 ];
 
-function Breadcrumb({ pathname, locale }: { pathname: string; locale: 'en' | 'tr' }) {
+function Breadcrumb({ pathname, locale }: { pathname: string; locale: SuperAdminUiLanguage }) {
   const t = (label: string) => translateShellLabel(locale, label);
   const crumbs = buildSuperAdminBreadcrumbs(pathname).map((crumb) => ({
     ...crumb,
@@ -148,10 +147,9 @@ function UserMenu({ session }: { session: SuperAdminSession }) {
 export interface AppHeaderProps {
   session: SuperAdminSession;
   pathname: string;
-  locale: 'en' | 'tr';
+  locale: SuperAdminUiLanguage;
   mobileOpen: boolean;
   onToggleMobile: () => void;
-  onLanguageChange: (lang: 'en' | 'tr') => void;
   onOpenShortcuts: () => void;
   tLabel: (label: string) => string;
 }
@@ -162,7 +160,6 @@ export function AppHeader({
   locale,
   mobileOpen,
   onToggleMobile,
-  onLanguageChange,
   onOpenShortcuts,
   tLabel,
 }: AppHeaderProps) {
@@ -191,7 +188,6 @@ export function AppHeader({
 
       <div className="toolbar-right">
         <StatusBadge tone="environment">{environmentLabel}</StatusBadge>
-        <ThemeToggle />
         <button
           type="button"
           className="control-ghost-button toolbar-shortcuts-help"
@@ -202,30 +198,6 @@ export function AppHeader({
         >
           ?
         </button>
-        <div className="toolbar-lang-switch" role="group" aria-label={tLabel('Interface language')}>
-          <button
-            type="button"
-            className="control-ghost-button"
-            data-active={locale === 'en' ? 'true' : 'false'}
-            onClick={() => {
-              trackAction('language_switched', { language: 'en' });
-              onLanguageChange('en');
-            }}
-          >
-            EN
-          </button>
-          <button
-            type="button"
-            className="control-ghost-button"
-            data-active={locale === 'tr' ? 'true' : 'false'}
-            onClick={() => {
-              trackAction('language_switched', { language: 'tr' });
-              onLanguageChange('tr');
-            }}
-          >
-            TR
-          </button>
-        </div>
 
         <NotificationCenter
           notifications={notifications}

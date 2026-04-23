@@ -6,6 +6,7 @@ import type { SuperAdminSession } from '@/lib/super-admin-auth';
 
 import { StatusBadge } from './status-badge';
 import { SuperAdminNav } from './super-admin-nav';
+import type { SuperAdminUiLanguage } from './super-admin-i18n';
 
 interface SidebarCollapseButtonProps {
   collapsed: boolean;
@@ -39,7 +40,7 @@ export interface AppSidebarProps {
   session: SuperAdminSession;
   collapsed: boolean;
   mobileOpen: boolean;
-  locale: 'en' | 'tr';
+  locale: SuperAdminUiLanguage;
   onToggleCollapsed: () => void;
   onNavigate: () => void;
   tLabel: (label: string) => string;

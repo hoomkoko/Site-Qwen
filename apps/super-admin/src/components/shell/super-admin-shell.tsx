@@ -9,7 +9,7 @@ import { AppHeader } from './app-header';
 import { AppMain } from './app-main';
 import { AppSidebar } from './app-sidebar';
 import { SUPER_ADMIN_GOTO_SHORTCUTS } from './super-admin-route-inventory';
-import { translateShellLabel, useSuperAdminUiLanguage } from './super-admin-i18n';
+import { translateShellLabel } from './super-admin-i18n';
 import { SuperAdminShortcutsOverlay } from './super-admin-shortcuts-overlay';
 
 const SIDEBAR_COLLAPSED_KEY = 'super-admin-sidebar-collapsed';
@@ -21,7 +21,7 @@ export function SuperAdminShell({
   session: SuperAdminSession;
   children: React.ReactNode;
 }) {
-  const { language, setLanguage } = useSuperAdminUiLanguage();
+  const language = 'en' as const;
   const pathname = usePathname();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -131,7 +131,6 @@ export function SuperAdminShell({
             locale={language}
             mobileOpen={mobileSidebarOpen}
             onToggleMobile={() => setMobileSidebarOpen((p) => !p)}
-            onLanguageChange={setLanguage}
             onOpenShortcuts={() => setShortcutsOpen(true)}
             tLabel={t}
           />
