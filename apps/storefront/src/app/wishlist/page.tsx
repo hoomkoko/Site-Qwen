@@ -3,15 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { toursApi, wishlistApi } from '@/lib/api-client';
 import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
 import { Heart, Star, Clock, MapPin, Trash2, Compass, ShoppingCart, Bell } from 'lucide-react';
 import styles from './wishlist.module.css';
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 interface RawWishlistEntry {
   tourId?: string;
@@ -49,7 +46,6 @@ interface Tour {
 }
 
 export default function WishlistPage() {
-  const router = useRouter();
   const { wishlist, toggleWishlist, addToCart } = useCart();
   const { formatPrice } = useCurrency();
   const { t } = useI18n();
@@ -143,7 +139,7 @@ export default function WishlistPage() {
           </div>
         ) : (
           <div className={styles.grid}>
-            {tours.map((tour) => (
+            {tours.map((tour, index) => (
               <article key={tour.id} className={styles.card}>
                 <div className={styles.cardImage}>
                   <Link href={`/tours/${tour.slug || tour.id}`}>
@@ -152,6 +148,7 @@ export default function WishlistPage() {
                       alt={tour.title}
                       fill
                       sizes="(max-width: 640px) 100vw, 33vw"
+                      priority={index === 0}
                       style={{ objectFit: 'cover' }}
                     />
                   </Link>
@@ -161,7 +158,7 @@ export default function WishlistPage() {
                     title="Remove from wishlist"
                     aria-label="Remove from wishlist"
                   >
-                    <Heart size={16} fill="white" />
+                    <Heart size={16} fill="currentColor" />
                   </button>
                   {tour.category && <span className={styles.categoryBadge}>{tour.category}</span>}
                 </div>
@@ -169,7 +166,7 @@ export default function WishlistPage() {
                 <div className={styles.cardBody}>
                   {tour.rating > 0 && (
                     <div className={styles.cardRating}>
-                      <Star size={13} fill="#f59e0b" color="#f59e0b" />
+                      <Star size={13} fill="currentColor" color="currentColor" />
                       <span>{tour.rating}</span>
                       {tour.reviews > 0 && (
                         <span className={styles.reviewCount}>({tour.reviews})</span>
