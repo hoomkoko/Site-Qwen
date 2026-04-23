@@ -74,16 +74,16 @@ export default function Footer() {
             <h4 className="footer-heading">{t('more info')}</h4>
             <ul className="footer-links">
               <li>
-                <Link href="/about">{t('about_us')}</Link>
+                <Link href="/about-us">{t('about_us')}</Link>
               </li>
               <li>
-                <Link href="/contact">{t('contact_us')}</Link>
+                <Link href="/contact-us">{t('contact_us')}</Link>
               </li>
               <li>
                 <Link href="/blog">{t('blog')}</Link>
               </li>
               <li>
-                <Link href="/faqs">{t('faqs')}</Link>
+                <Link href="/faq">{t('faqs')}</Link>
               </li>
             </ul>
           </div>
@@ -93,13 +93,13 @@ export default function Footer() {
             <h4 className="footer-heading">{t('quick links')}</h4>
             <ul className="footer-links">
               <li>
-                <Link href="/policies">{t('Privacy Policy')}</Link>
+                <Link href="/privacy-policy">{t('Privacy Policy')}</Link>
               </li>
               <li>
-                <Link href="/terms">{t('Terms and Conditions')}</Link>
+                <Link href="/terms-and-conditions">{t('Terms and Conditions')}</Link>
               </li>
               <li>
-                <Link href="/policies">{t('Returns and Refunds')}</Link>
+                <Link href="/returns-and-refunds">{t('Returns and Refunds')}</Link>
               </li>
             </ul>
           </div>

@@ -54,7 +54,7 @@ const needCards = [
     eyebrow: 'Tailored Planning',
     title: 'Group or corporate',
     description: 'Fast support for team outings, incentive trips, and custom private events.',
-    href: '/contact',
+    href: '/contact-us',
     accentClassName: 'bg-violet-50 text-violet-700',
   },
 ] as const;

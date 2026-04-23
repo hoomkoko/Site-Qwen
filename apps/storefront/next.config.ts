@@ -34,9 +34,21 @@ const securityHeaders = [
   },
 ];
 
-const origin = process.env.NEXT_PUBLIC_BASE_URL ?? '';
+const origin = (process.env.NEXT_PUBLIC_BASE_URL || 'https://sitesealandtrip.duckdns.org').replace(
+  /\/$/,
+  ''
+);
 const adminOrigin = process.env.SUPER_ADMIN_ORIGIN ?? '';
 const distDir = process.env.NEXT_DIST_DIR?.trim();
+
+const legacySeoRedirects = [
+  { source: '/st_tour/:slug', destination: '/tours/:slug', statusCode: 301 },
+  { source: '/about', destination: '/about-us', statusCode: 301 },
+  { source: '/contact', destination: '/contact-us', statusCode: 301 },
+  { source: '/faqs', destination: '/faq', statusCode: 301 },
+  { source: '/terms', destination: '/terms-and-conditions', statusCode: 301 },
+  { source: '/policies', destination: '/privacy-policy', statusCode: 301 },
+] as const;
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -64,15 +76,18 @@ const nextConfig: NextConfig = {
   async redirects() {
     // HTTP → HTTPS: second safety layer behind Traefik. Only active when
     // NEXT_PUBLIC_BASE_URL is set and starts with https://.
-    if (!origin.startsWith('https://')) return [];
-    return [
-      {
-        source: '/:path*',
-        has: [{ type: 'header', key: 'x-forwarded-proto', value: 'http' }],
-        destination: `${origin}/:path*`,
-        permanent: true,
-      },
-    ];
+    const httpsRedirect = origin.startsWith('https://')
+      ? [
+          {
+            source: '/:path*',
+            has: [{ type: 'header' as const, key: 'x-forwarded-proto', value: 'http' }],
+            destination: `${origin}/:path*`,
+            statusCode: 301 as const,
+          },
+        ]
+      : [];
+
+    return [...legacySeoRedirects, ...httpsRedirect];
   },
   async rewrites() {
     return {

@@ -28,6 +28,10 @@ import '@/styles/pages/profile.css';
 import '@/styles/patch.css';
 import Providers from '@/components/Providers';
 
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_BASE_URL || 'https://sitesealandtrip.duckdns.org'
+).replace(/\/$/, '');
+
 const inter = localFont({
   src: '../../public/fonts/inter-latin-var.woff2',
   variable: '--font-public-sans',
@@ -57,12 +61,12 @@ export const metadata: Metadata = {
     'Istanbul travel',
     'private yacht charter',
   ],
-  metadataBase: new URL('https://sealandtrip.com'),
+  metadataBase: new URL(BASE_URL),
   openGraph: {
     title: 'SeaLand Trip | Luxury Yacht Tours & Bosphorus Cruises',
     description:
       'Experience premium Bosphorus cruises, private yacht tours, and exclusive Istanbul travel packages.',
-    url: 'https://sealandtrip.com',
+    url: BASE_URL,
     siteName: 'SeaLand Trip',
     type: 'website',
     locale: 'en_US',
@@ -90,8 +94,8 @@ export default function RootLayout({
     '@context': 'https://schema.org',
     '@type': 'TravelAgency',
     name: 'SeaLand Trip',
-    url: 'https://sealandtrip.com',
-    logo: 'https://sealandtrip.com/images/logo.png',
+    url: BASE_URL,
+    logo: `${BASE_URL}/images/logo.png`,
     description: 'Luxury yacht tours, Bosphorus cruises, and exclusive Istanbul travel packages.',
     address: {
       '@type': 'PostalAddress',
@@ -117,12 +121,12 @@ export default function RootLayout({
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'SeaLand Trip',
-    url: 'https://sealandtrip.com',
+    url: BASE_URL,
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: 'https://sealandtrip.com/tours?q={search_term_string}',
+        urlTemplate: `${BASE_URL}/tours?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },

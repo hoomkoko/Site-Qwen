@@ -5,6 +5,10 @@ import TourDetailClient from './TourDetailClient';
 
 export const dynamic = 'force-dynamic';
 
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_BASE_URL || 'https://sitesealandtrip.duckdns.org'
+).replace(/\/$/, '');
+
 interface Props {
   params: Promise<{ id: string }>;
 }
@@ -112,7 +116,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!tour) return { title: 'Tour Not Found | SeaLand Trip' };
 
   const desc = tour.description?.slice(0, 160) ?? '';
-  const url = `https://sealandtrip.com/tours/${tour.slug || tour.id}`;
+  const url = `${BASE_URL}/tours/${tour.slug || tour.id}`;
 
   return {
     title: `${tour.title} | SeaLand Trip`,
@@ -150,7 +154,7 @@ export default async function TourPage({ params }: Props) {
         name: tour.title,
         description: tour.description ?? '',
         image: tour.mainImage ?? '',
-        url: `https://sealandtrip.com/tours/${tour.slug || tour.id}`,
+        url: `${BASE_URL}/tours/${tour.slug || tour.id}`,
         offers: {
           '@type': 'Offer',
           price: tour.price,

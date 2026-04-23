@@ -1,5 +1,9 @@
 import type { MetadataRoute } from 'next';
 
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_BASE_URL || 'https://sitesealandtrip.duckdns.org'
+).replace(/\/$/, '');
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
@@ -9,6 +13,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin/', '/profile/', '/checkout/'],
       },
     ],
-    sitemap: 'https://sealandtrip.com/sitemap.xml',
+    sitemap: `${BASE_URL}/sitemap.xml`,
   };
 }

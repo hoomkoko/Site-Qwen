@@ -3,7 +3,7 @@
 import React from 'react';
 import { useI18n } from '@/context/I18nContext';
 
-export default function PoliciesPage() {
+export default function ReturnsAndRefundsPage() {
   const { t } = useI18n();
 
   return (
@@ -21,7 +21,7 @@ export default function PoliciesPage() {
         }}
       >
         <h1 style={{ fontSize: '3rem', fontFamily: 'var(--font-heading)' }}>
-          Privacy &amp; Refund Policies
+          {t('refund') || 'Returns and Refunds'}
         </h1>
       </section>
 
@@ -29,7 +29,7 @@ export default function PoliciesPage() {
         className="policy-container"
         style={{ maxWidth: 900, margin: '0 auto', padding: '6rem 2rem' }}
       >
-        <section id="refund-policy" className="policy-section" style={{ marginBottom: '6rem' }}>
+        <section id="refund-policy" className="policy-section">
           <h2
             style={{
               fontFamily: 'var(--font-heading)',
@@ -38,7 +38,7 @@ export default function PoliciesPage() {
               marginBottom: '2rem',
             }}
           >
-            {t('refund')}
+            {t('refund') || 'Returns and Refunds'}
           </h2>
           <p style={{ color: '#4b5563', lineHeight: 2, marginBottom: '1.5rem' }}>
             At SeaLand Trip, we strive to provide the best possible experience. However, we
@@ -62,36 +62,6 @@ export default function PoliciesPage() {
               safe sailing, we will offer an alternative date or a full refund.
             </li>
           </ul>
-        </section>
-
-        <section id="privacy-policy" className="policy-section">
-          <h2
-            style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: '2.5rem',
-              color: 'var(--secondary)',
-              marginBottom: '2rem',
-            }}
-          >
-            {t('privacy')}
-          </h2>
-          <p style={{ color: '#4b5563', lineHeight: 2, marginBottom: '1.5rem' }}>
-            Your privacy is important to us. We only collect the information necessary to provide
-            you with our services.
-          </p>
-          <p style={{ color: '#4b5563', lineHeight: 2, marginBottom: '1.5rem' }}>
-            <strong>Information Collection:</strong> We collect your name, email, and phone number
-            when you make a booking to communicate tour details and send confirmation.
-          </p>
-          <p style={{ color: '#4b5563', lineHeight: 2, marginBottom: '1.5rem' }}>
-            <strong>Data Security:</strong> We use industry-standard SSL encryption to protect your
-            personal and payment data during transactions.
-          </p>
-          <p style={{ color: '#4b5563', lineHeight: 2 }}>
-            <strong>Third Parties:</strong> We do not sell or share your personal information with
-            third parties for marketing purposes. Your data is only shared with essential partners
-            (like payment processors) to complete your booking.
-          </p>
         </section>
       </article>
     </>

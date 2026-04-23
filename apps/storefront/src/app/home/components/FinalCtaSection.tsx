@@ -42,7 +42,7 @@ export function FinalCtaSection() {
                 pill
                 className="border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
               >
-                <Link href="/contact">
+                <Link href="/contact-us">
                   Plan a custom itinerary
                   <ArrowRight size={16} />
                 </Link>

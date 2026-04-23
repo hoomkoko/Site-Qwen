@@ -43,7 +43,7 @@ export default function ToursError({ error, reset }: ToursErrorProps) {
             Try again
           </button>
           <Link
-            href="/contact"
+            href="/contact-us"
             className="focus-visible:ring-teal/60 inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-5 py-3 text-[0.92rem] font-semibold text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             Contact support

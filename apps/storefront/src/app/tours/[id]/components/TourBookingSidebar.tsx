@@ -489,7 +489,7 @@ export function TourBookingSidebar({
       <div className="border-border bg-card mt-4 rounded-2xl border p-4">
         <p className="text-foreground mb-2 text-sm font-bold">Plan your adventure:</p>
         <Link
-          href="/contact"
+          href="/contact-us"
           className="text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
         >
           <MessageCircle size={17} /> Contact Operator

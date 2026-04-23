@@ -13,8 +13,7 @@ function getResend() {
 
 const FROM_EMAIL = process.env.FROM_EMAIL || 'Sealand Trip <noreply@sealandtrip.com>';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'info@sealandtrip.com';
-const BASE_URL =
-  process.env.NEXT_PUBLIC_BASE_URL || 'http://cy7vi947imysmsi3jf1k9pjo.187.124.170.232.sslip.io';
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://sitesealandtrip.duckdns.org';
 
 // ─── UNSUBSCRIBE HELPERS ────────────────────────────────────
 
@@ -45,7 +44,7 @@ function unsubscribeFooter(email: string): string {
       <p style="color: #94a3b8; font-size: 11px; line-height: 1.6; margin: 0;">
         You received this because you have an account at Sealand Trip.<br/>
         <a href="${BASE_URL}/api/unsubscribe?token=${token}" style="color: #94a3b8; text-decoration: underline;">Unsubscribe from marketing emails</a> ·
-        <a href="${BASE_URL}/policies" style="color: #94a3b8; text-decoration: underline;">Privacy Policy</a><br/>
+        <a href="${BASE_URL}/privacy-policy" style="color: #94a3b8; text-decoration: underline;">Privacy Policy</a><br/>
         Sealand Trip, North Cyprus
       </p>
     </div>`;
@@ -357,7 +356,7 @@ export async function sendAbandonedCartEmail(
           </div>
           <p style="color: #94a3b8; font-size: 13px; text-align: center; line-height: 1.6;">
             Spots fill up fast — we'd hate for you to miss out!<br />
-            If you have any questions, reply to this email or <a href="${BASE_URL}/contact" style="color: #5945ae;">contact us</a>.
+            If you have any questions, reply to this email or <a href="${BASE_URL}/contact-us" style="color: #5945ae;">contact us</a>.
           </p>
           ${unsubscribeFooter(email)}
         </div>
@@ -395,7 +394,7 @@ export async function sendGuestBookingInvite(
             </a>
           </div>
           <p style="color: #94a3b8; font-size: 13px; text-align: center;">
-            Soru ve talepleriniz için <a href="${BASE_URL}/contact" style="color: #5945ae;">bize ulaşın</a>.
+            Soru ve talepleriniz için <a href="${BASE_URL}/contact-us" style="color: #5945ae;">bize ulaşın</a>.
           </p>
           ${unsubscribeFooter(guest.email)}
         </div>

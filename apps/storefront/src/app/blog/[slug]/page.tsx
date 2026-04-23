@@ -8,6 +8,10 @@ import BlogDetailClient from './BlogDetailClient';
 
 export const dynamic = 'force-dynamic';
 
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_BASE_URL || 'https://sitesealandtrip.duckdns.org'
+).replace(/\/$/, '');
+
 interface Props {
   params: Promise<{ slug: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -60,7 +64,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!post) return { title: 'Post Not Found | SeaLand Trip' };
 
   const desc = post.metaDescription ?? '';
-  const url = post.canonicalUrl || `https://sealandtrip.com/blog/${slug}`;
+  const url = post.canonicalUrl || `${BASE_URL}/blog/${slug}`;
   const ogImage = post.ogImage || post.image;
 
   return {
@@ -96,11 +100,11 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
         description: post.metaDescription ?? '',
         image: post.ogImage ?? post.image ?? '',
         datePublished: post.date.toISOString(),
-        url: post.canonicalUrl || `https://sealandtrip.com/blog/${slug}`,
+        url: post.canonicalUrl || `${BASE_URL}/blog/${slug}`,
         publisher: {
           '@type': 'Organization',
           name: 'SeaLand Trip',
-          url: 'https://sealandtrip.com',
+          url: BASE_URL,
         },
       }
     : null;

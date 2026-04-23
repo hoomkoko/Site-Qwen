@@ -200,7 +200,7 @@ export function MobileDrawer({
             </span>
             {t('mega_hotels')}
           </Link>
-          <Link href="/about" className="mob-fs-link" onClick={onClose}>
+          <Link href="/about-us" className="mob-fs-link" onClick={onClose}>
             <span className="mob-fs-icon">
               <User size={18} />
             </span>
