@@ -5,3 +5,212 @@
  * The base shell grid/layout is in components.css; add shell-specific
  * DELTA styles here, not replacements.
  */
+
+.control-sidebar {
+  color: rgba(248, 250, 252, 0.92);
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  background:
+    linear-gradient(180deg, rgba(20, 184, 166, 0.12) 0%, rgba(20, 184, 166, 0) 34%),
+    linear-gradient(180deg, #0a1723 0%, #07111d 52%, #050b13 100%);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.04),
+    18px 0 44px rgba(2, 6, 23, 0.18);
+}
+
+.control-sidebar-top {
+  gap: 18px;
+}
+
+.control-brand-lockup {
+  gap: 10px;
+  padding: 2px 4px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.control-brand-mark {
+  color: #f8fafc;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+
+.control-brand-accent {
+  color: rgba(94, 234, 212, 0.72);
+  letter-spacing: 0.18em;
+}
+
+.control-brand-copy {
+  max-width: 22ch;
+  color: rgba(203, 213, 225, 0.76);
+}
+
+.control-nav {
+  gap: 8px;
+  padding-right: 0;
+}
+
+.control-nav-icon-link {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.54);
+  color: rgba(226, 232, 240, 0.82);
+  text-decoration: none;
+}
+
+.control-nav-icon-link:hover,
+.control-nav-icon-link[data-active='true'] {
+  color: #ffffff;
+  border-color: rgba(94, 234, 212, 0.28);
+  background:
+    linear-gradient(180deg, rgba(45, 212, 191, 0.16), rgba(45, 212, 191, 0.04)),
+    rgba(15, 23, 42, 0.72);
+}
+
+.nav-section {
+  border-radius: 8px;
+}
+
+.nav-section-trigger {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: rgba(203, 213, 225, 0.74);
+  letter-spacing: 0.1em;
+}
+
+.nav-section-trigger:hover {
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.14);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.nav-section-trigger[data-active='true'] {
+  color: #f8fafc;
+  border-color: rgba(94, 234, 212, 0.18);
+  background: rgba(15, 23, 42, 0.68);
+}
+
+.nav-section-icon {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: rgba(255, 255, 255, 0.045);
+  color: rgba(226, 232, 240, 0.84);
+}
+
+.nav-section-items {
+  gap: 3px;
+  padding: 5px 0 2px 0;
+}
+
+.nav-item-child {
+  padding-left: 12px;
+}
+
+.nav-item-child::before {
+  content: none;
+}
+
+.control-nav-link {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 10px 8px 12px;
+  color: rgba(226, 232, 240, 0.78);
+  text-decoration: none;
+}
+
+.control-nav-link:hover {
+  color: #ffffff;
+  border-color: rgba(148, 163, 184, 0.12);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.control-nav-link[data-active='true'] {
+  color: #ffffff;
+  border-color: rgba(94, 234, 212, 0.26);
+  background:
+    linear-gradient(90deg, rgba(45, 212, 191, 0.18), rgba(45, 212, 191, 0.04)),
+    rgba(15, 23, 42, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.control-nav-link[data-active='true']::before {
+  left: 5px;
+  width: 3px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #67e8f9, #2dd4bf);
+}
+
+.nav-item-badge {
+  color: rgba(203, 213, 225, 0.72);
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.48);
+}
+
+.nav-role-badge,
+.control-profile {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.nav-role-icon,
+.nav-role-label,
+.control-profile-email {
+  color: rgba(203, 213, 225, 0.72);
+}
+
+.control-profile-name {
+  color: #f8fafc;
+}
+
+.control-profile .status-badge[data-tone='role'] {
+  border-color: rgba(45, 212, 191, 0.22);
+  background: rgba(45, 212, 191, 0.12);
+  color: #99f6e4;
+}
+
+.sidebar-collapse-btn {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.5);
+  color: rgba(203, 213, 225, 0.74);
+}
+
+.sidebar-collapse-btn:hover {
+  color: #f8fafc;
+  border-color: rgba(94, 234, 212, 0.24);
+  background: rgba(45, 212, 191, 0.1);
+}
+
+.control-sidebar[data-collapsed='true'] .control-brand-lockup {
+  align-items: center;
+  padding-inline: 0;
+}
+
+.control-sidebar[data-collapsed='true'] .control-brand-mark {
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(94, 234, 212, 0.22);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.7);
+}
+
+@media (max-width: 980px) {
+  .control-sidebar[data-collapsed='true'] .control-brand-lockup {
+    align-items: stretch;
+    padding: 2px 4px 16px;
+  }
+
+  .control-sidebar[data-collapsed='true'] .control-brand-mark {
+    width: auto;
+    height: auto;
+    border: 0;
+    background: transparent;
+    font-size: 1.34rem;
+    overflow: visible;
+  }
+
+  .control-sidebar[data-collapsed='true'] .control-brand-mark::before {
+    content: none;
+  }
+}

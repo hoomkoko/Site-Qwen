@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   ChevronRight,
   ArrowRight,
+  X,
 } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
 
@@ -54,17 +55,20 @@ export function MobileDrawer({
 
   return (
     <>
-      <div
-        className={`mob-overlay${open ? 'mob-overlay--open' : ''}`}
-        onClick={onClose}
-        aria-hidden="true"
-      />
+      <div className={`mob-overlay${open ? 'mob-overlay--open' : ''}`} aria-hidden="true" />
       <div
         className={`mob-fullscreen${open ? 'mob-fullscreen--open' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
       >
+        <div className="mob-fs-header">
+          <span className="mob-fs-title">Menu</span>
+          <button className="mob-fs-close" type="button" onClick={onClose} aria-label="Close menu">
+            <X size={18} />
+          </button>
+        </div>
+
         {user ? (
           <div className="mob-fs-user">
             <div className="mob-fs-avatar">{user.name?.charAt(0)?.toUpperCase() || 'U'}</div>

@@ -94,6 +94,17 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
+    if (!mobOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobOpen]);
+
+  useEffect(() => {
     const click = (e: MouseEvent) => {
       if (megaRef.current && !megaRef.current.contains(e.target as Node)) setMegaOpen(false);
       if (profileRef.current && !profileRef.current.contains(e.target as Node))
@@ -152,6 +163,11 @@ export default function Navbar() {
 
   const closeMob = useCallback(() => setMobOpen(false), []);
   const navClass = `navbar site-header${scrolled || !isHomePage ? ' scrolled' : ''}`;
+  const mobileNavClass = cn('navbar-mobile site-mobile-header', {
+    'is-home': isHomePage,
+    scrolled: scrolled || !isHomePage,
+    'menu-open': mobOpen,
+  });
   const mobileCartBadgeKey = useMemo(() => `mobile-cart-${cartCount}`, [cartCount]);
   const desktopCartBadgeKey = useMemo(() => `desktop-cart-${cartCount}`, [cartCount]);
 
@@ -163,7 +179,7 @@ export default function Navbar() {
       </a>
 
       {/* MOBILE NAVBAR */}
-      <nav className="navbar-mobile site-mobile-header" aria-label="Mobile navigation header">
+      <nav className={mobileNavClass} aria-label="Mobile navigation header">
         <a
           href={`https://wa.me/${waNumber}`}
           target="_blank"
@@ -194,23 +210,6 @@ export default function Navbar() {
             />
           </Link>
           <div className="mob-topbar-right">
-            <button
-              className="mob-sel-btn"
-              onClick={() => setLangModalOpen(true)}
-              aria-label={`Language: ${lang.toUpperCase()}`}
-            >
-              <Globe size={13} />
-              <span>{lang.toUpperCase()}</span>
-            </button>
-            <button
-              className="mob-sel-btn"
-              onClick={() => setLangModalOpen(true)}
-              aria-label={`Currency: ${currency}`}
-            >
-              <span>
-                {currSymbols[currency]} {currency}
-              </span>
-            </button>
             <button
               className="mob-icon-btn"
               onClick={() => setCartOpen(true)}
