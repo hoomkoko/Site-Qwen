@@ -40,11 +40,6 @@ function asString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
-function asStringArray(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value.map((item) => asString(item)).filter((item): item is string => Boolean(item));
-}
-
 function asRecordArray(value: unknown) {
   if (!Array.isArray(value)) return [];
   return value
@@ -57,7 +52,6 @@ function hasValidOptionSchedule(option: NormalizedOption) {
     {
       status: option.status,
       timeSlots: option.operations.timeSlots,
-      availabilityNote: option.operations.availabilityNote,
       scheduleRules: option.operations.scheduleRules,
       capacityRules: option.operations.capacityRules,
       optionContent: option.content,
@@ -89,33 +83,11 @@ function hasMeetingPointConfigured(option: NormalizedOption) {
 
 function getOptionPickupCoverageCount(option: NormalizedOption) {
   const operations = asRecord(asRecord(option.content)?.operations);
-  const zoneIds = new Set<string>(asStringArray(operations?.pickupZoneIds));
-
-  for (const zone of asRecordArray(operations?.pickupZones)) {
-    const zoneId = asString(zone.id) ?? asString(zone.slug) ?? asString(zone.code);
-    if (zoneId) zoneIds.add(zoneId);
-  }
-
   const pickupAreas = asRecordArray(asRecord(operations?.logistics)?.pickupAreas).filter(
     (area) => asString(area.label) || asString(area.address)
   );
 
-  return zoneIds.size + pickupAreas.length;
-}
-
-function getOptionActiveDatePlanCount(option: NormalizedOption) {
-  const operations = asRecord(asRecord(option.content)?.operations);
-  const datePlanIds = new Set<string>([
-    ...option.operations.datePlanIds,
-    ...asStringArray(operations?.datePlanIds),
-  ]);
-
-  for (const plan of asRecordArray(operations?.datePlans)) {
-    const planId = asString(plan.id);
-    if (planId) datePlanIds.add(planId);
-  }
-
-  return datePlanIds.size;
+  return pickupAreas.length;
 }
 
 function getOptionLabel(option: NormalizedOption, index: number) {
@@ -141,9 +113,6 @@ function getOptionMinimumSellabilityBlockers(option: NormalizedOption, index: nu
   }
   if (!hasBasePrice || hasContradictoryDiscountSignals) {
     blockers.push(`${label} is missing a valid price structure.`);
-  }
-  if (getOptionActiveDatePlanCount(option) === 0) {
-    blockers.push(`${label} is missing an active date plan.`);
   }
   if (slots.length === 0) {
     blockers.push(`${label} is missing at least one slot.`);
@@ -232,9 +201,6 @@ export function evaluateTourPublishReadiness(
   }
   if (normalized.tour.media.galleryImageIds.length < 3) {
     warnings.push('Gallery has fewer than 3 images.');
-  }
-  if (activeOptions.some((option) => option.merchandising.summaryBullets.length === 0)) {
-    warnings.push('One or more active options are missing summary bullets.');
   }
   if (cancellationSummaryCount < activeOptions.length) {
     warnings.push('One or more active options are missing cancellation summary coverage.');

@@ -7,16 +7,15 @@ export interface OptionEditorLiveSnapshot {
   price: number | null;
   pricingType: string;
   selectedAgeRangeIds: string[];
-  languageModeCount: number;
+  languageCount: number;
   logisticsMode: 'none' | 'meeting-point' | 'pickup';
   meetingPoint: string;
   meetingOverrideAddress: string;
   meetingAddressesCount: number;
   pickupAreasCount: number;
   availabilityType: 'START_TIME' | 'OPENING_HOURS';
-  slotDefinitionCount: number;
+  scheduleTimeSlotCount: number;
   operatingWindowCount: number;
-  datePlanCount: number;
   hasRecurrence: boolean;
   travelerPricingCount: number;
   pricingTierCount: number;
@@ -28,24 +27,22 @@ export interface OptionEditorLiveSnapshot {
 export function getOptionEditorLiveSectionCompletion(
   snapshot: OptionEditorLiveSnapshot
 ): Record<OptionEditorSectionId, OptionLiveSectionCompletionState> {
-  const hasOptionSetupBasics = snapshot.languageModeCount > 0;
+  const hasOptionSetupBasics = snapshot.languageCount > 0;
   const hasMeetingCoverage =
     snapshot.meetingPoint.trim().length > 0 ||
     snapshot.meetingOverrideAddress.trim().length > 0 ||
     snapshot.meetingAddressesCount > 0;
   const hasScheduleCoverage =
-    snapshot.datePlanCount > 0 ||
-    snapshot.slotDefinitionCount > 0 ||
+    snapshot.scheduleTimeSlotCount > 0 ||
     snapshot.operatingWindowCount > 0 ||
     snapshot.hasRecurrence;
   const availabilityPricingBlocked =
     !hasOptionSetupBasics ||
     !hasScheduleCoverage ||
-    (snapshot.availabilityType !== 'OPENING_HOURS' && snapshot.slotDefinitionCount === 0);
+    (snapshot.availabilityType !== 'OPENING_HOURS' && snapshot.scheduleTimeSlotCount === 0);
   const availabilityPricingReady =
     !availabilityPricingBlocked &&
-    (snapshot.datePlanCount > 0 ||
-      snapshot.pricingDateBlockCount > 0 ||
+    (snapshot.pricingDateBlockCount > 0 ||
       snapshot.pricingTierCount > 0 ||
       snapshot.travelerPricingCount > 0 ||
       snapshot.addonCount > 0);

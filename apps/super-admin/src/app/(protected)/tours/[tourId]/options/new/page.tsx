@@ -44,9 +44,6 @@ export default async function NewTourOptionPage({ params }: PageProps) {
         tourId={studio.tour.id}
         option={option}
         optionCount={studio.options.length}
-        datePlans={studio.datePlans}
-        ageRanges={studio.ageRanges}
-        seasonPresets={studio.seasonPresets}
       />
     </div>
   );

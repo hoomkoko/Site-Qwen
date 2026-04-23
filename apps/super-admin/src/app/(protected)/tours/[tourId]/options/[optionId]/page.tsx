@@ -45,9 +45,6 @@ export default async function EditTourOptionPage({ params, searchParams }: PageP
         tourId={studio.tour.id}
         option={option}
         optionCount={studio.options.length}
-        datePlans={studio.datePlans}
-        ageRanges={studio.ageRanges}
-        seasonPresets={studio.seasonPresets}
         initialSection={normalizeOptionEditorSectionId(feedback.optionSection)}
       />
     </div>

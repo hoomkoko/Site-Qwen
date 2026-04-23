@@ -165,10 +165,6 @@ const meetingOverrideSchema = z
   })
   .optional()
   .nullable();
-const optionPickupZoneSelectionSchema = z.object({
-  zoneId: z.string().trim().min(1).max(80),
-  fee: z.coerce.number().min(0).optional().nullable(),
-});
 const optionAddonPricingModeSchema = z.enum(['per_person', 'per_booking', 'quantity_based']);
 const optionAddonSchema = z.object({
   id: z.string().trim().max(120).optional().nullable(),
@@ -214,19 +210,12 @@ const optionScheduleRulesSchema = z
   })
   .optional()
   .nullable();
-const optionCapacitySlotOverrideSchema = z.object({
-  slot: z.string().trim().min(1).max(40),
-  capacity: z.coerce.number().int().min(0).max(5000),
-  note: z.string().trim().max(200).optional().nullable(),
-});
 const optionCapacityRulesSchema = z
   .object({
     mode: z.enum(['fixed_total', 'per_time_slot']).default('fixed_total'),
     minGuests: z.coerce.number().int().min(0).max(5000).optional().nullable(),
     maxGuests: z.coerce.number().int().min(0).max(5000).optional().nullable(),
     perBookingMax: z.coerce.number().int().min(0).max(5000).optional().nullable(),
-    releaseWindowHours: z.coerce.number().int().min(0).max(720).optional().nullable(),
-    slotOverrides: z.array(optionCapacitySlotOverrideSchema).max(24).default([]),
   })
   .optional()
   .nullable();
@@ -312,7 +301,6 @@ function refineOptionBookingQuestions(
     requiredQuestions: Array<{ question: string }>;
     conditionalQuestions: Array<{ question: string }>;
     meetingOverride?: { pickupOverrideEnabled?: boolean | null } | null;
-    pickupZoneSelections?: Array<{ zoneId: string }>;
     meetingPoint?: string | null;
   },
   ctx: z.RefinementCtx
@@ -346,13 +334,12 @@ function refineOptionBookingQuestions(
 
   const pickupEnabled =
     value.meetingOverride?.pickupOverrideEnabled === true ||
-    (value.pickupZoneSelections?.length ?? 0) > 0 ||
     Boolean(value.meetingPoint && value.meetingPoint.toLowerCase().includes('pickup'));
   if (!pickupEnabled) {
     return;
   }
 
-  const systemQuestionKeys = new Set(['pickup zone', 'hotel name', 'hotel address']);
+  const systemQuestionKeys = new Set(['hotel name', 'hotel address']);
   for (const [index, row] of value.requiredQuestions.entries()) {
     if (!systemQuestionKeys.has(normalizeQuestion(row.question))) continue;
     ctx.addIssue({
@@ -487,7 +474,7 @@ const refineOptionTravelerPricing = (
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['travelerTypePricing', index, 'travelerType'],
-        message: 'Traveler pricing must match a selected global age range.',
+        message: 'Traveler pricing must match a selected pricing category.',
       });
     }
   }
@@ -525,10 +512,7 @@ const superAdminOptionStudioSchemaBase = z.object({
   cancellationHrs: z.coerce.number().int().min(0).optional().nullable(),
   languages: multilineItemsSchema,
   timeSlots: multilineItemsSchema,
-  summaryBullets: z.array(z.string().trim().min(1)).max(10).default([]),
-  availabilityNote: z.string().trim().max(500).optional().nullable(),
   meetingOverride: meetingOverrideSchema,
-  pickupZoneSelections: z.array(optionPickupZoneSelectionSchema).max(24).default([]),
   pricingTiers: z.array(pricingTierSchema).max(24).default([]),
   pricingDateBlocks: z.array(pricingDateBlockSchema).max(24).default([]),
   scheduleRules: optionScheduleRulesSchema,
@@ -550,7 +534,6 @@ const refineOptionStudioPayload = (
     requiredQuestions: Array<{ question: string }>;
     conditionalQuestions: Array<{ question: string }>;
     meetingOverride?: { pickupOverrideEnabled?: boolean | null } | null;
-    pickupZoneSelections?: Array<{ zoneId: string }>;
     meetingPoint?: string | null;
   },
   ctx: z.RefinementCtx

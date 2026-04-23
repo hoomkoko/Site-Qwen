@@ -20,11 +20,6 @@ describe('tour-publish-readiness', () => {
         timeSlots: ['09:00'],
         meetingPoint: 'Kabatas Pier',
         meetingOverride: { address: 'Kabatas Pier' },
-        optionContent: {
-          operations: {
-            datePlanIds: ['summer-2026'],
-          },
-        },
       }),
     ];
 
@@ -51,11 +46,6 @@ describe('tour-publish-readiness', () => {
         meetingPoint: 'Kabatas Pier',
         meetingOverride: { address: 'Kabatas Pier' },
         isDefault: false,
-        optionContent: {
-          operations: {
-            datePlanIds: ['summer-2026'],
-          },
-        },
       }),
     ];
 
@@ -81,11 +71,6 @@ describe('tour-publish-readiness', () => {
         meetingPoint: 'Kabatas Pier',
         meetingOverride: { address: 'Kabatas Pier' },
         isDefault: true,
-        optionContent: {
-          operations: {
-            datePlanIds: ['summer-2026'],
-          },
-        },
       }),
       createEmptyOptionCard({
         id: 'opt-default-b',
@@ -97,11 +82,6 @@ describe('tour-publish-readiness', () => {
         meetingPoint: 'Galataport',
         meetingOverride: { address: 'Galataport' },
         isDefault: true,
-        optionContent: {
-          operations: {
-            datePlanIds: ['summer-2026'],
-          },
-        },
       }),
     ];
 
@@ -125,11 +105,6 @@ describe('tour-publish-readiness', () => {
         timeSlots: [],
         meetingPoint: null,
         meetingOverride: null,
-        optionContent: {
-          operations: {
-            datePlanIds: [],
-          },
-        },
       }),
     ];
 
@@ -138,7 +113,6 @@ describe('tour-publish-readiness', () => {
     expect(readiness.blockers).toContain('Option #1 is missing option title.');
     expect(readiness.blockers).toContain('Option #1 is missing pricing basis.');
     expect(readiness.blockers).toContain('Option #1 is missing a valid price structure.');
-    expect(readiness.blockers).toContain('Option #1 is missing an active date plan.');
     expect(readiness.blockers).toContain('Option #1 is missing at least one slot.');
     expect(readiness.blockers).toContain(
       'Option #1 is missing logistics mode (pickup or meeting point).'
@@ -160,8 +134,9 @@ describe('tour-publish-readiness', () => {
         meetingOverride: { pickupOverrideEnabled: true },
         optionContent: {
           operations: {
-            datePlanIds: ['summer-2026'],
-            pickupZoneIds: [],
+            logistics: {
+              pickupAreas: [],
+            },
           },
         },
       }),

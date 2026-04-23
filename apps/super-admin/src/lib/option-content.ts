@@ -41,8 +41,6 @@ export function asOptionContentRecord(value: unknown): Record<string, unknown> |
 
 export function resolveOptionContent(value: unknown): ResolvedOptionContent {
   const raw = asRecord(value);
-  const legacySellableSummary = asRecord(raw?.sellableSummary);
-  const legacyLanguageGuide = asRecord(raw?.languageGuide);
   const legacyAddonsAndQuestions = asRecord(raw?.addonsAndQuestions);
   const canonicalIdentity = asRecord(raw?.identity);
   const canonicalMerchandising = asRecord(raw?.merchandising);
@@ -51,9 +49,6 @@ export function resolveOptionContent(value: unknown): ResolvedOptionContent {
   const canonicalGuestExperience = asRecord(raw?.guestExperience);
   const canonicalRelease = asRecord(raw?.release);
   const canonicalPolicyMeta = asRecord(raw?.policy);
-  const legacyMerchandisingFromAddonsAndQuestions = pickRecordFields(legacyAddonsAndQuestions, [
-    'ctaCopy',
-  ]);
   const legacyGuestExperienceFromAddonsAndQuestions = pickRecordFields(legacyAddonsAndQuestions, [
     'addons',
     'requiredQuestions',
@@ -63,15 +58,10 @@ export function resolveOptionContent(value: unknown): ResolvedOptionContent {
   return {
     raw,
     identity: mergeRecords(canonicalIdentity),
-    merchandising: mergeRecords(
-      legacySellableSummary,
-      legacyMerchandisingFromAddonsAndQuestions,
-      canonicalMerchandising
-    ),
+    merchandising: mergeRecords(canonicalMerchandising),
     pricing: mergeRecords(canonicalPricing),
     operations: mergeRecords(canonicalOperations),
     guestExperience: mergeRecords(
-      legacyLanguageGuide,
       legacyGuestExperienceFromAddonsAndQuestions,
       canonicalGuestExperience
     ),

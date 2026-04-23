@@ -3,12 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SYSTEM_HOTEL_ADDRESS_QUESTION,
   SYSTEM_HOTEL_NAME_QUESTION,
-  SYSTEM_PICKUP_ZONE_QUESTION,
   buildOptionSystemQuestions,
-  getOptionAgeRangeIds,
-  getOptionPickupZoneIds,
-  getOptionReusableDatePlanIds,
-  getOptionSeasonPresetIds,
   parseAgeRangesSetting,
   parsePickupZonesSetting,
   parseReusableDatePlansSetting,
@@ -89,30 +84,8 @@ describe('operational-master-data', () => {
     expect(seasonPresets.map((preset) => preset.id)).toEqual(['winter', 'summer']);
   });
 
-  it('extracts option master-data references and adds pickup system questions', () => {
-    const optionContent = {
-      pricing: {
-        ageRangeIds: ['adult', 'child'],
-        travelerTypePricing: [
-          { travelerType: 'adult', price: 95 },
-          { travelerType: 'child', price: 55 },
-        ],
-      },
-      operations: {
-        pickupZoneIds: ['besiktas', 'kadikoy'],
-        datePlanIds: ['summer-2026'],
-        seasonPresetIds: ['summer'],
-      },
-    };
-
-    expect(getOptionPickupZoneIds(optionContent)).toEqual(['besiktas', 'kadikoy']);
-    expect(getOptionReusableDatePlanIds(optionContent)).toEqual(['summer-2026']);
-    expect(getOptionAgeRangeIds(optionContent)).toEqual(['adult', 'child']);
-    expect(getOptionSeasonPresetIds(optionContent)).toEqual(['summer']);
-    expect(
-      buildOptionSystemQuestions(optionContent, true).map((question) => question.question)
-    ).toEqual([
-      SYSTEM_PICKUP_ZONE_QUESTION,
+  it('adds only GYG pickup system questions', () => {
+    expect(buildOptionSystemQuestions({}, true).map((question) => question.question)).toEqual([
       SYSTEM_HOTEL_NAME_QUESTION,
       SYSTEM_HOTEL_ADDRESS_QUESTION,
     ]);

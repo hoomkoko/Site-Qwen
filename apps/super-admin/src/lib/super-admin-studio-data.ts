@@ -1,11 +1,5 @@
 import { tourStudioStepDefinitions } from '@sealand/catalog-types';
 import type { AdminGatewayCatalogVersionRecord } from '@sealand/admin-sdk';
-import type {
-  SuperAdminAgeRange,
-  SuperAdminPickupZone,
-  SuperAdminReusableDatePlan,
-  SuperAdminSeasonPreset,
-} from '@sealand/validation';
 
 import { fetchAdminGateway } from './admin-gateway';
 import {
@@ -18,11 +12,7 @@ import {
 } from './tour-publish-readiness';
 import {
   buildOptionSystemQuestions,
-  getOptionAgeRangeIds,
   getOptionPickupCoverageCount,
-  getOptionPickupZoneIds,
-  getOptionReusableDatePlanIds,
-  getOptionSeasonPresetIds,
   isPickupEnabledFromMeetingOverride,
 } from './operational-master-data';
 import {
@@ -33,7 +23,6 @@ import {
 } from './tour-authoring-normalizers';
 import { ITINERARY_ROW_KEYS, recoverSerializedRepeaterRows } from './inline-repeater-row-recovery';
 import { resolveOptionContent } from './option-content';
-import { getOperationalMasterData } from './super-admin-control-data';
 import {
   type ReadinessState,
   type SuperAdminTourRecord,
@@ -111,8 +100,6 @@ interface AdminGatewayTourOptionRecord {
   status?: string | null;
   languages?: string[] | null;
   timeSlots?: string[] | null;
-  summaryBullets?: string[] | null;
-  availabilityNote?: string | null;
   meetingOverride?: unknown;
   pricingTiers?: unknown;
   scheduleRules?: unknown;
@@ -194,8 +181,6 @@ export interface TourStudioAlert {
 export interface TourStudioOptionCard {
   id: string;
   title: string;
-  variantLabel: string | null;
-  optionType: string | null;
   description: string | null;
   status: string;
   price: number;
@@ -212,7 +197,6 @@ export interface TourStudioOptionCard {
   reserveNowPay: boolean;
   sortOrder: number | null;
   greetingLang: string | null;
-  availabilityNote: string | null;
   scheduleSummary: string;
   recurrenceSummary: string;
   blackoutSummary: string;
@@ -224,7 +208,6 @@ export interface TourStudioOptionCard {
   merchandisingBadges: string[];
   languages: string[];
   timeSlots: string[];
-  summaryBullets: string[];
   meetingPoint: string | null;
   meetingOverride: Record<string, unknown> | null;
   pricingTiers: Array<Record<string, unknown>>;
@@ -308,10 +291,6 @@ export interface SuperAdminTourStudio {
   categories: TourEditorCategoryOption[];
   locations: TourEditorLocationOption[];
   destinations: TourEditorDestinationOption[];
-  pickupZones: SuperAdminPickupZone[];
-  datePlans: SuperAdminReusableDatePlan[];
-  ageRanges: SuperAdminAgeRange[];
-  seasonPresets: SuperAdminSeasonPreset[];
 }
 
 export interface OptionsStudioWorkspace {
@@ -364,8 +343,6 @@ export function createEmptyOptionCard(
   return {
     id: partial?.id ?? '',
     title: partial?.title ?? '',
-    variantLabel: partial?.variantLabel ?? null,
-    optionType: partial?.optionType ?? null,
     description: partial?.description ?? null,
     status: partial?.status ?? 'draft',
     price: partial?.price ?? 0,
@@ -382,7 +359,6 @@ export function createEmptyOptionCard(
     reserveNowPay: partial?.reserveNowPay ?? true,
     sortOrder: partial?.sortOrder ?? null,
     greetingLang: partial?.greetingLang ?? null,
-    availabilityNote: partial?.availabilityNote ?? null,
     scheduleSummary: partial?.scheduleSummary ?? 'Schedule needed',
     recurrenceSummary: partial?.recurrenceSummary ?? 'No recurrence model',
     blackoutSummary: partial?.blackoutSummary ?? 'No blackout rules',
@@ -394,7 +370,6 @@ export function createEmptyOptionCard(
     merchandisingBadges: partial?.merchandisingBadges ?? [],
     languages: partial?.languages ?? [],
     timeSlots: partial?.timeSlots ?? [],
-    summaryBullets: partial?.summaryBullets ?? [],
     meetingPoint: partial?.meetingPoint ?? null,
     meetingOverride: partial?.meetingOverride ?? null,
     pricingTiers: partial?.pricingTiers ?? [],
@@ -568,57 +543,11 @@ function dedupeByKey<T>(values: T[], getKey: (value: T) => string | null) {
   return deduped;
 }
 
-type LanguageModeSummary = {
-  language: string;
-  inPerson: boolean;
-  audio: boolean;
-  written: boolean;
-};
-
-function getOptionLanguageModes(optionContent: unknown): LanguageModeSummary[] {
-  const guestExperience = resolveOptionContent(asRecord(optionContent)).guestExperience;
-  return asRecordArray(guestExperience?.languageModes)
-    .map((row) => {
-      const language = asString(row.language);
-      if (!language) return null;
-      return {
-        language,
-        inPerson: row.inPerson === true || row.inPerson === 'true',
-        audio: row.audio === true || row.audio === 'true',
-        written: row.written === true || row.written === 'true',
-      };
-    })
-    .filter((row): row is LanguageModeSummary => Boolean(row));
+function hasLanguageCoverage(option: Pick<AdminGatewayTourOptionRecord, 'languages'>) {
+  return asStringList(option.languages).length > 0;
 }
 
-function hasLanguageCoverage(
-  option: Pick<AdminGatewayTourOptionRecord, 'languages' | 'optionContent'>
-) {
-  return (
-    asStringList(option.languages).length > 0 ||
-    getOptionLanguageModes(option.optionContent).length > 0
-  );
-}
-
-function formatLanguageSummary(
-  option: Pick<AdminGatewayTourOptionRecord, 'languages' | 'optionContent'>
-) {
-  const languageModes = getOptionLanguageModes(option.optionContent);
-  if (languageModes.length > 0) {
-    return languageModes
-      .map((mode) => {
-        const channels = [
-          mode.inPerson ? 'in-person' : null,
-          mode.audio ? 'audio' : null,
-          mode.written ? 'written' : null,
-        ].filter((value): value is string => Boolean(value));
-        return channels.length > 0
-          ? `${mode.language} (${channels.join(', ')})`
-          : `${mode.language} (informational)`;
-      })
-      .join(', ');
-  }
-
+function formatLanguageSummary(option: Pick<AdminGatewayTourOptionRecord, 'languages'>) {
   const languages = asStringList(option.languages);
   return languages.length > 0 ? languages.join(', ') : 'Language setup needed';
 }
@@ -938,9 +867,7 @@ function hasCapacityCoverage(option: AdminGatewayTourOptionRecord) {
   return Boolean(
     asNumber(rules.maxGuests) !== null ||
     asNumber(rules.minGuests) !== null ||
-    asNumber(rules.perBookingMax) !== null ||
-    asNumber(rules.releaseWindowHours) !== null ||
-    asRecordArray(rules.slotOverrides).length > 0
+    asNumber(rules.perBookingMax) !== null
   );
 }
 
@@ -973,46 +900,6 @@ function buildPolicySummary(option: AdminGatewayTourOptionRecord) {
   return 'Policy details drafted';
 }
 
-function enrichOptionContentWithOperationalMasterData(
-  optionContent: unknown,
-  masterData: {
-    pickupZones: SuperAdminPickupZone[];
-    datePlans: SuperAdminReusableDatePlan[];
-    ageRanges: SuperAdminAgeRange[];
-    seasonPresets: SuperAdminSeasonPreset[];
-  }
-) {
-  const raw = asRecord(optionContent);
-  const pricing = asRecord(raw?.pricing);
-  const operations = asRecord(raw?.operations);
-  const pickupZoneIds = getOptionPickupZoneIds(optionContent);
-  const datePlanIds = getOptionReusableDatePlanIds(optionContent);
-  const ageRangeIds = getOptionAgeRangeIds(optionContent);
-  const seasonPresetIds = getOptionSeasonPresetIds(optionContent);
-
-  return {
-    ...(raw ?? {}),
-    pricing: {
-      ...(pricing ?? {}),
-      ageRangeIds,
-      ageRanges: masterData.ageRanges.filter((ageRange) => ageRangeIds.includes(ageRange.id)),
-    },
-    operations: {
-      ...(operations ?? {}),
-      pickupZoneIds,
-      datePlanIds,
-      ageRangeIds,
-      seasonPresetIds,
-      pickupZones: masterData.pickupZones.filter((zone) => pickupZoneIds.includes(zone.id)),
-      datePlans: masterData.datePlans.filter((plan) => datePlanIds.includes(plan.id)),
-      ageRanges: masterData.ageRanges.filter((ageRange) => ageRangeIds.includes(ageRange.id)),
-      seasonPresets: masterData.seasonPresets.filter((preset) =>
-        seasonPresetIds.includes(preset.id)
-      ),
-    },
-  };
-}
-
 function hasMeetingCoverage(option: AdminGatewayTourOptionRecord) {
   const meetingOverride = asRecord(option.meetingOverride);
   const pickupEnabled = isPickupEnabledFromMeetingOverride(
@@ -1035,7 +922,6 @@ function getOptionReadiness(
   const checks = [
     { label: 'Identity', pass: Boolean(asString(option.title)) },
     { label: 'Price', pass: typeof option.price === 'number' && option.price > 0 },
-    { label: 'Summary', pass: asStringList(option.summaryBullets).length > 0 },
     {
       label: 'Schedule',
       pass: availabilitySummary.hasRuleCoverage,
@@ -1112,34 +998,17 @@ function buildOptionDifferenceSummary(
 
 function mapOptionCard(
   option: AdminGatewayTourOptionRecord,
-  currency: string | null | undefined,
-  masterData: {
-    pickupZones: SuperAdminPickupZone[];
-    datePlans: SuperAdminReusableDatePlan[];
-    ageRanges: SuperAdminAgeRange[];
-    seasonPresets: SuperAdminSeasonPreset[];
-  }
+  currency: string | null | undefined
 ): TourStudioOptionCard {
-  const enrichedOptionContent = enrichOptionContentWithOperationalMasterData(
-    option.optionContent,
-    masterData
-  );
+  const enrichedOptionContent = asRecord(option.optionContent);
   const resolvedOptionContent = resolveOptionContent(enrichedOptionContent);
-  const identityContent = resolvedOptionContent.identity;
-  const merchandisingContent = resolvedOptionContent.merchandising;
   const availabilitySummary = summarizeAvailabilityRules(
     { ...option, optionContent: enrichedOptionContent },
     { days: 42 }
   );
   const readiness = getOptionReadiness(option, availabilitySummary);
-  const languageModes = getOptionLanguageModes(option.optionContent);
-  const languageSet = new Set(asStringList(option.languages));
-  for (const mode of languageModes) {
-    languageSet.add(mode.language);
-  }
-  const languages = [...languageSet];
+  const languages = asStringList(option.languages);
   const slots = asStringList(option.timeSlots);
-  const bullets = asStringList(option.summaryBullets);
   const scheduleRules = getScheduleRules(option);
   const capacityRules = getCapacityRules(option);
   const policyOverrides = getPolicyOverrides(option);
@@ -1161,9 +1030,6 @@ function mapOptionCard(
   return {
     id: option.id,
     title: option.title,
-    variantLabel:
-      asString(identityContent?.variantLabel) ?? asString(merchandisingContent?.variantLabel),
-    optionType: asString(identityContent?.optionType),
     description: asString(option.description),
     status: option.status ?? 'active',
     price: option.price ?? 0,
@@ -1187,7 +1053,6 @@ function mapOptionCard(
     reserveNowPay: Boolean(option.reserveNowPay),
     sortOrder: option.sortOrder ?? null,
     greetingLang: null,
-    availabilityNote: asString(option.availabilityNote),
     scheduleSummary: availabilitySummary.scheduleSummary,
     recurrenceSummary,
     blackoutSummary,
@@ -1209,7 +1074,6 @@ function mapOptionCard(
     merchandisingBadges,
     languages,
     timeSlots: slots,
-    summaryBullets: bullets,
     meetingPoint: asString(option.meetingPoint),
     meetingOverride: asRecord(option.meetingOverride),
     pricingTiers: asRecordArray(option.pricingTiers),
@@ -1676,10 +1540,6 @@ export function createEmptyTourStudio(
     categories: references?.categories ?? [],
     locations: references?.locations ?? [],
     destinations: references?.destinations ?? [],
-    pickupZones: [],
-    datePlans: [],
-    ageRanges: [],
-    seasonPresets: [],
   };
 
   studio.normalizedAuthoring = normalizeTourStudioPayloadForAuthoring(studio);
@@ -1700,20 +1560,14 @@ export async function getSuperAdminTourStudio(
     return null;
   }
 
-  const [detail, rawOptions, references, masterData] = await Promise.all([
+  const [detail, rawOptions, references] = await Promise.all([
     fetchAdminGateway<PublicTourDetailRecord>(`/api/admin/tours/${tourId}`),
     fetchAdminGateway<AdminGatewayTourOptionRecord[]>(`/api/admin/tours/${tourId}/options`),
     getTourEditorReferenceData(),
-    getOperationalMasterData().catch(() => ({
-      pickupZones: [],
-      datePlans: [],
-      ageRanges: [],
-      seasonPresets: [],
-    })),
   ]);
 
   const options = applyOptionComparisons(
-    rawOptions.map((option) => mapOptionCard(option, detail.currency, masterData))
+    rawOptions.map((option) => mapOptionCard(option, detail.currency))
   );
   const operationalSummary = deriveTourOperationalSummary(options, detail.currency ?? 'TRY');
   const legacyBlockers = getTourBlockers();
@@ -1827,10 +1681,6 @@ export async function getSuperAdminTourStudio(
     categories: references.categories,
     locations: references.locations,
     destinations: references.destinations,
-    pickupZones: masterData.pickupZones,
-    datePlans: masterData.datePlans,
-    ageRanges: masterData.ageRanges,
-    seasonPresets: masterData.seasonPresets,
   };
 
   studio.normalizedAuthoring = normalizeTourStudioPayloadForAuthoring(studio);
@@ -1873,17 +1723,11 @@ export async function getOptionsStudioWorkspace(params?: {
   const detail = await fetchAdminGateway<PublicTourDetailRecord>(
     `/api/admin/tours/${selectedTour.id}`
   );
-  const masterData = await getOperationalMasterData().catch(() => ({
-    pickupZones: [],
-    datePlans: [],
-    ageRanges: [],
-    seasonPresets: [],
-  }));
   const rawOptions = await fetchAdminGateway<AdminGatewayTourOptionRecord[]>(
     `/api/admin/tours/${selectedTour.id}/options`
   );
   const options = applyOptionComparisons(
-    rawOptions.map((option) => mapOptionCard(option, detail.currency, masterData))
+    rawOptions.map((option) => mapOptionCard(option, detail.currency))
   );
   const selectedOption = options.find((option) => option.id === params?.optionId) ?? options[0];
 
@@ -1918,12 +1762,6 @@ export async function getOptionsStudioWorkspace(params?: {
 
 export async function getOptionStudioDetail(optionId: string) {
   const tours = await listSuperAdminTours();
-  const masterData = await getOperationalMasterData().catch(() => ({
-    pickupZones: [],
-    datePlans: [],
-    ageRanges: [],
-    seasonPresets: [],
-  }));
 
   for (const tour of tours) {
     const detail = await fetchAdminGateway<PublicTourDetailRecord>(`/api/admin/tours/${tour.id}`);
@@ -1931,7 +1769,7 @@ export async function getOptionStudioDetail(optionId: string) {
       `/api/admin/tours/${tour.id}/options`
     );
     const options = applyOptionComparisons(
-      rawOptions.map((option) => mapOptionCard(option, detail.currency, masterData))
+      rawOptions.map((option) => mapOptionCard(option, detail.currency))
     );
     const selectedOption = options.find((option) => option.id === optionId);
 
