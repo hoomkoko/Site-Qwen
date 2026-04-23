@@ -11153,7 +11153,8 @@ body {
   }
 
   .studio-section-card-head,
-  .meeting-point-map-head {
+  .meeting-point-map-head,
+  .meeting-point-primary-head {
     flex-direction: column;
     align-items: start;
   }
@@ -11163,7 +11164,8 @@ body {
   }
 
   .meeting-point-card-actions,
-  .meeting-point-map-actions {
+  .meeting-point-map-actions,
+  .meeting-point-primary-actions {
     width: 100%;
     min-width: 0;
   }
@@ -12033,6 +12035,66 @@ textarea::placeholder {
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.55);
   color: var(--text-muted);
+  font-size: var(--text-helper);
+  line-height: 1.6;
+}
+
+.meeting-point-primary {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid rgba(59, 130, 246, 0.14);
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at top right, rgba(59, 130, 246, 0.06), transparent 40%),
+    rgba(255, 255, 255, 0.82);
+}
+
+.meeting-point-primary-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meeting-point-primary-head p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-helper);
+  line-height: 1.5;
+}
+
+.meeting-point-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.meeting-point-primary-summary,
+.meeting-point-primary-empty {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.meeting-point-primary-summary strong {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.meeting-point-primary-summary span,
+.meeting-point-primary-empty {
+  color: var(--text-muted);
+  font-size: var(--text-helper);
+}
+
+.meeting-point-primary-summary p {
+  margin: 0;
+  color: var(--text-secondary);
   font-size: var(--text-helper);
   line-height: 1.6;
 }

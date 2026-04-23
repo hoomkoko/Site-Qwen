@@ -479,6 +479,8 @@ export function TourStudioEditorForm({
     () => JSON.stringify(serializeMeetingPointRows(meetingPointRows)),
     [meetingPointRows]
   );
+  const primaryMeetingPoint = meetingPointRows[0] ?? null;
+  const additionalMeetingPoints = primaryMeetingPoint ? meetingPointRows.slice(1) : [];
 
   const handleItineraryLocationPicked = useCallback(
     (location: { lat: string; lng: string; address: string }) => {
@@ -1269,6 +1271,56 @@ export function TourStudioEditorForm({
                       placeholder="One hotel area or pickup note per line"
                     />
                   </label>
+                  <div className="meeting-point-primary field-span-full">
+                    <div className="meeting-point-primary-head">
+                      <div>
+                        <span className="field-label">Meeting and pickup point</span>
+                        <p>
+                          Use Google Maps to choose the main guest handoff location for this tour.
+                        </p>
+                      </div>
+                      <div className="meeting-point-primary-actions">
+                        <button
+                          type="button"
+                          className="control-secondary-link"
+                          onClick={() => handleOpenMeetingPointMap(primaryMeetingPoint?.id)}
+                        >
+                          {primaryMeetingPoint ? 'Update on map' : 'Select on map'}
+                        </button>
+                        {primaryMeetingPoint ? (
+                          <button
+                            type="button"
+                            className="meeting-point-card-delete"
+                            onClick={() => handleRemoveMeetingPoint(primaryMeetingPoint.id)}
+                          >
+                            Clear point
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                    {primaryMeetingPoint ? (
+                      <div className="meeting-point-primary-summary">
+                        <strong>{primaryMeetingPoint.address}</strong>
+                        <span>
+                          {primaryMeetingPoint.lat && primaryMeetingPoint.lng
+                            ? `${primaryMeetingPoint.lat}, ${primaryMeetingPoint.lng}`
+                            : 'Awaiting precise coordinates'}
+                        </span>
+                        {primaryMeetingPoint.instructions ? (
+                          <p>{primaryMeetingPoint.instructions}</p>
+                        ) : (
+                          <p>
+                            Add guest-facing directions below if guests need extra wayfinding help.
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="meeting-point-primary-empty">
+                        No meeting point selected yet. Search Google Maps or click on the map to pin
+                        the handoff location.
+                      </div>
+                    )}
+                  </div>
                   <div className="studio-toggle-grid studio-toggle-grid-readable field-span-full">
                     <label className="studio-checkbox">
                       <input
@@ -1313,10 +1365,10 @@ export function TourStudioEditorForm({
                 <input type="hidden" name="meetingPoints" value={meetingPointsValue} />
                 <div className="studio-section-card-head">
                   <div>
-                    <h4>Meeting points</h4>
+                    <h4>Additional meeting points</h4>
                     <p>
-                      Add each public handoff location from the map, then refine the guest
-                      instructions inline.
+                      Add backup or alternative public handoff locations from Google Maps when one
+                      meeting point is not enough.
                     </p>
                   </div>
                   <button
@@ -1324,18 +1376,18 @@ export function TourStudioEditorForm({
                     className="control-secondary-link"
                     onClick={() => handleOpenMeetingPointMap()}
                   >
-                    Add point from map
+                    Add another point
                   </button>
                 </div>
-                {meetingPointRows.length === 0 ? (
+                {additionalMeetingPoints.length === 0 ? (
                   <div className="meeting-points-empty">
-                    No meeting points added yet. Use the map to drop the guest handoff location.
+                    No additional meeting points added yet.
                   </div>
                 ) : (
                   <div className="meeting-point-cards">
-                    {meetingPointRows.map((point, index) => (
+                    {additionalMeetingPoints.map((point, index) => (
                       <div key={point.id} className="meeting-point-card">
-                        <span className="meeting-point-card-num">{index + 1}</span>
+                        <span className="meeting-point-card-num">{index + 2}</span>
                         <div className="meeting-point-card-fields">
                           <label className="field field-span-full">
                             <span>Address</span>
