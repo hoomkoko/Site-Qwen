@@ -1,6 +1,21 @@
-import type { StorefrontFunnelStage } from '@/lib/super-admin-analytics';
+'use client';
 
-type Tone = 'success' | 'danger' | 'warning' | 'default';
+import type { StorefrontFunnelStage } from '@/lib/super-admin-analytics';
+import {
+  Area,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
+const FUNNEL_COLORS = ['#5eead4', '#60a5fa', '#a78bfa', '#f59e0b', '#fb7185'];
 
 function formatTRY(value: number) {
   return new Intl.NumberFormat('tr-TR', {
@@ -10,154 +25,115 @@ function formatTRY(value: number) {
   }).format(value);
 }
 
-function MiniLineChart({
-  labels,
-  data,
-  compareData,
-  tone = 'default',
-  formatValue,
-}: {
-  labels: string[];
-  data: number[];
-  compareData?: number[] | null;
-  tone?: Tone;
-  formatValue?: (value: number) => string;
-}) {
-  if (data.length < 2) return null;
-  const all = [...data, ...(compareData ?? [])];
-  const max = Math.max(...all, 1);
-  const min = Math.min(...all, 0);
-  const span = max - min || 1;
-  const w = 520;
-  const h = 126;
-  const p = { t: 12, r: 12, b: 22, l: 12 };
-  const pw = w - p.l - p.r;
-  const ph = h - p.t - p.b;
-  const step = pw / (data.length - 1);
-  const stroke =
-    tone === 'success'
-      ? 'var(--success)'
-      : tone === 'danger'
-        ? 'var(--danger)'
-        : tone === 'warning'
-          ? 'var(--warning)'
-          : 'var(--info)';
-  const toPoints = (arr: number[]) =>
-    arr.map((v, i) => `${p.l + i * step},${p.t + ph - ((v - min) / span) * ph}`).join(' ');
-
-  return (
-    <svg width="100%" viewBox={`0 0 ${w} ${h}`} className="ds-line-chart" aria-hidden="true">
-      {[0, 0.5, 1].map((f) => (
-        <line
-          key={f}
-          x1={p.l}
-          y1={p.t + ph * (1 - f)}
-          x2={w - p.r}
-          y2={p.t + ph * (1 - f)}
-          stroke="rgba(16,32,48,0.08)"
-          strokeWidth="1"
-        />
-      ))}
-      {compareData?.length ? (
-        <polyline
-          points={toPoints(compareData)}
-          fill="none"
-          stroke="rgba(16,32,48,0.35)"
-          strokeWidth="1.4"
-          strokeDasharray="4 4"
-        />
-      ) : null}
-      <polyline
-        points={toPoints(data)}
-        fill="none"
-        stroke={stroke}
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <text x={p.l} y={h - 4} fontSize="9" fill="rgba(16,32,48,0.5)">
-        {labels[0]}
-      </text>
-      <text x={w - p.r} y={h - 4} fontSize="9" fill="rgba(16,32,48,0.5)" textAnchor="end">
-        {labels[labels.length - 1]}
-      </text>
-      {formatValue ? (
-        <text x={p.l} y={p.t + 8} fontSize="9" fill="rgba(16,32,48,0.5)">
-          {formatValue(max)}
-        </text>
-      ) : null}
-    </svg>
-  );
+function compactNumber(value: number) {
+  return new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: value >= 1000 ? 1 : 0,
+  }).format(value);
 }
 
-function Funnel({ stages }: { stages: StorefrontFunnelStage[] }) {
-  const max = Math.max(...stages.map((s) => s.count), 1);
-  const first = stages[0]?.count ?? 0;
+function formatPercent(value: number) {
+  return `${value.toFixed(1)}%`;
+}
+
+function summary(values: number[]) {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const avg = total / Math.max(values.length, 1);
+  let bestIndex = 0;
+
+  values.forEach((value, index) => {
+    if (value > values[bestIndex]) bestIndex = index;
+  });
+
+  return {
+    total,
+    avg,
+    bestIndex,
+    bestValue: values[bestIndex] ?? 0,
+  };
+}
+
+type TrendPoint = {
+  label: string;
+  revenue: number;
+  bookings: number;
+  cancellation: number;
+  compareRevenue: number | null;
+  compareBookings: number | null;
+  compareCancellation: number | null;
+};
+
+type FunnelPoint = {
+  label: string;
+  count: number;
+  conversionPctFromPrevious: number | null;
+  dropOffPctFromPrevious: number | null;
+};
+
+type TooltipPayloadItem = {
+  color?: string;
+  dataKey?: string;
+  name?: string;
+  payload?: Record<string, unknown>;
+  value?: number | string;
+};
+
+function TrendTooltip({
+  active,
+  label,
+  payload,
+}: {
+  active?: boolean;
+  label?: string;
+  payload?: TooltipPayloadItem[];
+}) {
+  if (!active || !payload?.length) return null;
+  const point = payload[0]?.payload as TrendPoint | undefined;
+  if (!point) return null;
 
   return (
-    <div className="ds-funnel" role="list" aria-label="Storefront funnel">
-      {stages.map((s, i) => {
-        const fromFirst = first ? Math.round((s.count / first) * 100) : 0;
-        return (
-          <div key={s.key} className="ds-funnel-row" role="listitem">
-            <div className="ds-funnel-row-head">
-              <span className="ds-funnel-step">{i + 1}</span>
-              <span className="ds-funnel-label">{s.label}</span>
-              <div className="ds-funnel-metrics">
-                <span className="ds-funnel-count">{s.count.toLocaleString()}</span>
-                {i > 0 ? (
-                  <>
-                    <span className="ds-funnel-badge ds-funnel-badge-conv">
-                      {s.conversionPctFromPrevious ?? 0}% conv
-                    </span>
-                    <span className="ds-funnel-badge ds-funnel-badge-drop">
-                      −{s.dropOffPctFromPrevious ?? 0}% drop
-                    </span>
-                  </>
-                ) : (
-                  <span className="ds-funnel-badge ds-funnel-badge-entry">Entry</span>
-                )}
-              </div>
-            </div>
-            <div className="ds-funnel-bar-row">
-              <div className="ds-funnel-bar-wrap">
-                <div
-                  className="ds-funnel-bar"
-                  style={{ width: `${Math.max(4, Math.round((s.count / max) * 100))}%` }}
-                />
-              </div>
-              {i > 0 && (
-                <div className="ds-funnel-hover-detail" role="tooltip">
-                  <span>
-                    Drop-off: <strong>{s.dropOffFromPrevious ?? 0}</strong> (
-                    {s.dropOffPctFromPrevious ?? 0}%)
-                  </span>
-                  <span>
-                    Conversion from prev: <strong>{s.conversionPctFromPrevious ?? 0}%</strong>
-                  </span>
-                  <span>
-                    From start: <strong>{fromFirst}%</strong>
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        );
-      })}
+    <div className="ds-chart-tooltip" role="status" aria-live="polite">
+      <strong>{label}</strong>
+      <div className="ds-chart-tooltip-grid">
+        <span>Revenue</span>
+        <span>{formatTRY(point.revenue)}</span>
+        <span>Bookings</span>
+        <span>{point.bookings.toLocaleString()}</span>
+        <span>Cancellation</span>
+        <span>{formatPercent(point.cancellation)}</span>
+        {point.compareRevenue !== null ? (
+          <>
+            <span>Prev revenue</span>
+            <span>{formatTRY(point.compareRevenue)}</span>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-function summary(values: number[]) {
-  const total = values.reduce((a, b) => a + b, 0);
-  const avg = Math.round((total / Math.max(values.length, 1)) * 10) / 10;
-  let best = 0;
-  let weak = 0;
-  values.forEach((value, idx) => {
-    if (value > values[best]) best = idx;
-    if (value < values[weak]) weak = idx;
-  });
-  return { total, avg, best, weak, bestValue: values[best] ?? 0, weakValue: values[weak] ?? 0 };
+function FunnelTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayloadItem[] }) {
+  if (!active || !payload?.length) return null;
+  const point = payload[0]?.payload as FunnelPoint | undefined;
+  if (!point) return null;
+
+  return (
+    <div className="ds-chart-tooltip" role="status" aria-live="polite">
+      <strong>{point.label}</strong>
+      <div className="ds-chart-tooltip-grid">
+        <span>Count</span>
+        <span>{point.count.toLocaleString()}</span>
+        {point.conversionPctFromPrevious !== null ? (
+          <>
+            <span>Conversion</span>
+            <span>{point.conversionPctFromPrevious}%</span>
+            <span>Drop-off</span>
+            <span>{point.dropOffPctFromPrevious ?? 0}%</span>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 export interface ChartPanelData {
@@ -174,134 +150,305 @@ export interface ChartPanelData {
   cancellationRate: number;
   cancelled: number;
   funnelOverall: number;
-  emphasis: Set<string>;
+  emphasis: string[];
 }
 
 export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
+  const emphasis = new Set(data.emphasis);
+  const trendData: TrendPoint[] = data.labels.map((label, index) => ({
+    label,
+    revenue: data.netSeries[index] ?? 0,
+    bookings: data.bookingSeries[index] ?? 0,
+    cancellation: data.cancellationSeries[index] ?? 0,
+    compareRevenue: data.compareNetSeries?.[index] ?? null,
+    compareBookings: data.compareBookingSeries?.[index] ?? null,
+    compareCancellation: data.compareCancellationSeries?.[index] ?? null,
+  }));
+  const funnelData: FunnelPoint[] = data.funnelStages.map((stage) => ({
+    label: stage.label,
+    count: stage.count,
+    conversionPctFromPrevious: stage.conversionPctFromPrevious,
+    dropOffPctFromPrevious: stage.dropOffPctFromPrevious,
+  }));
+
   const revenueStats = summary(data.netSeries);
   const bookingStats = summary(data.bookingSeries);
   const cancellationStats = summary(data.cancellationSeries);
+  const largestDropStage =
+    data.funnelStages
+      .slice(1)
+      .sort(
+        (left, right) => (right.dropOffPctFromPrevious ?? 0) - (left.dropOffPctFromPrevious ?? 0)
+      )[0] ?? null;
 
   return (
-    <section className="s2d-chart-grid" aria-label="Trend charts">
+    <section className="ds-analytics-grid" aria-label="Analytics workspace">
       <article
-        className="cp-panel s2d-panel"
-        data-emphasis={data.emphasis.has('revenue') ? 'high' : 'normal'}
+        className="ds-analytics-panel ds-analytics-panel-main"
+        data-emphasis={emphasis.has('revenue') || emphasis.has('bookings') ? 'high' : 'normal'}
       >
-        <div className="s2d-panel-head">
-          <div>
-            <span className="s2d-panel-kicker">Revenue trend</span>
-            <strong className="s2d-panel-value">{formatTRY(data.netRevenue)}</strong>
+        <div className="ds-analytics-panel-head">
+          <div className="ds-analytics-title-block">
+            <span className="ds-analytics-kicker">Performance board</span>
+            <h2>Revenue and bookings</h2>
+            <p>
+              Revenue stays primary, with booking intake layered in so operators can correlate
+              commercial movement against daily volume.
+            </p>
+          </div>
+          <div className="ds-analytics-stat-grid">
+            <div className="ds-analytics-stat">
+              <span>Revenue total</span>
+              <strong>{formatTRY(data.netRevenue)}</strong>
+            </div>
+            <div className="ds-analytics-stat">
+              <span>Average / day</span>
+              <strong>{formatTRY(Math.round(revenueStats.avg))}</strong>
+            </div>
+            <div className="ds-analytics-stat">
+              <span>Best revenue day</span>
+              <strong>
+                {data.labels[revenueStats.bestIndex] ?? '-'} · {formatTRY(revenueStats.bestValue)}
+              </strong>
+            </div>
+            <div className="ds-analytics-stat">
+              <span>Peak booking day</span>
+              <strong>
+                {data.labels[bookingStats.bestIndex] ?? '-'} ·{' '}
+                {bookingStats.bestValue.toLocaleString()}
+              </strong>
+            </div>
           </div>
         </div>
-        <div className="ds-chart-summary">
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Current total</span>
-            <strong className="ds-chart-stat-value">{formatTRY(revenueStats.total)}</strong>
-          </div>
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Average / day</span>
-            <strong className="ds-chart-stat-value">{formatTRY(revenueStats.avg)}</strong>
-          </div>
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Best day</span>
-            <strong className="ds-chart-stat-value">
-              {data.labels[revenueStats.best] ?? '-'} ({formatTRY(revenueStats.bestValue)})
-            </strong>
-          </div>
+
+        <div className="ds-analytics-legend" aria-hidden="true">
+          <span className="ds-analytics-legend-item">
+            <i className="ds-analytics-legend-swatch ds-analytics-legend-swatch-revenue" />
+            Revenue
+          </span>
+          <span className="ds-analytics-legend-item">
+            <i className="ds-analytics-legend-swatch ds-analytics-legend-swatch-bookings" />
+            Bookings
+          </span>
+          {data.compareNetSeries ? (
+            <span className="ds-analytics-legend-item">
+              <i className="ds-analytics-legend-swatch ds-analytics-legend-swatch-compare" />
+              Previous period
+            </span>
+          ) : null}
         </div>
-        <MiniLineChart
-          labels={data.labels}
-          data={data.netSeries}
-          compareData={data.compareNetSeries}
-          tone="success"
-          formatValue={formatTRY}
-        />
+
+        <div className="ds-analytics-chart-shell ds-analytics-chart-shell-main">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={trendData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="dsRevenueFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#34d399" stopOpacity={0.36} />
+                  <stop offset="100%" stopColor="#34d399" stopOpacity={0.04} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="rgba(148, 163, 184, 0.18)" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                yAxisId="revenue"
+                tickFormatter={(value) => compactNumber(Number(value))}
+                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+                width={56}
+              />
+              <YAxis
+                yAxisId="bookings"
+                orientation="right"
+                tickFormatter={(value) => compactNumber(Number(value))}
+                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+                width={44}
+              />
+              <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(96, 165, 250, 0.08)' }} />
+              <Bar
+                yAxisId="bookings"
+                dataKey="bookings"
+                fill="#60a5fa"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={18}
+              />
+              <Area
+                yAxisId="revenue"
+                type="monotone"
+                dataKey="revenue"
+                stroke="#34d399"
+                strokeWidth={2.4}
+                fill="url(#dsRevenueFill)"
+              />
+              {data.compareNetSeries ? (
+                <Line
+                  yAxisId="revenue"
+                  type="monotone"
+                  dataKey="compareRevenue"
+                  stroke="#cbd5e1"
+                  strokeWidth={1.5}
+                  strokeDasharray="5 5"
+                  dot={false}
+                />
+              ) : null}
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
       </article>
+
       <article
-        className="cp-panel s2d-panel"
-        data-emphasis={data.emphasis.has('bookings') ? 'high' : 'normal'}
+        className="ds-analytics-panel ds-analytics-panel-cancel"
+        data-emphasis={emphasis.has('cancellation') ? 'high' : 'normal'}
       >
-        <div className="s2d-panel-head">
-          <div>
-            <span className="s2d-panel-kicker">Bookings trend</span>
-            <strong className="s2d-panel-value">{data.bookingCount.toLocaleString()}</strong>
+        <div className="ds-analytics-panel-head">
+          <div className="ds-analytics-title-block">
+            <span className="ds-analytics-kicker">Cancellation pulse</span>
+            <h2>Cancellation rate</h2>
+            <p>Track rate spikes before they turn into sustained operational leakage.</p>
+          </div>
+          <div className="ds-analytics-stat-stack">
+            <div className="ds-analytics-stat">
+              <span>Current rate</span>
+              <strong>{formatPercent(data.cancellationRate)}</strong>
+            </div>
+            <div className="ds-analytics-stat">
+              <span>Highest day</span>
+              <strong>
+                {data.labels[cancellationStats.bestIndex] ?? '-'} ·{' '}
+                {formatPercent(cancellationStats.bestValue)}
+              </strong>
+            </div>
           </div>
         </div>
-        <div className="ds-chart-summary">
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Current total</span>
-            <strong className="ds-chart-stat-value">{bookingStats.total.toLocaleString()}</strong>
-          </div>
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Average / day</span>
-            <strong className="ds-chart-stat-value">{bookingStats.avg.toLocaleString()}</strong>
-          </div>
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Strongest day</span>
-            <strong className="ds-chart-stat-value">
-              {data.labels[bookingStats.best] ?? '-'} ({bookingStats.bestValue.toLocaleString()})
-            </strong>
-          </div>
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Weakest day</span>
-            <strong className="ds-chart-stat-value">
-              {data.labels[bookingStats.weak] ?? '-'} ({bookingStats.weakValue.toLocaleString()})
-            </strong>
-          </div>
+
+        <div className="ds-analytics-chart-shell ds-analytics-chart-shell-compact">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={trendData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="dsCancellationFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#fb7185" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="#fb7185" stopOpacity={0.04} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="rgba(148, 163, 184, 0.18)" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                tickFormatter={(value) => `${Number(value).toFixed(0)}%`}
+                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+                width={44}
+              />
+              <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(248, 113, 113, 0.08)' }} />
+              <Area
+                type="monotone"
+                dataKey="cancellation"
+                stroke="#fb7185"
+                strokeWidth={2.4}
+                fill="url(#dsCancellationFill)"
+              />
+              {data.compareCancellationSeries ? (
+                <Line
+                  type="monotone"
+                  dataKey="compareCancellation"
+                  stroke="#f8fafc"
+                  strokeWidth={1.3}
+                  strokeDasharray="5 5"
+                  dot={false}
+                />
+              ) : null}
+            </ComposedChart>
+          </ResponsiveContainer>
         </div>
-        <MiniLineChart
-          labels={data.labels}
-          data={data.bookingSeries}
-          compareData={data.compareBookingSeries}
-        />
+
+        <div className="ds-analytics-note-row">
+          <span>{data.cancelled.toLocaleString()} cancelled bookings</span>
+          <span>{formatPercent(cancellationStats.avg)} average day rate</span>
+        </div>
       </article>
+
       <article
-        className="cp-panel s2d-panel"
-        data-emphasis={data.emphasis.has('cancellation') ? 'high' : 'normal'}
+        className="ds-analytics-panel ds-analytics-panel-funnel"
+        data-emphasis={emphasis.has('funnel') ? 'high' : 'normal'}
       >
-        <div className="s2d-panel-head">
-          <div>
-            <span className="s2d-panel-kicker">Cancellation trend</span>
-            <strong className="s2d-panel-value">{data.cancellationRate.toFixed(1)}%</strong>
+        <div className="ds-analytics-panel-head">
+          <div className="ds-analytics-title-block">
+            <span className="ds-analytics-kicker">Storefront funnel</span>
+            <h2>Conversion path</h2>
+            <p>Follow the drop from homepage traffic through paid booking completion.</p>
+          </div>
+          <div className="ds-analytics-stat-stack">
+            <div className="ds-analytics-stat">
+              <span>Overall conversion</span>
+              <strong>{data.funnelOverall}%</strong>
+            </div>
+            <div className="ds-analytics-stat">
+              <span>Largest drop</span>
+              <strong>
+                {largestDropStage
+                  ? `${largestDropStage.label} · ${largestDropStage.dropOffPctFromPrevious ?? 0}%`
+                  : 'No drop-off'}
+              </strong>
+            </div>
           </div>
         </div>
-        <div className="ds-chart-summary">
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Cancellation count</span>
-            <strong className="ds-chart-stat-value">{data.cancelled.toLocaleString()}</strong>
-          </div>
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Average rate / day</span>
-            <strong className="ds-chart-stat-value">{cancellationStats.avg.toFixed(1)}%</strong>
-          </div>
-          <div className="ds-chart-stat">
-            <span className="ds-chart-stat-label">Highest day</span>
-            <strong className="ds-chart-stat-value">
-              {data.labels[cancellationStats.best] ?? '-'} ({cancellationStats.bestValue.toFixed(1)}
-              %)
-            </strong>
-          </div>
+
+        <div className="ds-analytics-chart-shell ds-analytics-chart-shell-funnel">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={funnelData}
+              layout="vertical"
+              margin={{ top: 4, right: 8, left: 8, bottom: 4 }}
+            >
+              <CartesianGrid stroke="rgba(148, 163, 184, 0.14)" horizontal={false} />
+              <XAxis type="number" hide />
+              <YAxis
+                dataKey="label"
+                type="category"
+                axisLine={false}
+                tickLine={false}
+                width={92}
+                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+              />
+              <Tooltip content={<FunnelTooltip />} cursor={{ fill: 'rgba(96, 165, 250, 0.08)' }} />
+              <Bar dataKey="count" radius={[0, 8, 8, 0]} barSize={18}>
+                {funnelData.map((entry, index) => (
+                  <Cell
+                    key={`${entry.label}-${index}`}
+                    fill={FUNNEL_COLORS[index % FUNNEL_COLORS.length]}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
         </div>
-        <MiniLineChart
-          labels={data.labels}
-          data={data.cancellationSeries}
-          compareData={data.compareCancellationSeries}
-          tone="danger"
-          formatValue={(v) => `${v.toFixed(1)}%`}
-        />
-      </article>
-      <article
-        className="cp-panel s2d-panel"
-        data-emphasis={data.emphasis.has('funnel') ? 'high' : 'normal'}
-      >
-        <div className="s2d-panel-head">
-          <div>
-            <span className="s2d-panel-kicker">Storefront conversion funnel</span>
-            <strong className="s2d-panel-value">{data.funnelOverall}% overall conversion</strong>
-          </div>
+
+        <div className="ds-funnel-stage-list">
+          {data.funnelStages.map((stage, index) => (
+            <div key={stage.key} className="ds-funnel-stage-row">
+              <div className="ds-funnel-stage-copy">
+                <i
+                  className="ds-funnel-stage-dot"
+                  style={{ backgroundColor: FUNNEL_COLORS[index % FUNNEL_COLORS.length] }}
+                />
+                <span>{stage.label}</span>
+              </div>
+              <strong>{compactNumber(stage.count)}</strong>
+            </div>
+          ))}
         </div>
-        <Funnel stages={data.funnelStages} />
       </article>
     </section>
   );

@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "db:check": "node scripts/prisma-check-counts.mjs",
     "db:generate": "prisma generate",
+    "db:status": "node scripts/prisma-root-env.mjs migrate status",
+    "db:studio": "node scripts/prisma-root-env.mjs studio",
+    "db:validate": "node scripts/prisma-root-env.mjs validate",
     "dev": "node scripts/dev-server.mjs",
     "dev:playwright": "node scripts/dev-playwright-server.mjs",
     "build": "next build",

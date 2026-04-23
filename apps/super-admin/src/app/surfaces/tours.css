@@ -5,3 +5,95 @@
  *        .tours-data-table column classes.
  * Do NOT add option-studio or studio-editor classes here.
  */
+
+.cp-tours-page .batch-action-bar {
+  border: 1px solid var(--color-border-subtle);
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+}
+
+.cp-tours-page .batch-action-count,
+.cp-tours-page .batch-action-select,
+.cp-tours-page .batch-action-btn,
+.cp-tours-page .batch-clear-btn {
+  color: #0f172a;
+}
+
+.cp-tours-page .batch-action-select {
+  border-color: rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.cp-tours-page .batch-action-sep {
+  background: rgba(15, 23, 42, 0.16);
+}
+
+.cp-tours-page .batch-action-btn {
+  border-color: rgba(15, 23, 42, 0.18);
+  background: rgba(248, 250, 252, 0.92);
+}
+
+.cp-tours-page .batch-action-btn:hover {
+  border-color: rgba(15, 23, 42, 0.28);
+  background: rgba(226, 232, 240, 0.72);
+}
+
+.cp-tours-page .batch-clear-btn:hover {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+.tour-trash-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.84);
+}
+
+.tour-trash-switcher-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tour-trash-switcher-link[aria-current='page'] {
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-primary);
+}
+
+.tour-trash-switcher-link span {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.tour-trash-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 6px;
+  background: rgba(100, 116, 139, 0.08);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}

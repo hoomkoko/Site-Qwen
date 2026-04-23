@@ -67,6 +67,8 @@ import { TourCatalogTable } from './tour-catalog-table';
 const SAMPLE_TOUR: SuperAdminTourRecord = {
   id: 'tour-1',
   title: 'Bosphorus Sunset Cruise',
+  catalogStatus: 'active',
+  isTrashed: false,
   city: 'Istanbul',
   category: 'Cruise',
   updatedAt: '2026-04-22T10:00:00.000Z',

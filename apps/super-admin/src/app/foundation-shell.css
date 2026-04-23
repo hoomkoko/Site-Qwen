@@ -553,6 +553,35 @@ td {
   color: #bfdbfe;
 }
 
+.control-sidebar[data-collapsed='true'] .control-brand-mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0;
+  letter-spacing: 0;
+}
+
+.control-sidebar[data-collapsed='true'] .control-brand-accent {
+  display: none;
+}
+
+.control-sidebar[data-collapsed='true'] .control-brand-mark::before {
+  content: 'OP';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(94, 234, 212, 0.9);
+  font-family: var(--font-control-sans), 'Segoe UI', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
 @media (max-width: 980px) {
   .control-app-shell,
   .control-app-shell[data-sidebar-collapsed='true'] {
@@ -594,6 +623,20 @@ td {
 
   .control-sidebar[data-mobile-open='true'] {
     transform: translateX(0);
+  }
+
+  .control-sidebar[data-collapsed='true'] .control-brand-mark {
+    position: static;
+    font-size: 1.24rem;
+    overflow: visible;
+  }
+
+  .control-sidebar[data-collapsed='true'] .control-brand-accent {
+    display: inline;
+  }
+
+  .control-sidebar[data-collapsed='true'] .control-brand-mark::before {
+    content: none;
   }
 
   .control-sidebar[data-collapsed='true'] .control-brand-copy,

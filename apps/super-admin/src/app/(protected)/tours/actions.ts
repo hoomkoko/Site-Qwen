@@ -762,6 +762,20 @@ function buildTourPayload(formData: FormData) {
   };
 }
 
+function hasTourMeetingInfoInputs(formData: FormData) {
+  return [
+    'meetingType',
+    'pickupDetails',
+    'pickupSpecificLocs',
+    'pickupStartValue',
+    'pickupStartUnit',
+    'pickupGeneralAreas',
+    'allowCustomPickup',
+    'endAtMeetingPoint',
+    'meetingPoints',
+  ].some((key) => formData.has(key));
+}
+
 async function buildOptionPayload(formData: FormData) {
   const meetingOverrideAddress = parseOptionalText(formData.get('meetingOverrideAddress'));
   const meetingOverrideLabel = parseOptionalText(formData.get('meetingOverrideLabel'));
@@ -1279,6 +1293,7 @@ export async function updateTourStudioAction(
   formData: FormData
 ): Promise<StudioMutationState> {
   await requireToursSurfaceAccess();
+  const shouldUpdateMeetingInfo = hasTourMeetingInfoInputs(formData);
   const parsed = superAdminTourStudioUpdateSchema.safeParse({
     tourId: formData.get('tourId'),
     ...buildTourPayload(formData),
@@ -1323,7 +1338,7 @@ export async function updateTourStudioAction(
         excludes: parsed.data.excludes,
         importantInfo: parsed.data.importantInfo,
         itinerary: parsed.data.itinerary,
-        meetingInfo: parsed.data.meetingInfo ?? null,
+        ...(shouldUpdateMeetingInfo ? { meetingInfo: parsed.data.meetingInfo ?? null } : {}),
         tourContent: parsed.data.tourContent,
       }),
     });
@@ -1547,12 +1562,52 @@ export async function updateOptionStudioAction(
   }
 }
 
-function statusForTourQuickAction(action: 'archive' | 'unarchive' | 'mark-draft' | 'mark-active') {
+type TourQuickStatusAction = 'archive' | 'unarchive' | 'mark-draft' | 'mark-active';
+type TourBatchAction = TourQuickStatusAction | 'delete-permanent';
+
+function statusForTourQuickAction(action: TourQuickStatusAction) {
   return action === 'archive'
     ? 'inactive'
     : action === 'unarchive' || action === 'mark-active'
       ? 'active'
       : 'draft';
+}
+
+function getTourContentAdmin(content: unknown) {
+  const tourContent =
+    content && typeof content === 'object' && !Array.isArray(content)
+      ? (content as Record<string, unknown>)
+      : {};
+  const admin =
+    tourContent.admin && typeof tourContent.admin === 'object' && !Array.isArray(tourContent.admin)
+      ? (tourContent.admin as Record<string, unknown>)
+      : {};
+
+  return { tourContent, admin };
+}
+
+async function updateTourTrashState(tourId: string, action: 'archive' | 'unarchive') {
+  const detail = await fetchAdminGateway<Record<string, unknown>>(`/api/admin/tours/${tourId}`);
+  const { tourContent, admin } = getTourContentAdmin(detail.tourContent);
+  const nextAdmin: Record<string, unknown> = { ...admin };
+
+  if (action === 'archive') {
+    nextAdmin.trashedAt = new Date().toISOString();
+    nextAdmin.visibilityOverride = 'hidden';
+  } else {
+    delete nextAdmin.trashedAt;
+  }
+
+  await fetchAdminGateway(`/api/admin/tours/${tourId}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      status: statusForTourQuickAction(action),
+      tourContent: {
+        ...tourContent,
+        admin: nextAdmin,
+      },
+    }),
+  });
 }
 
 export async function updateTourQuickAction(formData: FormData) {
@@ -1591,10 +1646,26 @@ export async function updateTourQuickAction(formData: FormData) {
     };
   }
 
-  await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
-    method: 'PUT',
-    body: JSON.stringify({ status: statusForTourQuickAction(parsed.data.action) }),
-  });
+  if (parsed.data.action === 'delete-permanent') {
+    await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
+      method: 'DELETE',
+    });
+
+    revalidateCatalogPaths(parsed.data.tourId);
+    return {
+      success: true as const,
+      message: 'Tour permanently deleted.',
+    };
+  }
+
+  if (parsed.data.action === 'archive' || parsed.data.action === 'unarchive') {
+    await updateTourTrashState(parsed.data.tourId, parsed.data.action);
+  } else {
+    await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: statusForTourQuickAction(parsed.data.action) }),
+    });
+  }
 
   revalidateCatalogPaths(parsed.data.tourId);
   return {
@@ -1622,18 +1693,9 @@ export async function updateTourInlineFieldAction(formData: FormData) {
   const detail = await fetchAdminGateway<Record<string, unknown>>(
     `/api/admin/tours/${tourId.trim()}`
   );
-  const currentTourContent =
-    detail.tourContent &&
-    typeof detail.tourContent === 'object' &&
-    !Array.isArray(detail.tourContent)
-      ? (detail.tourContent as Record<string, unknown>)
-      : {};
-  const currentAdmin =
-    currentTourContent.admin &&
-    typeof currentTourContent.admin === 'object' &&
-    !Array.isArray(currentTourContent.admin)
-      ? (currentTourContent.admin as Record<string, unknown>)
-      : {};
+  const { tourContent: currentTourContent, admin: currentAdmin } = getTourContentAdmin(
+    detail.tourContent
+  );
   const nextAdmin: Record<string, unknown> = { ...currentAdmin };
 
   if (field === 'status') {
@@ -1686,23 +1748,46 @@ export async function updateToursBatchAction(formData: FormData) {
 
   if (
     typeof actionValue !== 'string' ||
-    !['archive', 'unarchive', 'mark-draft', 'mark-active'].includes(actionValue) ||
+    !['archive', 'unarchive', 'mark-draft', 'mark-active', 'delete-permanent'].includes(
+      actionValue
+    ) ||
     !selectedTourIds.length
   ) {
     return;
   }
 
-  const action = actionValue as 'archive' | 'unarchive' | 'mark-draft' | 'mark-active';
+  const action = actionValue as TourBatchAction;
+
+  if (action === 'delete-permanent') {
+    await Promise.all(
+      selectedTourIds.map((tourId) =>
+        fetchAdminGateway(`/api/admin/tours/${tourId}`, {
+          method: 'DELETE',
+        })
+      )
+    );
+
+    for (const tourId of selectedTourIds) {
+      revalidateCatalogPaths(tourId);
+    }
+
+    return;
+  }
+
   const nextStatus = statusForTourQuickAction(action);
 
-  await Promise.all(
-    selectedTourIds.map((tourId) =>
-      fetchAdminGateway(`/api/admin/tours/${tourId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ status: nextStatus }),
-      })
-    )
-  );
+  if (action === 'archive' || action === 'unarchive') {
+    await Promise.all(selectedTourIds.map((tourId) => updateTourTrashState(tourId, action)));
+  } else {
+    await Promise.all(
+      selectedTourIds.map((tourId) =>
+        fetchAdminGateway(`/api/admin/tours/${tourId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ status: nextStatus }),
+        })
+      )
+    );
+  }
 
   for (const tourId of selectedTourIds) {
     revalidateCatalogPaths(tourId);

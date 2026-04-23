@@ -335,6 +335,7 @@ export function InlineRepeaterTable({
                 <tr key={rowIndex} className="irt-row">
                   {sortable && (
                     <td className="irt-td irt-td-order">
+                      <span className="irt-row-label">Row {rowIndex + 1}</span>
                       <div className="irt-order-btns">
                         <button
                           type="button"
@@ -358,7 +359,8 @@ export function InlineRepeaterTable({
                     </td>
                   )}
                   {columns.map((col) => (
-                    <td key={col.key} className="irt-td">
+                    <td key={col.key} className="irt-td irt-td-field" data-column-type={col.type}>
+                      <span className="irt-cell-label">{col.label}</span>
                       <Cell
                         col={col}
                         value={row[col.key] ?? ''}
@@ -369,6 +371,7 @@ export function InlineRepeaterTable({
                     </td>
                   ))}
                   <td className="irt-td irt-td-actions">
+                    <span className="irt-cell-label">Actions</span>
                     {deleteConfirm === rowIndex ? (
                       <span className="irt-delete-confirm">
                         Remove?{' '}

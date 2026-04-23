@@ -1,7 +1,7 @@
 import { tourStudioStepDefinitions } from '@sealand/catalog-types';
 import type { AdminGatewayCatalogVersionRecord } from '@sealand/admin-sdk';
 
-import { fetchAdminGateway } from './admin-gateway';
+import { fetchAdminGateway, resolveStorefrontAssetUrl } from './admin-gateway';
 import {
   summarizeAvailabilityRules,
   type DerivedAvailabilitySummary,
@@ -452,6 +452,19 @@ function asStringList(value: unknown) {
   return Array.isArray(value)
     ? value.map((item) => asString(item)).filter((item): item is string => Boolean(item))
     : [];
+}
+
+function resolveMediaUrl(value: unknown) {
+  const normalized = asString(value);
+  if (!normalized) return null;
+  const resolved = resolveStorefrontAssetUrl(normalized);
+  return resolved.trim().length > 0 ? resolved : null;
+}
+
+function resolveMediaUrlList(value: unknown) {
+  return asStringList(value)
+    .map((entry) => resolveStorefrontAssetUrl(entry))
+    .filter((entry): entry is string => entry.trim().length > 0);
 }
 
 function asNumber(value: unknown) {
@@ -1457,6 +1470,8 @@ export function createEmptyTourStudio(
     tour: {
       id: '',
       title: 'New draft tour',
+      catalogStatus: 'draft',
+      isTrashed: false,
       city: 'Location pending',
       category: 'Category pending',
       updatedAt: null,
@@ -1664,12 +1679,12 @@ export async function getSuperAdminTourStudio(
     locationId: asString(detail.locationId ?? detail.location?.id),
     destinationId: extractDestinationId(detail),
     description: asString(detail.description),
-    heroImage: asString(detail.mainImage),
-    gallery: asStringList(detail.gallery),
+    heroImage: resolveMediaUrl(detail.mainImage),
+    gallery: resolveMediaUrlList(detail.gallery),
     badge: asString(detail.badge),
     customTag: asString(detail.customTag),
-    videoUrl: asString(detail.videoUrl),
-    verticalVideo: asString(detail.verticalVideo),
+    videoUrl: resolveMediaUrl(detail.videoUrl),
+    verticalVideo: resolveMediaUrl(detail.verticalVideo),
     startDate: asString(detail.startDate),
     endDate: asString(detail.endDate),
     highlights: asStringList(detail.highlights),

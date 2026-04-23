@@ -130,8 +130,10 @@ describe('TourStudioEditorForm', () => {
     });
 
     expect(locationsSection?.getAttribute('data-collapsed')).toBe('false');
-    expect(container.textContent).toContain('Meeting and pickup point');
-    expect(container.textContent).toContain('Select on map');
+    expect(container.textContent).toContain('Storefront geography');
+    expect(container.textContent).not.toContain('Meeting & pickup');
+    expect(container.textContent).not.toContain('Meeting and pickup point');
+    expect(container.textContent).not.toContain('Select on map');
   });
 
   it('preserves hidden foundation fields without showing the create-entry UI', async () => {
