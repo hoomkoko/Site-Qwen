@@ -499,7 +499,6 @@ export default function Navbar() {
         {[
           { href: '/', icon: Home, label: 'Home' },
           { href: '/tours', icon: Map, label: 'Tours' },
-          { href: '/wishlist', icon: Heart, label: 'Saved' },
           { href: '#lang', icon: Globe, label: 'Lang', onClick: () => setLangModalOpen(true) },
           {
             href: user ? '/profile' : '#',
