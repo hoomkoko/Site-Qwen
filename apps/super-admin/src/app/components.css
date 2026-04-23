@@ -2112,12 +2112,20 @@ textarea {
   grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
 }
 
+.studio-readable-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .studio-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .studio-form-grid-compact {
   gap: 12px;
+}
+
+.studio-readable-fields {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .studio-form-grid-meeting {
@@ -2190,6 +2198,10 @@ textarea {
   min-width: 0;
 }
 
+.studio-inline-input-row-vertical {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .studio-checkbox-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2202,6 +2214,10 @@ textarea {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
   gap: 8px;
+}
+
+.studio-toggle-grid-readable {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .studio-checkbox {

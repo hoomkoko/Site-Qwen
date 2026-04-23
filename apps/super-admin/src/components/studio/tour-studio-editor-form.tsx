@@ -902,7 +902,7 @@ export function TourStudioEditorForm({
               Write the product title, subtitle, selling highlights, and editorial overview like a
               guided supplier-facing content step.
             </p>
-            <div className="studio-balanced-grid">
+            <div className="studio-balanced-grid studio-readable-stack">
               <div className="field-group studio-section-card">
                 <div className="studio-section-card-head">
                   <div>
@@ -910,7 +910,7 @@ export function TourStudioEditorForm({
                     <p>Keep the core storefront fields aligned and easy to scan.</p>
                   </div>
                 </div>
-                <div className="studio-form-grid studio-form-grid-compact">
+                <div className="studio-form-grid studio-form-grid-compact studio-readable-fields">
                   <label className="field field-span-full">
                     <span>Title</span>
                     <input
@@ -1148,7 +1148,7 @@ export function TourStudioEditorForm({
               <StatusBadge tone={sectionStatus.locations}>{sectionStatus.locations}</StatusBadge>
             </div>
             <p>Set the storefront geography first, then attach a clear meeting or pickup plan.</p>
-            <div className="studio-balanced-grid studio-balanced-grid-locations">
+            <div className="studio-balanced-grid studio-balanced-grid-locations studio-readable-stack">
               <div className="field-group studio-section-card">
                 <div className="studio-section-card-head">
                   <div>
@@ -1159,7 +1159,7 @@ export function TourStudioEditorForm({
                     </p>
                   </div>
                 </div>
-                <div className="studio-form-grid studio-form-grid-compact studio-form-grid-meeting">
+                <div className="studio-form-grid studio-form-grid-compact studio-readable-fields">
                   <label className="field">
                     <span>Destination</span>
                     <select name="destinationId" defaultValue={studio.destinationId ?? ''}>
@@ -1198,7 +1198,7 @@ export function TourStudioEditorForm({
                     {meetingPointRows.length} point{meetingPointRows.length === 1 ? '' : 's'}
                   </span>
                 </div>
-                <div className="studio-form-grid studio-form-grid-compact">
+                <div className="studio-form-grid studio-form-grid-compact studio-readable-fields">
                   <label className="field">
                     <span>Meeting type</span>
                     <select
@@ -1216,7 +1216,7 @@ export function TourStudioEditorForm({
                   </label>
                   <label className="field">
                     <span>Pickup starts</span>
-                    <div className="studio-inline-input-row">
+                    <div className="studio-inline-input-row studio-inline-input-row-vertical">
                       <input
                         type="number"
                         min="0"
@@ -1269,7 +1269,7 @@ export function TourStudioEditorForm({
                       placeholder="One hotel area or pickup note per line"
                     />
                   </label>
-                  <div className="studio-toggle-grid field-span-full">
+                  <div className="studio-toggle-grid studio-toggle-grid-readable field-span-full">
                     <label className="studio-checkbox">
                       <input
                         type="checkbox"
