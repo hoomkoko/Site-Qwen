@@ -218,6 +218,56 @@ export async function middleware(request: NextRequest) {
 }
 ```
 
+### 2.3.1 — `/st_tour/[slug]` → `/tours/[slug]` SEO Koruma Planı
+
+> **Karar:** Eski WordPress tur URL yapısı `/st_tour/[slug]`, yeni Next.js tur URL yapısı `/tours/[slug]` olacak. Eski ve yeni slug değerleri birebir aynı kabul edilir; bu yüzden tek dinamik permanent redirect kuralı yeterlidir.
+
+#### Olası SEO Riskleri
+
+- Geçişten sonra Google yeniden tarama ve indexleme yaparken geçici index/sıralama dalgalanması görülebilir.
+- Eski `/st_tour/...` URL'leri Search Console'da bir süre `Page with redirect` veya `Not indexed` olarak kalabilir; redirect doğruysa bu normaldir.
+- Herhangi bir eski slug yeni tarafta birebir karşılık bulmazsa 301 hedefi `/tours/[slug]` üzerinde 404'e düşer ve link equity aktarımı zayıflar.
+- Redirect zinciri oluşursa crawl verimliliği ve canonical sinyal aktarımı zayıflar.
+- Sitemap, internal link, canonical veya JSON-LD içinde hâlâ `/st_tour/...` kullanılırsa Google'a karışık sinyal gider.
+
+#### Koruma Adımları
+
+- `next.config.ts` içinde literal `301` kullanılacak:
+
+```typescript
+{ source: '/st_tour/:slug', destination: '/tours/:slug', statusCode: 301 }
+```
+
+- `/tours/[slug]` sayfalarında canonical ve JSON-LD `url` alanları yalnızca `/tours/[slug]` üretmeli.
+- Ana sitemap sadece `/tours/[slug]` URL'lerini içermeli; `/st_tour/[slug]` URL'leri ana sitemap'e eklenmemeli.
+- Site içi tur linkleri her zaman `/tours/[slug]` kullanmalı; `/st_tour` iç link olarak kullanılmamalı.
+- `/st_tour` yolları robots.txt ile engellenmemeli; Googlebot eski URL'yi tarayıp 301 redirecti görebilmeli.
+- `/st_tour` redirectleri en az 1 yıl korunmalı; backlink veya organik trafik alan eski URL'ler varsa mümkünse kalıcı tutulmalı.
+
+#### Audit Planı
+
+- Eski WordPress/Yoast `st_tours-sitemap.xml` üzerinden tüm `/st_tour/[slug]` listesi çıkarılacak.
+- Her slug için akış doğrulanacak:
+
+```text
+/st_tour/[slug]  → 301 →  /tours/[slug]  → 200
+```
+
+- Audit çıktısında 404, 500, redirect chain, redirect loop veya slug uyuşmazlığı olan URL'ler ayrı raporlanacak.
+- Sitemap içinde `/st_tour` bulunmadığı ve tüm `/tours/[slug]` URL'lerinin 200 döndüğü doğrulanacak.
+- Örnek tur detay sayfalarında canonical ve JSON-LD `url` değerlerinin `/tours/[slug]` olduğu kontrol edilecek.
+
+#### İzleme Planı
+
+- Google Search Console erişimi netleştirilecek; erişim yoksa önce property kurulumu yapılacak.
+- Yeni sitemap Search Console'a gönderilecek.
+- İlk 2 hafta `Page indexing`, `Redirect error`, 404 raporları ve server loglarındaki `/st_tour` istekleri izlenecek.
+- İlk 1-3 ay eski `/st_tour` URL'lerinin index dışına çıkışı, yeni `/tours` URL'lerinin index/trafik trendi ve organik landing page performansı takip edilecek.
+- Müdahale kriterleri:
+  - Eski URL 404/500 dönüyorsa redirect mapping düzeltilir.
+  - Yeni URL yanlış canonical, `noindex` veya 500 dönüyorsa tur detay SEO sinyalleri düzeltilir.
+  - Google yeni URL yerine eski ya da alakasız canonical seçiyorsa internal link, sitemap, canonical ve backlink sinyalleri tekrar kontrol edilir.
+
 ### 2.4 — Core Web Vitals Hedefleri
 
 | Metrik | Hedef | Mevcut Risk | Aksiyon |
@@ -1264,6 +1314,11 @@ sayfanızı kaynak göstermesi için:
   - [ ] Route klasörünü rename et
   - [ ] Middleware'de eski ID URL'leri için 301 redirect
   - [ ] Sitemap slug bazlı güncelle
+- [ ] **E.1a** `/st_tour/[slug]` → `/tours/[slug]` redirect audit ve izleme (Bkz. 2.3.1)
+  - [ ] Eski `st_tours-sitemap.xml` slug listesini çıkar
+  - [ ] Her slug için `/st_tour/[slug]` → `/tours/[slug]` → 200 akışını doğrula
+  - [ ] Sitemap, canonical ve JSON-LD içinde `/st_tour` bulunmadığını kontrol et
+  - [ ] GSC ve server loglarında ilk 2 hafta redirect/404 durumunu izle
 - [ ] **E.2** Google Search Console kurulumu + sitemap submit + site doğrulama
 - [ ] **E.3** Hreflang etiketleri (mevcut client-side i18n yapısı korunarak kısmi çözüm)
 - [ ] **E.4** Sentry Web Vitals dashboard — CLS/LCP/INP metrikleri izleme
@@ -1285,6 +1340,7 @@ sayfanızı kaynak göstermesi için:
 | 2 | **TURSAB & Kuruluş** | Lisans No: **9362**, Kuruluş: **1989** | JSON-LD, about, llms.txt ve otorite sinyallerine yazıldı |
 | 3 | **İletişim** | Tel: **+90 543 926 63 70**, Adres: Hobyar, Ankara Cad., Cağaloğlu Ykş. 19/A, 34112 İstanbul. Maps: `goo.gl/YouNxna1RJ3mAyQ4A` | Tüm schema'lara ve metadata'lara işlendi |
 | 4 | **URL Yapısı** | `/tours/[id]` → `/tours/[slug]` geçişi **yapılacak**. Eski ID URL'ler 301 redirect edilecek. | Sprint E.1'de planlandı (6 adımlı geçiş) |
+| 4a | **Eski WordPress Tur URL'leri** | `/st_tour/[slug]` → `/tours/[slug]` 301 redirect kullanılacak. Slug'lar birebir aynı kabul edilecek. | Sprint E.1a'da redirect audit, GSC izleme ve sitemap/canonical kontrolleri planlandı |
 | 5 | **i18n** | 5 dil: en/tr/ru/es/fr (Almanca yok). Varsayılan: **en**. Client-side switch (localStorage). URL routing yok. | hreflang kısmi çözüm Sprint E.3, tam i18n URL Sprint E.7 (gelecek) |
 | 6 | **Activities** | Veri DB'den geliyor ama sayfa Coming Soon placeholder. **SSG + noindex** (hazır olana kadar). | Sprint A.12'de noindex eklenecek |
 | 7 | **FAQ Yönetimi** | Statik kalacak (admin panel yönetimi gerekmez) | Hardcoded `FAQ_DATA` array korunacak |
