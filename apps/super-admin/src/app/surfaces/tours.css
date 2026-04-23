@@ -316,6 +316,7 @@
 
 .cp-tours-page .col-media-health {
   width: 76px;
+  text-align: center;
 }
 
 .cp-tours-page .col-badges {
@@ -409,6 +410,14 @@
 .cp-tours-page .media-health-chip:hover {
   opacity: 1;
   filter: brightness(0.96);
+}
+
+.cp-tours-page .media-health-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  text-align: center;
 }
 
 .cp-tours-page .tour-badge-list {
