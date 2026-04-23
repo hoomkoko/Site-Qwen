@@ -15,11 +15,11 @@ body {
   align-items: center;
   justify-content: center;
   width: fit-content;
-  min-height: 28px;
-  padding: 0 10px;
+  min-height: 26px;
+  padding: 0 9px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -86,12 +86,12 @@ body {
 .poster-badge {
   display: inline-flex;
   width: fit-content;
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: var(--radius-pill);
   background: rgba(59, 130, 246, 0.08);
   color: var(--accent-strong);
   border: 1px solid rgba(59, 130, 246, 0.12);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -108,12 +108,12 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 12px;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--text-button);
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
@@ -153,20 +153,20 @@ body {
 }
 
 .ui-button[data-size='sm'] {
-  min-height: 34px;
-  padding: 0 12px;
-  font-size: 0.8rem;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 0.76rem;
 }
 
 .ui-button[data-size='md'] {
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 14px;
 }
 
 .ui-button[data-size='lg'] {
-  min-height: 46px;
-  padding: 0 20px;
-  font-size: 0.95rem;
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 0.88rem;
 }
 
 .ui-button[data-variant='primary'],

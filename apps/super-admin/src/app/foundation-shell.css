@@ -10,8 +10,8 @@
 }
 
 .control-sidebar {
-  gap: 16px;
-  padding: 18px 14px;
+  gap: 14px;
+  padding: 14px 12px;
   color: var(--text-primary);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.94)),
@@ -21,7 +21,7 @@
 }
 
 .control-sidebar[data-collapsed='true'] {
-  padding: 18px 10px;
+  padding: 14px 8px;
 }
 
 .control-brand-copy,
@@ -36,6 +36,7 @@
 
 .control-brand-mark {
   color: var(--text-primary);
+  font-size: 1.24rem;
 }
 
 .control-nav {
@@ -43,10 +44,11 @@
 }
 
 .nav-section-trigger {
-  padding: 10px 12px;
+  padding: 8px 10px;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
+  font-size: 0.7rem;
 }
 
 .nav-section[open] .nav-section-trigger,
@@ -57,10 +59,12 @@
 }
 
 .control-nav-link {
-  padding: 9px 12px;
+  min-height: 32px;
+  padding: 7px 10px;
   color: var(--text-secondary);
   border: 1px solid transparent;
   border-radius: 14px;
+  font-size: 0.78rem;
 }
 
 .control-nav-link:hover {
@@ -129,8 +133,11 @@
 }
 
 .toolbar-search-trigger {
-  min-width: 300px;
-  border-radius: 16px;
+  min-width: 280px;
+  min-height: 34px;
+  padding-inline: 10px;
+  border-radius: 14px;
+  font-size: 0.78rem;
 }
 
 .toolbar-search-trigger:focus-within {
@@ -146,12 +153,16 @@
 }
 
 .toolbar-user-btn {
-  padding: 5px 12px 5px 5px;
+  min-height: 34px;
+  padding: 4px 10px 4px 4px;
 }
 
 .toolbar-avatar {
+  width: 24px;
+  height: 24px;
   background: linear-gradient(180deg, var(--accent) 0%, var(--accent-secondary) 100%);
   color: #ffffff;
+  font-size: 0.64rem;
 }
 
 .toolbar-user-menu-popover,
@@ -167,7 +178,7 @@
 }
 
 .control-main-scroll {
-  padding: var(--space-6) var(--space-6) var(--space-8);
+  padding: var(--space-5) var(--space-5) var(--space-6);
 }
 
 .cp-page-header {
@@ -180,7 +191,7 @@
 .cp-page-header-main {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .cp-page-header h1 {
@@ -189,7 +200,7 @@
   font-family: var(--font-control-sans), 'Segoe UI', sans-serif;
   font-weight: 700;
   font-size: var(--text-page-title);
-  line-height: 1.02;
+  line-height: 1;
   letter-spacing: -0.03em;
 }
 
@@ -201,8 +212,8 @@
 .cp-page-description {
   max-width: 76ch;
   color: var(--text-secondary);
-  font-size: 0.93rem;
-  line-height: 1.65;
+  font-size: var(--text-body);
+  line-height: 1.55;
 }
 
 .cp-page-meta {
@@ -251,7 +262,7 @@
 .cp-validation-summary,
 .cp-publish-readiness,
 .cp-state {
-  padding: 20px 24px;
+  padding: 18px 20px;
 }
 
 .cp-editor-title-row {
@@ -295,6 +306,87 @@
   background: rgba(248, 250, 252, 0.96);
   box-shadow: var(--shadow-sm);
   padding: 20px;
+}
+
+.cp-metric {
+  padding: 14px;
+  gap: 5px;
+}
+
+.data-table th {
+  height: 36px;
+  padding: 0 10px;
+}
+
+.data-table th:first-child {
+  padding-left: 14px;
+}
+
+.data-table th:last-child {
+  padding-right: 14px;
+}
+
+.data-table td {
+  padding: 0 10px;
+}
+
+.data-table td:first-child {
+  padding-left: 14px;
+}
+
+.data-table td:last-child {
+  padding-right: 14px;
+}
+
+.notification-bell,
+.toolbar-user-btn,
+.toolbar-shortcuts-help {
+  min-height: 34px;
+}
+
+.notification-bell {
+  width: 34px;
+  height: 34px;
+}
+
+.nav-item-badge {
+  font-size: 0.62rem;
+  padding: 1px 5px;
+}
+
+.control-profile {
+  padding: 8px 9px;
+}
+
+.control-profile-name {
+  font-size: 0.8rem;
+}
+
+.control-profile-email {
+  font-size: 0.72rem;
+}
+
+.toolbar-breadcrumb ol {
+  font-size: 0.7rem;
+}
+
+.toolbar-search-shortcut kbd,
+.command-menu-hint kbd,
+.command-menu-close {
+  font-size: 0.62rem;
+  padding: 1px 5px;
+}
+
+.command-menu-item-copy strong {
+  font-size: 0.82rem;
+}
+
+.command-menu-item-copy span {
+  font-size: 0.72rem;
+}
+
+.command-menu-hint {
+  font-size: 0.7rem;
 }
 
 .data-table-wrapper,

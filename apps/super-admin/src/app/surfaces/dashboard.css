@@ -562,7 +562,7 @@
 
 .ds-chart-summary {
   display: flex;
-  gap: var(--space-5);
+  gap: var(--space-4);
   margin-bottom: var(--space-2);
 }
 
@@ -573,7 +573,7 @@
 }
 
 .ds-chart-stat-label {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -846,7 +846,7 @@
 }
 
 .s2d-kpi-card {
-  min-height: 120px;
+  min-height: 108px;
 }
 
 .s2d-kpi-row {
@@ -887,7 +887,7 @@
 
 .s2d-panel-value {
   display: block;
-  font-size: 1.2rem;
+  font-size: 1.08rem;
   color: var(--text-primary);
 }
 
@@ -904,7 +904,7 @@
 }
 
 .s2d-quick-actions-panel {
-  padding: var(--space-5) var(--space-5);
+  padding: 18px;
 }
 
 .s2d-quick-actions-list {
@@ -1255,7 +1255,7 @@
   background: var(--surface-content);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
-  padding: var(--space-5) var(--space-6);
+  padding: 18px 20px;
 }
 
 .ds-needs-attention--clear {
@@ -1305,7 +1305,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4);
+  padding: 14px;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   border: 1px solid var(--color-border-subtle);
@@ -1342,7 +1342,7 @@
 }
 
 .ds-attention-card-count {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1;
@@ -1361,7 +1361,7 @@
   background: var(--surface-content);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
-  padding: var(--space-5) var(--space-6);
+  padding: 18px 20px;
 }
 
 .ds-today-header {
@@ -1405,7 +1405,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-4);
+  padding: 14px;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   border: 1px solid var(--color-border-subtle);
@@ -1438,7 +1438,7 @@
 }
 
 .ds-today-card-value {
-  font-size: 1.4rem;
+  font-size: 1.28rem;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1;
@@ -1455,7 +1455,7 @@
   background: var(--surface-content);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
-  padding: var(--space-5) var(--space-6);
+  padding: 18px 20px;
 }
 
 .ds-quick-launch-header {
@@ -1479,7 +1479,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: 14px;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   border: 1px solid var(--color-border-subtle);
@@ -1500,12 +1500,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-sm);
   background: rgba(16, 32, 48, 0.08);
   color: #213649;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.03em;
   flex-shrink: 0;
@@ -1964,7 +1964,7 @@
   background: var(--surface-content);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
-  padding: var(--space-5) var(--space-6);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -2134,7 +2134,7 @@ th,
   background: var(--surface-content);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
-  padding: var(--space-5) var(--space-6);
+  padding: 18px 20px;
 }
 
 /* -- Form field inside workspace panel dark mode --------------------------- */
