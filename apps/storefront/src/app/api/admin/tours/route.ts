@@ -90,6 +90,60 @@ function getCompletenessMeta(tour: {
   };
 }
 
+function asJsonObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function mergeTourSnapshotForAdminList<
+  T extends {
+    id: string;
+    status?: string | null;
+    tourContent?: unknown;
+    category: unknown;
+    location: unknown;
+    tourOptions: unknown;
+    _count: unknown;
+  },
+>(tour: T, draftSnapshot?: Record<string, unknown>) {
+  if (!draftSnapshot) {
+    return tour;
+  }
+
+  const liveTourContent = asJsonObject(tour.tourContent);
+  const liveAdmin = asJsonObject(liveTourContent.admin);
+  const draftTourContent = asJsonObject(draftSnapshot.tourContent);
+  const draftAdmin = asJsonObject(draftTourContent.admin);
+  const liveTrashedAt =
+    typeof liveAdmin.trashedAt === 'string' && liveAdmin.trashedAt.trim().length > 0
+      ? liveAdmin.trashedAt
+      : null;
+
+  return {
+    ...tour,
+    ...draftSnapshot,
+    id: tour.id,
+    status:
+      liveTrashedAt || tour.status === 'inactive'
+        ? tour.status
+        : (draftSnapshot.status ?? tour.status),
+    tourContent: {
+      ...liveTourContent,
+      ...draftTourContent,
+      admin: {
+        ...liveAdmin,
+        ...draftAdmin,
+        ...(liveTrashedAt ? { trashedAt: liveTrashedAt, visibilityOverride: 'hidden' } : {}),
+      },
+    },
+    category: tour.category,
+    location: tour.location,
+    tourOptions: tour.tourOptions,
+    _count: tour._count,
+  };
+}
+
 export async function GET(req: NextRequest) {
   try {
     await requireAdminCapability('tours:read');
@@ -238,17 +292,7 @@ export async function GET(req: NextRequest) {
     const enrichedTours = await Promise.all(
       tours.map(async (tour) => {
         const draftSnapshot = latestDraftByTourId.get(tour.id);
-        const mergedTour = draftSnapshot
-          ? {
-              ...tour,
-              ...draftSnapshot,
-              id: tour.id,
-              category: tour.category,
-              location: tour.location,
-              tourOptions: tour.tourOptions,
-              _count: tour._count,
-            }
-          : tour;
+        const mergedTour = mergeTourSnapshotForAdminList(tour, draftSnapshot);
 
         const sanitizedTour = await sanitizeTourGalleryMediaSnapshot(prisma, mergedTour);
         const completeness = getCompletenessMeta(sanitizedTour);
