@@ -6,6 +6,10 @@ import { sendBookingStatusEmail, sendGuestBookingInvite } from '@/lib/email';
 import { log } from '@/lib/logger';
 import { verifyCallbackSignature } from '@/lib/security';
 import { logApiTrace, startRequestTrace, withTraceHeaders } from '@/lib/api-utils';
+import {
+  adjustOptionBookedSlotsForBooking,
+  extractOptionIdFromSelection,
+} from '@/lib/option-availability';
 
 export async function POST(req: NextRequest) {
   const trace = startRequestTrace(req, '/api/payments/callback');
@@ -111,19 +115,28 @@ export async function POST(req: NextRequest) {
           });
 
           if (booking.bookingDate) {
+            const slots = booking.adultCount + booking.childCount + booking.infantCount;
             await tx.tourAvailability.upsert({
               where: { tourId_date: { tourId: booking.tourId, date: booking.bookingDate } },
               create: {
                 tourId: booking.tourId,
                 date: booking.bookingDate,
                 totalSlots: booking.tour.capacity ?? 20,
-                bookedSlots: booking.adultCount + booking.childCount + booking.infantCount,
+                bookedSlots: slots,
               },
               update: {
                 bookedSlots: {
-                  increment: booking.adultCount + booking.childCount + booking.infantCount,
+                  increment: slots,
                 },
               },
+            });
+            await adjustOptionBookedSlotsForBooking(tx, {
+              tourId: booking.tourId,
+              optionId: extractOptionIdFromSelection(booking.bookingOption),
+              bookingDate: booking.bookingDate,
+              slots,
+              delta: 'increment',
+              fallbackTotalSlots: booking.tour.capacity ?? 20,
             });
           }
         }

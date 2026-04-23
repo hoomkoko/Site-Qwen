@@ -3,7 +3,7 @@
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImgHTMLAttributes } from 'react';
 
 vi.mock('next/image', () => ({
@@ -18,7 +18,7 @@ vi.mock('@/app/(protected)/media/actions', () => ({
 
 import { uploadMediaInlineAction } from '@/app/(protected)/media/actions';
 
-import { MediaPickerField, MediaPickerMultiField } from './media-picker-field';
+import { MediaPickerField, MediaPickerMultiField, reorderMediaUrls } from './media-picker-field';
 
 const uploadMediaInlineActionMock = vi.mocked(uploadMediaInlineAction);
 
@@ -30,6 +30,16 @@ async function flushUpdates() {
 describe('media picker inline upload', () => {
   let container: HTMLDivElement | null = null;
   let root: Root | null = null;
+
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function closeDialog() {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
 
   afterEach(async () => {
     uploadMediaInlineActionMock.mockReset();
@@ -187,5 +197,139 @@ describe('media picker inline upload', () => {
         'https://cdn.example.com/uploads/gallery-2.jpg',
       ].join('\n')
     );
+  });
+
+  it('keeps the media grid inside a dedicated dialog body container', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    const assets = Array.from({ length: 12 }, (_, index) => ({
+      id: `asset-${index + 1}`,
+      url: `https://cdn.example.com/library-${index + 1}.jpg`,
+      alt: `Asset ${index + 1}`,
+      category: 'tour-gallery',
+      heroReady: true,
+      verticalReady: false,
+    }));
+
+    await act(async () => {
+      root?.render(<MediaPickerMultiField name="gallery" assets={assets} />);
+    });
+
+    const browseButton = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Browse Media Library')
+    );
+
+    await act(async () => {
+      browseButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await flushUpdates();
+    });
+
+    const dialog = container.querySelector('.mpf-dialog');
+    const dialogBody = container.querySelector('.mpf-dialog-body');
+    const dialogHeader = container.querySelector('.mpf-dialog-header');
+    const dialogFooter = container.querySelector('.mpf-dialog-footer');
+    const assetGrid = container.querySelector('.mpf-asset-grid');
+
+    expect(dialog?.hasAttribute('open')).toBe(true);
+    expect(dialogBody).toBeTruthy();
+    expect(dialogHeader?.parentElement).toBe(dialog?.firstElementChild);
+    expect(dialogBody?.contains(assetGrid)).toBe(true);
+    expect(dialogBody?.contains(dialogFooter)).toBe(true);
+  });
+
+  it('reorders selected media with deterministic move controls', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <MediaPickerMultiField
+          name="gallery"
+          assets={[
+            {
+              id: 'asset-1',
+              url: 'https://cdn.example.com/one.jpg',
+              alt: 'Hero One',
+              category: 'tour-gallery',
+              heroReady: true,
+              verticalReady: false,
+            },
+            {
+              id: 'asset-2',
+              url: 'https://cdn.example.com/two.jpg',
+              alt: 'Hero Two',
+              category: 'tour-gallery',
+              heroReady: true,
+              verticalReady: false,
+            },
+            {
+              id: 'asset-3',
+              url: 'https://cdn.example.com/three.jpg',
+              alt: 'Hero Three',
+              category: 'tour-gallery',
+              heroReady: true,
+              verticalReady: false,
+            },
+          ]}
+          defaultValue={[
+            'https://cdn.example.com/one.jpg',
+            'https://cdn.example.com/two.jpg',
+            'https://cdn.example.com/three.jpg',
+          ].join('\n')}
+        />
+      );
+    });
+
+    const hiddenInput = container.querySelector('input[type="hidden"][name="gallery"]');
+    const moveEarlierButton = container.querySelector(
+      'button[aria-label="Move Hero Two earlier"]'
+    ) as HTMLButtonElement | null;
+    const moveLaterButton = container.querySelector(
+      'button[aria-label="Move Hero One later"]'
+    ) as HTMLButtonElement | null;
+
+    expect((hiddenInput as HTMLInputElement | null)?.value).toBe(
+      [
+        'https://cdn.example.com/one.jpg',
+        'https://cdn.example.com/two.jpg',
+        'https://cdn.example.com/three.jpg',
+      ].join('\n')
+    );
+
+    await act(async () => {
+      moveEarlierButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await flushUpdates();
+    });
+
+    expect((hiddenInput as HTMLInputElement | null)?.value).toBe(
+      [
+        'https://cdn.example.com/two.jpg',
+        'https://cdn.example.com/one.jpg',
+        'https://cdn.example.com/three.jpg',
+      ].join('\n')
+    );
+
+    await act(async () => {
+      moveLaterButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await flushUpdates();
+    });
+
+    expect((hiddenInput as HTMLInputElement | null)?.value).toBe(
+      [
+        'https://cdn.example.com/two.jpg',
+        'https://cdn.example.com/three.jpg',
+        'https://cdn.example.com/one.jpg',
+      ].join('\n')
+    );
+  });
+});
+
+describe('reorderMediaUrls', () => {
+  it('moves an entry while preserving the remaining order', () => {
+    expect(reorderMediaUrls(['one', 'two', 'three'], 2, 0)).toEqual(['three', 'one', 'two']);
+    expect(reorderMediaUrls(['one', 'two', 'three'], 1, 1)).toEqual(['one', 'two', 'three']);
   });
 });

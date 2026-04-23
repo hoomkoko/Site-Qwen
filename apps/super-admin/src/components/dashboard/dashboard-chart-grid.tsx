@@ -1,6 +1,7 @@
 'use client';
 
 import type { StorefrontFunnelStage } from '@/lib/super-admin-analytics';
+import { SafeResponsiveChart } from '@/components/data/safe-responsive-chart';
 import {
   Area,
   Bar,
@@ -239,67 +240,69 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
         </div>
 
         <div className="ds-analytics-chart-shell ds-analytics-chart-shell-main">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={trendData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="dsRevenueFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#34d399" stopOpacity={0.36} />
-                  <stop offset="100%" stopColor="#34d399" stopOpacity={0.04} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="rgba(148, 163, 184, 0.18)" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                yAxisId="revenue"
-                tickFormatter={(value) => compactNumber(Number(value))}
-                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                width={56}
-              />
-              <YAxis
-                yAxisId="bookings"
-                orientation="right"
-                tickFormatter={(value) => compactNumber(Number(value))}
-                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                width={44}
-              />
-              <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(96, 165, 250, 0.08)' }} />
-              <Bar
-                yAxisId="bookings"
-                dataKey="bookings"
-                fill="#60a5fa"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={18}
-              />
-              <Area
-                yAxisId="revenue"
-                type="monotone"
-                dataKey="revenue"
-                stroke="#34d399"
-                strokeWidth={2.4}
-                fill="url(#dsRevenueFill)"
-              />
-              {data.compareNetSeries ? (
-                <Line
+          <SafeResponsiveChart className="ds-analytics-chart-frame">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={trendData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="dsRevenueFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#34d399" stopOpacity={0.36} />
+                    <stop offset="100%" stopColor="#34d399" stopOpacity={0.04} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="rgba(148, 163, 184, 0.18)" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  yAxisId="revenue"
+                  tickFormatter={(value: number | string) => compactNumber(Number(value))}
+                  tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={56}
+                />
+                <YAxis
+                  yAxisId="bookings"
+                  orientation="right"
+                  tickFormatter={(value: number | string) => compactNumber(Number(value))}
+                  tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={44}
+                />
+                <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(96, 165, 250, 0.08)' }} />
+                <Bar
+                  yAxisId="bookings"
+                  dataKey="bookings"
+                  fill="#60a5fa"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={18}
+                />
+                <Area
                   yAxisId="revenue"
                   type="monotone"
-                  dataKey="compareRevenue"
-                  stroke="#cbd5e1"
-                  strokeWidth={1.5}
-                  strokeDasharray="5 5"
-                  dot={false}
+                  dataKey="revenue"
+                  stroke="#34d399"
+                  strokeWidth={2.4}
+                  fill="url(#dsRevenueFill)"
                 />
-              ) : null}
-            </ComposedChart>
-          </ResponsiveContainer>
+                {data.compareNetSeries ? (
+                  <Line
+                    yAxisId="revenue"
+                    type="monotone"
+                    dataKey="compareRevenue"
+                    stroke="#cbd5e1"
+                    strokeWidth={1.5}
+                    strokeDasharray="5 5"
+                    dot={false}
+                  />
+                ) : null}
+              </ComposedChart>
+            </ResponsiveContainer>
+          </SafeResponsiveChart>
         </div>
       </article>
 
@@ -329,48 +332,53 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
         </div>
 
         <div className="ds-analytics-chart-shell ds-analytics-chart-shell-compact">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={trendData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="dsCancellationFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#fb7185" stopOpacity={0.28} />
-                  <stop offset="100%" stopColor="#fb7185" stopOpacity={0.04} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="rgba(148, 163, 184, 0.18)" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tickFormatter={(value) => `${Number(value).toFixed(0)}%`}
-                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                width={44}
-              />
-              <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(248, 113, 113, 0.08)' }} />
-              <Area
-                type="monotone"
-                dataKey="cancellation"
-                stroke="#fb7185"
-                strokeWidth={2.4}
-                fill="url(#dsCancellationFill)"
-              />
-              {data.compareCancellationSeries ? (
-                <Line
-                  type="monotone"
-                  dataKey="compareCancellation"
-                  stroke="#f8fafc"
-                  strokeWidth={1.3}
-                  strokeDasharray="5 5"
-                  dot={false}
+          <SafeResponsiveChart className="ds-analytics-chart-frame">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={trendData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="dsCancellationFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fb7185" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="#fb7185" stopOpacity={0.04} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="rgba(148, 163, 184, 0.18)" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
                 />
-              ) : null}
-            </ComposedChart>
-          </ResponsiveContainer>
+                <YAxis
+                  tickFormatter={(value: number | string) => `${Number(value).toFixed(0)}%`}
+                  tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={44}
+                />
+                <Tooltip
+                  content={<TrendTooltip />}
+                  cursor={{ fill: 'rgba(248, 113, 113, 0.08)' }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="cancellation"
+                  stroke="#fb7185"
+                  strokeWidth={2.4}
+                  fill="url(#dsCancellationFill)"
+                />
+                {data.compareCancellationSeries ? (
+                  <Line
+                    type="monotone"
+                    dataKey="compareCancellation"
+                    stroke="#f8fafc"
+                    strokeWidth={1.3}
+                    strokeDasharray="5 5"
+                    dot={false}
+                  />
+                ) : null}
+              </ComposedChart>
+            </ResponsiveContainer>
+          </SafeResponsiveChart>
         </div>
 
         <div className="ds-analytics-note-row">
@@ -406,33 +414,38 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
         </div>
 
         <div className="ds-analytics-chart-shell ds-analytics-chart-shell-funnel">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={funnelData}
-              layout="vertical"
-              margin={{ top: 4, right: 8, left: 8, bottom: 4 }}
-            >
-              <CartesianGrid stroke="rgba(148, 163, 184, 0.14)" horizontal={false} />
-              <XAxis type="number" hide />
-              <YAxis
-                dataKey="label"
-                type="category"
-                axisLine={false}
-                tickLine={false}
-                width={92}
-                tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
-              />
-              <Tooltip content={<FunnelTooltip />} cursor={{ fill: 'rgba(96, 165, 250, 0.08)' }} />
-              <Bar dataKey="count" radius={[0, 8, 8, 0]} barSize={18}>
-                {funnelData.map((entry, index) => (
-                  <Cell
-                    key={`${entry.label}-${index}`}
-                    fill={FUNNEL_COLORS[index % FUNNEL_COLORS.length]}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <SafeResponsiveChart className="ds-analytics-chart-frame">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={funnelData}
+                layout="vertical"
+                margin={{ top: 4, right: 8, left: 8, bottom: 4 }}
+              >
+                <CartesianGrid stroke="rgba(148, 163, 184, 0.14)" horizontal={false} />
+                <XAxis type="number" hide />
+                <YAxis
+                  dataKey="label"
+                  type="category"
+                  axisLine={false}
+                  tickLine={false}
+                  width={92}
+                  tick={{ fill: 'rgba(226, 232, 240, 0.72)', fontSize: 11 }}
+                />
+                <Tooltip
+                  content={<FunnelTooltip />}
+                  cursor={{ fill: 'rgba(96, 165, 250, 0.08)' }}
+                />
+                <Bar dataKey="count" radius={[0, 8, 8, 0]} barSize={18}>
+                  {funnelData.map((entry, index) => (
+                    <Cell
+                      key={`${entry.label}-${index}`}
+                      fill={FUNNEL_COLORS[index % FUNNEL_COLORS.length]}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </SafeResponsiveChart>
         </div>
 
         <div className="ds-funnel-stage-list">

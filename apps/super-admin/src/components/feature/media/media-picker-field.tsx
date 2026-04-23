@@ -1,5 +1,6 @@
 'use client';
 
+import { DragDropContext, Draggable, Droppable, type DropResult } from '@hello-pangea/dnd';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 
@@ -127,6 +128,52 @@ function uploadedAssetUrls(uploadState: MediaUploadQueueState) {
     .filter((url): url is string => url.trim().length > 0);
 }
 
+function normalizeMediaUrls(values: string[]) {
+  const seen = new Set<string>();
+
+  return values
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0)
+    .filter((value) => {
+      if (seen.has(value)) {
+        return false;
+      }
+
+      seen.add(value);
+      return true;
+    });
+}
+
+function parseMediaUrls(value: string) {
+  return normalizeMediaUrls(value.split('\n'));
+}
+
+export function reorderMediaUrls(urls: string[], fromIndex: number, toIndex: number) {
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= urls.length ||
+    toIndex >= urls.length
+  ) {
+    return urls;
+  }
+
+  const nextUrls = [...urls];
+  const [movedUrl] = nextUrls.splice(fromIndex, 1);
+
+  if (!movedUrl) {
+    return urls;
+  }
+
+  nextUrls.splice(toIndex, 0, movedUrl);
+  return nextUrls;
+}
+
+function getAssetDisplayLabel(asset: MediaPickerAsset | null, fallbackUrl: string) {
+  return asset?.alt?.trim() || asset?.id || fallbackUrl;
+}
+
 function AssetFlags({ asset }: { asset: MediaPickerAsset }) {
   return (
     <div className="mpf-asset-flags">
@@ -152,6 +199,63 @@ function AssetFlags({ asset }: { asset: MediaPickerAsset }) {
         </span>
       ) : null}
     </div>
+  );
+}
+
+function DragHandleIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="5" cy="4" r="1.1" fill="currentColor" />
+      <circle cx="11" cy="4" r="1.1" fill="currentColor" />
+      <circle cx="5" cy="8" r="1.1" fill="currentColor" />
+      <circle cx="11" cy="8" r="1.1" fill="currentColor" />
+      <circle cx="5" cy="12" r="1.1" fill="currentColor" />
+      <circle cx="11" cy="12" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function MoveUpIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M4.25 9.75 8 6l3.75 3.75"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+function MoveDownIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M4.25 6.25 8 10l3.75-3.75"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+function RemoveIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="m5 5 6 6M11 5l-6 6"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.5"
+      />
+    </svg>
   );
 }
 
@@ -383,83 +487,85 @@ export function MediaPickerField({
             </button>
           </div>
 
-          <div className="mpf-dialog-note">
-            <div>
-              <strong>Shared library only</strong>
-              <span>
-                Use this compact picker for selection. Open Media Library for uploads, review, and
-                replacements.
-              </span>
+          <div className="mpf-dialog-body">
+            <div className="mpf-dialog-note">
+              <div>
+                <strong>Shared library only</strong>
+                <span>
+                  Use this compact picker for selection. Open Media Library for uploads, review, and
+                  replacements.
+                </span>
+              </div>
+              <a className="control-secondary-link" href="/media?tab=upload">
+                Open Media Library
+              </a>
             </div>
-            <a className="control-secondary-link" href="/media?tab=upload">
-              Open Media Library
-            </a>
-          </div>
 
-          <div className="mpf-dialog-toolbar">
-            <input
-              type="search"
-              className="mpf-search"
-              name={`${name}-media-search`}
-              placeholder="Search alt, id, category, usage..."
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              autoComplete="off"
-              aria-label="Search media"
-            />
-            <select
-              className="mpf-filter-select"
-              name={`${name}-media-filter`}
-              value={filter}
-              onChange={(event) => setFilter(event.target.value as PickerFilter)}
-              aria-label="Filter media"
-            >
-              <option value="all">All active</option>
-              <option value="hero-ready">Hero-ready</option>
-              <option value="vertical-ready">Vertical-ready</option>
-              <option value="needs-review">Needs review</option>
-              <option value="in-use">In use</option>
-              <option value="duplicate-watch">Duplicate watch</option>
-            </select>
-          </div>
+            <div className="mpf-dialog-toolbar">
+              <input
+                type="search"
+                className="mpf-search"
+                name={`${name}-media-search`}
+                placeholder="Search alt, id, category, usage..."
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                autoComplete="off"
+                aria-label="Search media"
+              />
+              <select
+                className="mpf-filter-select"
+                name={`${name}-media-filter`}
+                value={filter}
+                onChange={(event) => setFilter(event.target.value as PickerFilter)}
+                aria-label="Filter media"
+              >
+                <option value="all">All active</option>
+                <option value="hero-ready">Hero-ready</option>
+                <option value="vertical-ready">Vertical-ready</option>
+                <option value="needs-review">Needs review</option>
+                <option value="in-use">In use</option>
+                <option value="duplicate-watch">Duplicate watch</option>
+              </select>
+            </div>
 
-          <div className="mpf-asset-grid">
-            {visible.length === 0 ? (
-              <div className="mpf-empty">No assets match this filter.</div>
-            ) : (
-              visible.slice(0, 80).map((asset) => (
-                <button
-                  key={assetKey(asset)}
-                  type="button"
-                  className="mpf-asset-btn"
-                  data-selected={url === asset.url ? 'true' : 'false'}
-                  onClick={() => selectAsset(asset)}
-                  title={asset.alt ?? asset.id}
-                >
-                  {isVideoUrl(asset.url) ? (
-                    <video
-                      src={asset.url}
-                      className="mpf-asset-video"
-                      muted
-                      playsInline
-                      preload="metadata"
-                    />
-                  ) : (
-                    <Image
-                      src={asset.url}
-                      alt={asset.alt ?? ''}
-                      className="mpf-asset-img"
-                      unoptimized
-                      loading="lazy"
-                      width={320}
-                      height={180}
-                    />
-                  )}
-                  <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
-                  <AssetFlags asset={asset} />
-                </button>
-              ))
-            )}
+            <div className="mpf-asset-grid">
+              {visible.length === 0 ? (
+                <div className="mpf-empty">No assets match this filter.</div>
+              ) : (
+                visible.slice(0, 80).map((asset) => (
+                  <button
+                    key={assetKey(asset)}
+                    type="button"
+                    className="mpf-asset-btn"
+                    data-selected={url === asset.url ? 'true' : 'false'}
+                    onClick={() => selectAsset(asset)}
+                    title={asset.alt ?? asset.id}
+                  >
+                    {isVideoUrl(asset.url) ? (
+                      <video
+                        src={asset.url}
+                        className="mpf-asset-video"
+                        muted
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <Image
+                        src={asset.url}
+                        alt={asset.alt ?? ''}
+                        className="mpf-asset-img"
+                        unoptimized
+                        loading="lazy"
+                        width={320}
+                        height={180}
+                      />
+                    )}
+                    <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
+                    <AssetFlags asset={asset} />
+                  </button>
+                ))
+              )}
+            </div>
           </div>
         </div>
       </dialog>
@@ -478,12 +584,7 @@ export function MediaPickerMultiField({
   onChange,
   onValueChange,
 }: MediaPickerMultiFieldProps) {
-  const [urls, setUrls] = useState<string[]>(() =>
-    defaultValue
-      .split('\n')
-      .map((value) => value.trim())
-      .filter(Boolean)
-  );
+  const [urls, setUrls] = useState<string[]>(() => parseMediaUrls(defaultValue));
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<PickerFilter>('all');
   const [query, setQuery] = useState('');
@@ -515,12 +616,11 @@ export function MediaPickerMultiField({
   }, [urls]);
 
   function updateUrls(nextUrls: string[]) {
-    setUrls(nextUrls);
+    const normalized = normalizeMediaUrls(nextUrls);
+    setUrls(normalized);
     onChange?.();
-    onValueChange?.(nextUrls);
+    onValueChange?.(normalized);
   }
-
-  const [draggingUrl, setDraggingUrl] = useState<string | null>(null);
 
   function resetDialogFilters() {
     setQuery('');
@@ -580,7 +680,7 @@ export function MediaPickerMultiField({
         setUploadState(result);
         const nextUploadedUrls = uploadedAssetUrls(result);
         if (nextUploadedUrls.length > 0) {
-          updateUrls([...new Set([...urlsRef.current, ...nextUploadedUrls])]);
+          updateUrls([...urlsRef.current, ...nextUploadedUrls]);
         }
       } catch {
         setUploadState({
@@ -592,27 +692,34 @@ export function MediaPickerMultiField({
     });
   }
 
-  function handleDragStart(url: string) {
-    setDraggingUrl(url);
+  function moveUrl(fromIndex: number, toIndex: number) {
+    updateUrls(reorderMediaUrls(urls, fromIndex, toIndex));
   }
 
-  function handleDrop(event: React.DragEvent, targetUrl: string) {
-    event.preventDefault();
-    if (draggingUrl && draggingUrl !== targetUrl) {
-      const fromIndex = urls.indexOf(draggingUrl);
-      const toIndex = urls.indexOf(targetUrl);
-      if (fromIndex !== -1 && toIndex !== -1) {
-        const nextUrls = [...urls];
-        const [moved] = nextUrls.splice(fromIndex, 1);
-        nextUrls.splice(toIndex, 0, moved);
-        updateUrls(nextUrls);
-      }
+  function handleMoveEarlier(index: number) {
+    if (index > 0) {
+      moveUrl(index, index - 1);
     }
-    setDraggingUrl(null);
   }
 
-  function handleDragOver(event: React.DragEvent) {
-    event.preventDefault();
+  function handleMoveLater(index: number) {
+    if (index < urls.length - 1) {
+      moveUrl(index, index + 1);
+    }
+  }
+
+  function handleDragEnd(result: DropResult) {
+    const { source, destination } = result;
+
+    if (!destination) {
+      return;
+    }
+
+    if (source.index === destination.index) {
+      return;
+    }
+
+    moveUrl(source.index, destination.index);
   }
 
   return (
@@ -625,59 +732,108 @@ export function MediaPickerMultiField({
       <input type="hidden" name={name} value={urls.join('\n')} />
 
       {urls.length > 0 ? (
-        <div className="mpf-multi-chips">
-          {urls.map((url) => {
-            const asset = libraryAssets.find((entry) => entry.url === url) ?? null;
-            return (
+        <DragDropContext onDragEnd={handleDragEnd}>
+          <Droppable droppableId={`${name}-selected-media`}>
+            {(dropProvided) => (
               <div
-                key={url}
-                className={`mpf-multi-chip ${draggingUrl === url ? 'mpf-chip-dragging' : ''}`}
-                draggable
-                onDragStart={() => handleDragStart(url)}
-                onDrop={(event) => handleDrop(event, url)}
-                onDragOver={handleDragOver}
-                onDragEnd={() => setDraggingUrl(null)}
+                ref={dropProvided.innerRef}
+                className="mpf-multi-chips"
+                {...dropProvided.droppableProps}
               >
-                {isVideoUrl(url) ? (
-                  <video
-                    src={url}
-                    className="mpf-chip-video"
-                    muted
-                    playsInline
-                    preload="metadata"
-                  />
-                ) : (
-                  <Image
-                    src={url}
-                    alt=""
-                    className="mpf-chip-thumb"
-                    unoptimized
-                    loading="lazy"
-                    width={144}
-                    height={108}
-                  />
-                )}
-                <button
-                  type="button"
-                  className="mpf-chip-remove"
-                  onClick={() => removeUrl(url)}
-                  aria-label="Remove selected media"
-                >
-                  Remove
-                </button>
-                <div className="mpf-chip-meta">
-                  <strong>{asset?.alt?.trim() || asset?.id || 'Custom image'}</strong>
-                  <span>{asset?.category?.trim() || 'Unmapped asset URL'}</span>
-                </div>
-                {asset?.needsReview ? (
-                  <span className="mpf-chip-badge" data-tone="warning">
-                    Review
-                  </span>
-                ) : null}
+                {urls.map((url, index) => {
+                  const asset = libraryAssets.find((entry) => entry.url === url) ?? null;
+                  const assetLabel = getAssetDisplayLabel(asset, url);
+
+                  return (
+                    <Draggable key={url} draggableId={url} index={index}>
+                      {(dragProvided, dragSnapshot) => (
+                        <div
+                          ref={dragProvided.innerRef}
+                          className="mpf-multi-chip"
+                          data-dragging={dragSnapshot.isDragging ? 'true' : 'false'}
+                          {...dragProvided.draggableProps}
+                        >
+                          <div className="mpf-chip-order">{index + 1}</div>
+                          <button
+                            type="button"
+                            className="mpf-chip-handle"
+                            aria-label={`Drag to reorder ${assetLabel}`}
+                            title={`Drag to reorder ${assetLabel}`}
+                            {...dragProvided.dragHandleProps}
+                          >
+                            <DragHandleIcon />
+                          </button>
+                          {isVideoUrl(url) ? (
+                            <video
+                              src={url}
+                              className="mpf-chip-video"
+                              muted
+                              playsInline
+                              preload="metadata"
+                            />
+                          ) : (
+                            <Image
+                              src={url}
+                              alt=""
+                              className="mpf-chip-thumb"
+                              unoptimized
+                              loading="lazy"
+                              width={144}
+                              height={108}
+                            />
+                          )}
+                          <div className="mpf-chip-meta">
+                            <div className="mpf-chip-meta-copy">
+                              <strong>{assetLabel}</strong>
+                              <span>{asset?.category?.trim() || 'Unmapped asset URL'}</span>
+                            </div>
+                            {asset?.needsReview ? (
+                              <span className="mpf-chip-badge" data-tone="warning">
+                                Review
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mpf-chip-actions">
+                            <button
+                              type="button"
+                              className="mpf-chip-icon-btn"
+                              onClick={() => handleMoveEarlier(index)}
+                              aria-label={`Move ${assetLabel} earlier`}
+                              title={`Move ${assetLabel} earlier`}
+                              disabled={index === 0}
+                            >
+                              <MoveUpIcon />
+                            </button>
+                            <button
+                              type="button"
+                              className="mpf-chip-icon-btn"
+                              onClick={() => handleMoveLater(index)}
+                              aria-label={`Move ${assetLabel} later`}
+                              title={`Move ${assetLabel} later`}
+                              disabled={index === urls.length - 1}
+                            >
+                              <MoveDownIcon />
+                            </button>
+                            <button
+                              type="button"
+                              className="mpf-chip-icon-btn"
+                              onClick={() => removeUrl(url)}
+                              aria-label={`Remove ${assetLabel}`}
+                              title={`Remove ${assetLabel}`}
+                            >
+                              <RemoveIcon />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </Draggable>
+                  );
+                })}
+                {dropProvided.placeholder}
               </div>
-            );
-          })}
-        </div>
+            )}
+          </Droppable>
+        </DragDropContext>
       ) : null}
 
       <button
@@ -741,97 +897,99 @@ export function MediaPickerMultiField({
             </button>
           </div>
 
-          <div className="mpf-dialog-note">
-            <div>
-              <strong>Shared library only</strong>
-              <span>
-                Use this compact picker for selection. Open Media Library for uploads, review, and
-                replacements.
-              </span>
+          <div className="mpf-dialog-body">
+            <div className="mpf-dialog-note">
+              <div>
+                <strong>Shared library only</strong>
+                <span>
+                  Use this compact picker for selection. Open Media Library for uploads, review, and
+                  replacements.
+                </span>
+              </div>
+              <a className="control-secondary-link" href="/media?tab=upload">
+                Open Media Library
+              </a>
             </div>
-            <a className="control-secondary-link" href="/media?tab=upload">
-              Open Media Library
-            </a>
-          </div>
 
-          <div className="mpf-dialog-toolbar">
-            <input
-              type="search"
-              className="mpf-search"
-              name={`${name}-media-search`}
-              placeholder="Search alt, id, category, usage..."
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              autoComplete="off"
-              aria-label="Search media"
-            />
-            <select
-              className="mpf-filter-select"
-              name={`${name}-media-filter`}
-              value={filter}
-              onChange={(event) => setFilter(event.target.value as PickerFilter)}
-              aria-label="Filter media"
-            >
-              <option value="all">All active</option>
-              <option value="hero-ready">Hero-ready</option>
-              <option value="vertical-ready">Vertical-ready</option>
-              <option value="needs-review">Needs review</option>
-              <option value="in-use">In use</option>
-              <option value="duplicate-watch">Duplicate watch</option>
-            </select>
-          </div>
+            <div className="mpf-dialog-toolbar">
+              <input
+                type="search"
+                className="mpf-search"
+                name={`${name}-media-search`}
+                placeholder="Search alt, id, category, usage..."
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                autoComplete="off"
+                aria-label="Search media"
+              />
+              <select
+                className="mpf-filter-select"
+                name={`${name}-media-filter`}
+                value={filter}
+                onChange={(event) => setFilter(event.target.value as PickerFilter)}
+                aria-label="Filter media"
+              >
+                <option value="all">All active</option>
+                <option value="hero-ready">Hero-ready</option>
+                <option value="vertical-ready">Vertical-ready</option>
+                <option value="needs-review">Needs review</option>
+                <option value="in-use">In use</option>
+                <option value="duplicate-watch">Duplicate watch</option>
+              </select>
+            </div>
 
-          <div className="mpf-asset-grid">
-            {visible.length === 0 ? (
-              <div className="mpf-empty">No assets match this filter.</div>
-            ) : (
-              visible.slice(0, 80).map((asset) => {
-                const selected = urls.includes(asset.url);
-                return (
-                  <button
-                    key={assetKey(asset)}
-                    type="button"
-                    className="mpf-asset-btn"
-                    data-selected={selected ? 'true' : 'false'}
-                    onClick={() => toggleAsset(asset)}
-                    title={asset.alt ?? asset.id}
-                  >
-                    {isVideoUrl(asset.url) ? (
-                      <video
-                        src={asset.url}
-                        className="mpf-asset-video"
-                        muted
-                        playsInline
-                        preload="metadata"
-                      />
-                    ) : (
-                      <Image
-                        src={asset.url}
-                        alt={asset.alt ?? ''}
-                        className="mpf-asset-img"
-                        unoptimized
-                        loading="lazy"
-                        width={320}
-                        height={180}
-                      />
-                    )}
-                    {selected ? <span className="mpf-asset-selected-mark">Selected</span> : null}
-                    <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
-                    <AssetFlags asset={asset} />
-                  </button>
-                );
-              })
-            )}
-          </div>
+            <div className="mpf-asset-grid">
+              {visible.length === 0 ? (
+                <div className="mpf-empty">No assets match this filter.</div>
+              ) : (
+                visible.slice(0, 80).map((asset) => {
+                  const selected = urls.includes(asset.url);
+                  return (
+                    <button
+                      key={assetKey(asset)}
+                      type="button"
+                      className="mpf-asset-btn"
+                      data-selected={selected ? 'true' : 'false'}
+                      onClick={() => toggleAsset(asset)}
+                      title={asset.alt ?? asset.id}
+                    >
+                      {isVideoUrl(asset.url) ? (
+                        <video
+                          src={asset.url}
+                          className="mpf-asset-video"
+                          muted
+                          playsInline
+                          preload="metadata"
+                        />
+                      ) : (
+                        <Image
+                          src={asset.url}
+                          alt={asset.alt ?? ''}
+                          className="mpf-asset-img"
+                          unoptimized
+                          loading="lazy"
+                          width={320}
+                          height={180}
+                        />
+                      )}
+                      {selected ? <span className="mpf-asset-selected-mark">Selected</span> : null}
+                      <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
+                      <AssetFlags asset={asset} />
+                    </button>
+                  );
+                })
+              )}
+            </div>
 
-          <div className="mpf-dialog-footer">
-            <button
-              type="button"
-              className="control-primary-link"
-              onClick={() => setModalOpen(false)}
-            >
-              Done ({selectedCount} selected)
-            </button>
+            <div className="mpf-dialog-footer">
+              <button
+                type="button"
+                className="control-primary-link"
+                onClick={() => setModalOpen(false)}
+              >
+                Done ({selectedCount} selected)
+              </button>
+            </div>
           </div>
         </div>
       </dialog>

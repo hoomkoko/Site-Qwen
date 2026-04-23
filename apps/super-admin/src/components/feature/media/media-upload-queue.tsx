@@ -26,10 +26,16 @@ function itemSignature(item: { name: string; size: number; lastModified: number 
 
 function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
   if (!input) return;
+  if (typeof DataTransfer === 'undefined') return;
 
   const transfer = new DataTransfer();
   files.forEach((file) => transfer.items.add(file));
-  input.files = transfer.files;
+
+  try {
+    input.files = transfer.files;
+  } catch {
+    // jsdom and some non-browser environments do not expose a writable FileList.
+  }
 }
 
 export function MediaUploadQueue() {
@@ -90,14 +96,54 @@ export function MediaUploadQueue() {
       <div className="studio-form-grid">
         <label className="field field-span-full">
           <span>Files</span>
-          <input
-            ref={fileInputRef}
-            type="file"
-            name="files"
-            accept="image/*"
-            multiple
-            onChange={(event) => queueFiles(event.currentTarget.files)}
-          />
+          <div className="muq-upload-field">
+            <input
+              ref={fileInputRef}
+              type="file"
+              name="files"
+              accept="image/*"
+              multiple
+              className="mpf-upload-input"
+              onChange={(event) => queueFiles(event.currentTarget.files)}
+            />
+            <button
+              type="button"
+              className="muq-file-trigger"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <span className="muq-file-trigger-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="16" height="16">
+                  <path
+                    d="M8 3v6m0 0l-2.75-2.75M8 9l2.75-2.75M3.5 11.5h9"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+              </span>
+              <span className="muq-file-trigger-copy">
+                <strong>
+                  {queueSummary.total > 0
+                    ? `${queueSummary.total} file${queueSummary.total === 1 ? '' : 's'} staged`
+                    : 'Choose files to upload'}
+                </strong>
+                <span>
+                  {queueSummary.total > 0
+                    ? `${formatFileSize(queueSummary.bytes)} ready for the queue`
+                    : 'Images only. Multiple selection supported.'}
+                </span>
+              </span>
+            </button>
+            <div className="muq-upload-meta">
+              <span>
+                {queueSummary.total > 0
+                  ? 'Select more files to extend this batch.'
+                  : 'The native file picker stays hidden behind this trigger.'}
+              </span>
+            </div>
+          </div>
         </label>
 
         <label className="field">

@@ -5,6 +5,53 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth, AuthError } from '@/lib/auth';
 import { updateCartSchema, validateBody } from '@/lib/validations';
 import { addToCartCheckoutSchema } from '@/lib/checkout-schemas';
+import {
+  extractOptionIdFromSelection,
+  validateTourOptionSelectionAvailability,
+} from '@/lib/option-availability';
+
+function availabilityErrorResponse(
+  reason:
+    | 'TOUR_NOT_FOUND'
+    | 'OPTION_NOT_FOUND'
+    | 'OPTION_BLOCKED'
+    | 'OPTION_INSUFFICIENT'
+    | 'TOUR_BLOCKED'
+    | 'TOUR_INSUFFICIENT',
+  detail?: { availableSlots?: number; title?: string }
+) {
+  switch (reason) {
+    case 'OPTION_NOT_FOUND':
+      return NextResponse.json({ error: 'Seçilen seçenek artık geçerli değil' }, { status: 409 });
+    case 'OPTION_BLOCKED':
+      return NextResponse.json(
+        {
+          error: detail?.title
+            ? `${detail.title} bu tarih için müsait değil`
+            : 'Bu seçenek bu tarih için müsait değil',
+        },
+        { status: 409 }
+      );
+    case 'OPTION_INSUFFICIENT':
+      return NextResponse.json(
+        {
+          error: detail?.title
+            ? `${detail.title} için yeterli slot kalmadı. Kalan: ${detail.availableSlots ?? 0}`
+            : `Seçilen seçenek için yeterli slot kalmadı. Kalan: ${detail?.availableSlots ?? 0}`,
+        },
+        { status: 409 }
+      );
+    case 'TOUR_BLOCKED':
+      return NextResponse.json({ error: 'Bu tarih müsait değil' }, { status: 409 });
+    case 'TOUR_INSUFFICIENT':
+      return NextResponse.json(
+        { error: `Müsait slot yetersiz. Kalan: ${detail?.availableSlots ?? 0}` },
+        { status: 409 }
+      );
+    default:
+      return NextResponse.json({ error: 'Tour not found' }, { status: 404 });
+  }
+}
 
 export async function GET() {
   try {
@@ -62,6 +109,7 @@ export async function POST(req: NextRequest) {
       addons,
       bookingAnswers,
     } = validation.data;
+    const selectedOptionId = extractOptionIdFromSelection(option);
 
     // Encode PER_HOUR metadata into bookingAnswers so it survives cart persistence
     const enrichedAnswers: Record<string, string> = { ...(bookingAnswers ?? {}) };
@@ -88,26 +136,31 @@ export async function POST(req: NextRequest) {
             throw new Error('ALREADY_IN_CART');
           }
 
-          const availability = await tx.tourAvailability.findUnique({
-            where: { tourId_date: { tourId, date: tourDate } },
-          });
-          const totalSlots = availability?.totalSlots ?? tour.capacity;
-          const bookedSlots = availability?.bookedSlots ?? 0;
-
-          if (availability?.isBlocked) {
-            throw new Error('SLOT_BLOCKED');
-          }
-
           const held = await tx.cartReservation.aggregate({
             where: { tourId, date: tourDate, expiresAt: { gt: new Date() } },
             _sum: { slots: true },
           });
-          const heldSlots = held._sum.slots ?? 0;
           const requestedSlots = (adultCount ?? 1) + (childCount ?? 0) + (infantCount ?? 0);
-          const availableSlots = totalSlots - bookedSlots - heldSlots;
+          const availabilityCheck = await validateTourOptionSelectionAvailability(tx, {
+            tourId,
+            date,
+            requestedSlots,
+            optionId: selectedOptionId,
+          });
 
-          if (availableSlots < requestedSlots) {
-            throw new Error(`SLOT_INSUFFICIENT:${availableSlots}`);
+          if (!availabilityCheck.ok) {
+            const detail =
+              'option' in availabilityCheck
+                ? {
+                    availableSlots: availabilityCheck.option?.availableSlots,
+                    title: availabilityCheck.option?.title,
+                  }
+                : {
+                    availableSlots: availabilityCheck.snapshot?.availableSlots,
+                  };
+            throw new Error(
+              `OPTION_AVAILABILITY:${availabilityCheck.reason}:${detail.availableSlots ?? ''}:${detail.title ?? ''}`
+            );
           }
 
           const created = await tx.cartItem.create({
@@ -151,11 +204,13 @@ export async function POST(req: NextRequest) {
             create: {
               cartItemId: created.id,
               tourId,
+              optionId: selectedOptionId ?? null,
               date: tourDate,
               slots: requestedSlots,
               expiresAt: new Date(Date.now() + 30 * 60 * 1000),
             },
             update: {
+              optionId: selectedOptionId ?? null,
               slots: requestedSlots,
               expiresAt: new Date(Date.now() + 30 * 60 * 1000),
             },
@@ -234,6 +289,22 @@ export async function POST(req: NextRequest) {
           { status: 409 }
         );
       }
+      if (err.message.startsWith('OPTION_AVAILABILITY:')) {
+        const [, , reason, availableSlotsRaw, title] = err.message.split(':');
+        return availabilityErrorResponse(
+          reason as
+            | 'TOUR_NOT_FOUND'
+            | 'OPTION_NOT_FOUND'
+            | 'OPTION_BLOCKED'
+            | 'OPTION_INSUFFICIENT'
+            | 'TOUR_BLOCKED'
+            | 'TOUR_INSUFFICIENT',
+          {
+            availableSlots: availableSlotsRaw ? Number(availableSlotsRaw) : undefined,
+            title: title || undefined,
+          }
+        );
+      }
     }
     if (err instanceof Prisma.PrismaClientKnownRequestError) {
       console.error('[CART_POST_ERROR] Prisma error', err.code, err.message);
@@ -277,33 +348,33 @@ export async function PUT(req: NextRequest) {
       const newChild = data.childCount ?? item.childCount;
       const newInfant = item.infantCount ?? 0;
       const newTotal = newAdult + newChild + newInfant;
-
-      const tour = await prisma.tour.findUnique({
-        where: { id: item.tourId },
-        select: { capacity: true },
+      const availabilityCheck = await validateTourOptionSelectionAvailability(prisma, {
+        tourId: item.tourId,
+        date: item.date.toISOString().slice(0, 10),
+        requestedSlots: newTotal,
+        optionId: extractOptionIdFromSelection(item.option),
+        excludeCartItemIds: [item.id],
       });
-      const availability = await prisma.tourAvailability.findUnique({
-        where: { tourId_date: { tourId: item.tourId, date: tourDate } },
-      });
-      const totalSlots = availability?.totalSlots ?? tour?.capacity ?? 20;
-      const bookedSlots = availability?.bookedSlots ?? 0;
 
-      const held = await prisma.cartReservation.aggregate({
-        where: {
-          tourId: item.tourId,
-          date: tourDate,
-          expiresAt: { gt: new Date() },
-          cartItemId: { not: item.id },
-        },
-        _sum: { slots: true },
-      });
-      const heldSlots = held._sum.slots ?? 0;
-      const availableSlots = totalSlots - bookedSlots - heldSlots;
-
-      if (availableSlots < newTotal) {
-        return NextResponse.json(
-          { error: `Müsait slot yetersiz. Kalan: ${availableSlots}` },
-          { status: 409 }
+      if (!availabilityCheck.ok) {
+        const detail =
+          'option' in availabilityCheck
+            ? {
+                availableSlots: availabilityCheck.option?.availableSlots,
+                title: availabilityCheck.option?.title,
+              }
+            : {
+                availableSlots: availabilityCheck.snapshot?.availableSlots,
+              };
+        return availabilityErrorResponse(
+          availabilityCheck.reason as
+            | 'TOUR_NOT_FOUND'
+            | 'OPTION_NOT_FOUND'
+            | 'OPTION_BLOCKED'
+            | 'OPTION_INSUFFICIENT'
+            | 'TOUR_BLOCKED'
+            | 'TOUR_INSUFFICIENT',
+          detail
         );
       }
     }

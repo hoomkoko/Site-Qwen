@@ -173,6 +173,7 @@ model Tour {
   cartItems       CartItem[]
   pricingRules    PricingRule[]
   tourOptions     TourOption[]
+  optionAvailabilities TourOptionAvailability[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -216,6 +217,8 @@ model TourOption {
   policyOverrides Json?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  optionAvailabilities TourOptionAvailability[]
+  cartReservations   CartReservation[]
 
   @@index([tourId, status])
   @@index([tourId, sortOrder])
@@ -742,6 +745,8 @@ model CartReservation {
   cartItemId String   @unique
   tourId     String
   tour       Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  optionId   String?
+  option     TourOption? @relation(fields: [optionId], references: [id], onDelete: SetNull)
   date       DateTime @db.Date
   slots      Int      @default(1)
   expiresAt  DateTime
@@ -750,6 +755,26 @@ model CartReservation {
 
   @@index([expiresAt])
   @@index([tourId, date])
+  @@index([tourId, optionId, date])
+}
+
+model TourOptionAvailability {
+  id          String   @id @default(cuid())
+  tourId      String
+  tour        Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  optionId    String
+  option      TourOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  totalSlots  Int
+  bookedSlots Int      @default(0)
+  isBlocked   Boolean  @default(false)
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([optionId, date])
+  @@index([tourId, date])
+  @@index([optionId, date])
 }
 
 // --- CANCELLATION POLICY ---

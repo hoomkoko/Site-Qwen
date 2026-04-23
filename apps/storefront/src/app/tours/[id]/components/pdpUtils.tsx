@@ -11,10 +11,23 @@ export function humanizeLabel(value: string): string {
 
 export function extractYouTubeId(url: string): string {
   try {
-    if (url.includes('youtu.be/')) return url.split('youtu.be/')[1].split('?')[0];
-    if (url.includes('youtube.com/shorts/'))
-      return url.split('youtube.com/shorts/')[1].split('?')[0];
-    if (url.includes('youtube.com')) return new URL(url).searchParams.get('v') || '';
+    const parsed = new URL(url);
+
+    if (parsed.hostname.includes('youtu.be')) {
+      return parsed.pathname.replace(/^\/+/, '').split('/')[0] || '';
+    }
+
+    if (parsed.pathname.includes('/shorts/')) {
+      return parsed.pathname.split('/shorts/')[1]?.split('/')[0] || '';
+    }
+
+    if (parsed.pathname.includes('/embed/')) {
+      return parsed.pathname.split('/embed/')[1]?.split('/')[0] || '';
+    }
+
+    if (parsed.hostname.includes('youtube.com')) {
+      return parsed.searchParams.get('v') || '';
+    }
   } catch {
     /* ignore */
   }
@@ -27,25 +40,71 @@ export function getVideoPlatform(
   if (/youtube\.com|youtu\.be/i.test(url)) return 'youtube';
   if (/instagram\.com/i.test(url)) return 'instagram';
   if (/tiktok\.com/i.test(url)) return 'tiktok';
-  if (/\.mp4$/i.test(url)) return 'mp4';
+  if (/\.(mp4|mov|webm|ogg|m4v)(\?.*)?$/i.test(url)) return 'mp4';
   return 'unknown';
 }
 
-export function getEmbedUrl(url: string): string {
+function appendEmbedParams(
+  url: string,
+  params: Record<string, string | number | boolean | null | undefined>
+) {
+  try {
+    const parsed = new URL(url);
+
+    Object.entries(params).forEach(([key, value]) => {
+      if (value === null || value === undefined || value === false) {
+        return;
+      }
+
+      parsed.searchParams.set(key, value === true ? '1' : String(value));
+    });
+
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+export function getEmbedUrl(
+  url: string,
+  options?: {
+    autoplay?: boolean;
+    muted?: boolean;
+    loop?: boolean;
+  }
+): string {
   if (!url) return '';
   try {
     const platform = getVideoPlatform(url);
     if (platform === 'youtube') {
       const vid = extractYouTubeId(url);
-      if (vid) return `https://www.youtube.com/embed/${vid}`;
+      if (vid) {
+        return appendEmbedParams(`https://www.youtube.com/embed/${vid}`, {
+          autoplay: options?.autoplay,
+          mute: options?.muted,
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          loop: options?.loop,
+          playlist: options?.loop ? vid : undefined,
+        });
+      }
     }
     if (platform === 'instagram') {
       const match = url.match(/\/(reel|p)\/([^/?]+)/);
-      if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed`;
+      if (match) {
+        return appendEmbedParams(`https://www.instagram.com/${match[1]}/${match[2]}/embed`, {
+          autoplay: options?.autoplay,
+        });
+      }
     }
     if (platform === 'tiktok') {
       const match = url.match(/\/video\/(\d+)/);
-      if (match) return `https://www.tiktok.com/embed/v2/${match[1]}`;
+      if (match) {
+        return appendEmbedParams(`https://www.tiktok.com/embed/v2/${match[1]}`, {
+          autoplay: options?.autoplay,
+        });
+      }
     }
   } catch {
     /* ignore */

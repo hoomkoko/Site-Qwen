@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Star, MapPin, Clock, Heart, Share2, Play } from 'lucide-react';
+import { Star, MapPin, Heart, Share2, Play } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -129,7 +129,7 @@ export function TourPageHeader({
                 className="gap-1.5 font-semibold"
                 onClick={onVideoClick}
               >
-                <Play size={16} /> {uiText('watch_video', 'Video')}
+                <Play size={16} /> {uiText('watch_video', 'Watch Video')}
               </Button>
             )}
           </div>

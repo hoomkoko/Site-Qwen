@@ -55,7 +55,7 @@ vi.mock('@/components/data/inline-repeater-table', () => ({
 }));
 
 vi.mock('@/components/feature/media/media-picker-field', () => ({
-  MediaPickerField: () => null,
+  MediaPickerField: ({ label }: { label?: string }) => <div>{label ?? 'Media Picker'}</div>,
   MediaPickerMultiField: () => null,
 }));
 
@@ -159,5 +159,21 @@ describe('TourStudioEditorForm', () => {
     expect(
       (container.querySelector('input[name="categoryId"]') as HTMLInputElement | null)?.value
     ).toBe('cat-1');
+  });
+
+  it('labels horizontal and vertical video inputs by storefront behavior', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <TourStudioEditorForm studio={createEmptyTourStudio()} showInternalHeader={false} />
+      );
+    });
+
+    expect(container.textContent).toContain('Horizontal Video URL');
+    expect(container.textContent).toContain('Vertical Video URL');
+    expect(container.textContent).toContain('Watch Video action at the top of the PDP');
   });
 });

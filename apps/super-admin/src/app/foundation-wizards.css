@@ -255,6 +255,31 @@
   backdrop-filter: none;
 }
 
+.ts-new-action-button {
+  min-height: 42px;
+  padding-inline: 10px 14px;
+  border-radius: 14px;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.ts-new-action-icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.ts-new-action-button.control-secondary-link .ts-new-action-icon {
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(241, 245, 249, 0.9);
+}
+
 .ts-new-checklist,
 .ts-new-steps-list {
   display: flex;

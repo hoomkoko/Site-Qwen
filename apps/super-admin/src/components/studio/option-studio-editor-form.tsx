@@ -639,8 +639,9 @@ export function OptionStudioEditorForm({
   );
   const [availabilitySubstep, setAvailabilitySubstep] = useState<AvailabilitySubstepId>('entry');
 
-  const { isDirty, markDirty, markClean } = useUnsavedChanges();
-  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
+  const { isDirty, isSubmitting, markDirty, markClean, markSubmitting, markSubmitComplete } =
+    useUnsavedChanges();
+  const { confirmDiscard } = useUnsavedChangesGuard(isDirty && !isSubmitting);
   const toast = useToast();
 
   const meetingOverride = asRecord(option.meetingOverride);
@@ -849,9 +850,10 @@ export function OptionStudioEditorForm({
     }
 
     if (state.status === 'error') {
+      markSubmitComplete();
       toast.error(state.message);
     }
-  }, [markClean, onSaveSuccess, state, toast]);
+  }, [markClean, markSubmitComplete, onSaveSuccess, state, toast]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -879,6 +881,7 @@ export function OptionStudioEditorForm({
       action={formAction}
       className="studio-form studio-guided-form"
       onChange={markDirty}
+      onSubmitCapture={markSubmitting}
     >
       <input type="hidden" name="tourId" value={tourId} />
       {!isCreate ? <input type="hidden" name="optionId" value={option.id} /> : null}

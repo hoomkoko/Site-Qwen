@@ -34,11 +34,14 @@ import { TourItinerarySection } from './components/TourItinerarySection';
 import { TourMeetingSection } from './components/TourMeetingSection';
 import { TourImportantInfoSection } from './components/TourImportantInfoSection';
 import { TourPdpLoading, TourPdpNotFound } from './components/TourPdpEmptyStates';
+import { VerticalVideoRail } from './components/VerticalVideoRail';
+import { VideoModal } from './components/VideoModal';
 import { humanizeLabel } from './components/pdpUtils';
 import { ReviewLightbox } from './components/ReviewLightbox';
 import { ShareModal } from './components/ShareModal';
 import { getSectionPresence } from './lib/pdp-view-model';
 import { validateBooking, buildCartPayload } from './lib/pdp-booking';
+import { cn } from '@/lib/utils';
 
 // ─── Hooks ──────────────────────────────────────────────────────────────────
 import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
@@ -95,6 +98,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   // ─── Share modal state ─────────────────────────────────────────────────────
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
 
   // ─── Map state ─────────────────────────────────────────────────────────────
   const [loadedItineraryMapKey, setLoadedItineraryMapKey] = useState<string | null>(null);
@@ -107,6 +111,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     const anyOpen =
       reviews.reviewLightboxOpen ||
       shareModalOpen ||
+      videoModalOpen ||
       booking.guestsOpen ||
       booking.dateOpen ||
       booking.langOpen;
@@ -118,6 +123,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   }, [
     reviews.reviewLightboxOpen,
     shareModalOpen,
+    videoModalOpen,
     booking.guestsOpen,
     booking.dateOpen,
     booking.langOpen,
@@ -255,7 +261,18 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
   return (
     <GoogleMapsProvider>
-      <div className="tour-pdp-shell mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+      <div
+        className={cn(
+          'tour-pdp-shell mx-auto max-w-[1280px] px-4 py-6 sm:px-6',
+          vm.media.verticalVideo && 'xl:pl-36'
+        )}
+      >
+        <VerticalVideoRail
+          videoUrl={vm.media.verticalVideo}
+          title={vm.identity.title}
+          uiText={uiText}
+        />
+
         {/* ─── Header: Breadcrumbs + Title + Trust Row + Actions ─── */}
         <TourPageHeader
           identity={vm.identity}
@@ -266,14 +283,18 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           wishlisted={wishlisted}
           onToggleWishlist={() => toggleWishlist(vm.identity.id)}
           onShareClick={() => setShareModalOpen(true)}
-          onVideoClick={() => {
-            /* handled by gallery's VideoModal */
-          }}
+          onVideoClick={() => setVideoModalOpen(true)}
           uiText={uiText}
         />
 
         {/* ─── Hero Media Gallery ─── */}
         <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
+
+        <VideoModal
+          open={videoModalOpen}
+          videoUrl={vm.media.videoUrl || ''}
+          onClose={() => setVideoModalOpen(false)}
+        />
 
         {/* ─── Two-column Layout ─── */}
         <TourPdpLayout

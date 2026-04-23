@@ -13,6 +13,11 @@ import { updateBookingSchema, validateBody } from '@/lib/validations';
 import { sendBookingStatusEmail } from '@/lib/email';
 import { log } from '@/lib/logger';
 import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
+import {
+  adjustOptionBookedSlotsForBooking,
+  extractOptionIdFromSelection,
+  validateTourOptionSelectionAvailability,
+} from '@/lib/option-availability';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -74,31 +79,31 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
         const slotsNeeded = booking.adultCount + booking.childCount + booking.infantCount;
 
-        // Check availability on new date
+        const availabilityCheck = await validateTourOptionSelectionAvailability(prisma, {
+          tourId: booking.tourId,
+          date: rescheduleDate,
+          requestedSlots: slotsNeeded,
+          optionId: extractOptionIdFromSelection(booking.bookingOption),
+        });
+
+        if (!availabilityCheck.ok) {
+          if (availabilityCheck.reason === 'OPTION_NOT_FOUND') {
+            return errorResponse('Seçilen seçenek artık geçerli değil', 409);
+          }
+          if (availabilityCheck.reason === 'OPTION_BLOCKED') {
+            return errorResponse('Seçilen seçenek yeni tarihte müsait değil', 409);
+          }
+          const remaining =
+            'option' in availabilityCheck
+              ? (availabilityCheck.option?.availableSlots ?? 0)
+              : (availabilityCheck.snapshot?.availableSlots ?? 0);
+          return errorResponse(`Yeni tarihte yeterli slot yok. Kalan: ${remaining}`, 409);
+        }
+
         const rescheduleTour = await prisma.tour.findUnique({
           where: { id: booking.tourId },
           select: { capacity: true },
         });
-        const newAvailability = await prisma.tourAvailability.findUnique({
-          where: { tourId_date: { tourId: booking.tourId, date: newDate } },
-        });
-        const newTotalSlots = newAvailability?.totalSlots ?? rescheduleTour?.capacity ?? 20;
-        const newBookedSlots = newAvailability?.bookedSlots ?? 0;
-
-        if (newAvailability?.isBlocked) {
-          return errorResponse('Seçilen tarih müsait değil', 409);
-        }
-
-        const held = await prisma.cartReservation.aggregate({
-          where: { tourId: booking.tourId, date: newDate, expiresAt: { gt: new Date() } },
-          _sum: { slots: true },
-        });
-        const heldSlots = held._sum.slots ?? 0;
-        const available = newTotalSlots - newBookedSlots - heldSlots;
-
-        if (available < slotsNeeded) {
-          return errorResponse(`Yeni tarihte yeterli slot yok. Kalan: ${available}`, 409);
-        }
 
         // Transaction: move slots from old date to new date + update bookingDate
         await prisma.$transaction(async (tx) => {

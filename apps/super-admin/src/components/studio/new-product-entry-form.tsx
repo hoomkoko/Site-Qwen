@@ -37,6 +37,36 @@ function normalizeCatalogLabel(value: string) {
     .replace(/[^a-z0-9]+/g, ' ');
 }
 
+function BackIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M9.75 3.25L5 8l4.75 4.75"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+function ContinueIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M6.25 3.25L11 8l-4.75 4.75"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
 export function NewProductEntryForm({ references }: { references: TourEditorReferenceData }) {
   const [state, formAction] = useActionState(createTourStudioAction, initialState);
   const toast = useToast();
@@ -154,11 +184,17 @@ export function NewProductEntryForm({ references }: { references: TourEditorRefe
           <span>Language and category are required before continuing.</span>
         </div>
         <div className="sticky-action-bar-actions">
-          <Link href="/tours" className="control-secondary-link">
-            Back
+          <Link href="/tours" className="control-secondary-link ts-new-action-button">
+            <span className="ts-new-action-icon" aria-hidden="true">
+              <BackIcon />
+            </span>
+            <span>Back</span>
           </Link>
-          <button type="submit" className="control-primary-link">
-            Continue
+          <button type="submit" className="control-primary-link ts-new-action-button">
+            <span>Continue</span>
+            <span className="ts-new-action-icon" aria-hidden="true">
+              <ContinueIcon />
+            </span>
           </button>
         </div>
       </div>

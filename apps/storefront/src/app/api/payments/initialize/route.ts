@@ -26,6 +26,10 @@ import { signCallbackPayload } from '@/lib/security';
 import { resolveCheckoutUser } from '@/lib/checkout-server';
 import { AuthError } from '@/lib/auth';
 import { analyzeFraudRisk } from '@/lib/fraud-detection';
+import {
+  extractOptionIdFromSelection,
+  validateTourOptionSelectionAvailability,
+} from '@/lib/option-availability';
 
 export async function POST(req: NextRequest) {
   const trace = startRequestTrace(req, '/api/payments/initialize');
@@ -85,37 +89,33 @@ export async function POST(req: NextRequest) {
     for (const lineItem of lineItems) {
       if (!lineItem.item.date) continue;
 
-      const tourDate = new Date(lineItem.item.date);
-      const availability = await prisma.tourAvailability.findUnique({
-        where: { tourId_date: { tourId: lineItem.tour.id, date: tourDate } },
-      });
-
-      if (availability?.isBlocked) {
-        return errorResponse(`${lineItem.tour.title} — seçilen tarih artık müsait değil`, 409);
-      }
-
-      const totalSlots = availability?.totalSlots ?? lineItem.tour.capacity ?? 20;
-      const bookedSlots = availability?.bookedSlots ?? 0;
       const slotsNeeded = lineItem.adultCount + lineItem.childCount + lineItem.infantCount;
-
-      const excludeCartItemIds: string[] = [];
-      if (lineItem.item.cartId) excludeCartItemIds.push(lineItem.item.cartId);
-
-      const held = await prisma.cartReservation.aggregate({
-        where: {
-          tourId: lineItem.tour.id,
-          date: tourDate,
-          expiresAt: { gt: new Date() },
-          ...(excludeCartItemIds.length > 0 ? { cartItemId: { notIn: excludeCartItemIds } } : {}),
-        },
-        _sum: { slots: true },
+      const availabilityCheck = await validateTourOptionSelectionAvailability(prisma, {
+        tourId: lineItem.tour.id,
+        date: lineItem.item.date,
+        requestedSlots: slotsNeeded,
+        optionId: extractOptionIdFromSelection(lineItem.item.option),
+        excludeCartItemIds: lineItem.item.cartId ? [lineItem.item.cartId] : [],
       });
-      const heldSlots = held._sum.slots ?? 0;
-      const available = totalSlots - bookedSlots - heldSlots;
 
-      if (available < slotsNeeded) {
+      if (!availabilityCheck.ok) {
+        if (availabilityCheck.reason === 'OPTION_NOT_FOUND') {
+          return errorResponse(`${lineItem.tour.title} — seçilen seçenek artık geçerli değil`, 409);
+        }
+
+        if (availabilityCheck.reason === 'OPTION_BLOCKED') {
+          return errorResponse(
+            `${lineItem.tour.title} — ${availabilityCheck.option?.title ?? 'seçilen seçenek'} bu tarih için müsait değil`,
+            409
+          );
+        }
+
+        const remaining =
+          'option' in availabilityCheck
+            ? (availabilityCheck.option?.availableSlots ?? 0)
+            : (availabilityCheck.snapshot?.availableSlots ?? 0);
         return errorResponse(
-          `${lineItem.tour.title} — yeterli slot kalmadı (Kalan: ${available}, Gerekli: ${slotsNeeded})`,
+          `${lineItem.tour.title} — yeterli slot kalmadı (Kalan: ${remaining}, Gerekli: ${slotsNeeded})`,
           409
         );
       }

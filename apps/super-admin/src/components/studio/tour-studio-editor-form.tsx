@@ -223,8 +223,9 @@ export function TourStudioEditorForm({
       ? toCanonicalTourStudioSection(activeSection)
       : null;
 
-  const { isDirty, markDirty, markClean } = useUnsavedChanges();
-  const { confirmDiscard } = useUnsavedChangesGuard(isDirty);
+  const { isDirty, isSubmitting, markDirty, markClean, markSubmitting, markSubmitComplete } =
+    useUnsavedChanges();
+  const { confirmDiscard } = useUnsavedChangesGuard(isDirty && !isSubmitting);
   const toast = useToast();
   const handleSectionSelect = useCallback(
     (section: TourStudioSection) => {
@@ -249,9 +250,10 @@ export function TourStudioEditorForm({
     }
 
     if (state.status === 'error') {
+      markSubmitComplete();
       toast.error(state.message || 'Save failed. Please try again.');
     }
-  }, [markClean, onSaveSuccess, state, toast]);
+  }, [markClean, markSubmitComplete, onSaveSuccess, state, toast]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -432,6 +434,7 @@ export function TourStudioEditorForm({
       action={formAction}
       className="studio-form studio-guided-form"
       onChange={markDirty}
+      onSubmitCapture={markSubmitting}
     >
       <input type="hidden" name="tourId" value={studio.tour.id} />
       <input type="hidden" name="status" value={studio.status || 'draft'} />
@@ -578,38 +581,43 @@ export function TourStudioEditorForm({
                 <span>I reviewed the photo quality and compliance requirements.</span>
               </label>
               <label className="field">
-                <span>Video URL</span>
+                <span>Horizontal Video URL</span>
+                <span className="field-hint">
+                  Shows as the Watch Video action at the top of the PDP.
+                </span>
                 <input
                   type="text"
                   inputMode="url"
                   name="videoUrl"
                   defaultValue={studio.videoUrl ?? ''}
+                  placeholder="Paste horizontal video URL"
                   onChange={(event) => {
                     setVideoUrlState(event.target.value);
                     markDirty();
                   }}
                 />
               </label>
-              <label className="field">
-                <span>Vertical video</span>
+              <div className="field">
                 <MediaPickerField
                   name="verticalVideo"
+                  label="Vertical Video URL"
                   defaultValue={studio.verticalVideo ?? ''}
                   assets={mediaAssets}
                   uploadCategory="tour-vertical-video"
                   mediaKind="video"
-                  placeholder="Paste video URL"
+                  hint="Shown in the fixed left-side video rail on desktop."
+                  placeholder="Paste vertical video URL"
                   onChange={markDirty}
                   onValueChange={setVerticalVideoState}
                 />
-              </label>
+              </div>
             </div>
             {videoUrlState.trim() || verticalVideoState.trim() ? (
               <div className="field field-span-full">
                 <span className="studio-preset-label">Video preview</span>
                 <p className="field-hint">
                   {videoUrlState.trim()
-                    ? `Primary: ${videoUrlState.trim()}`
+                    ? `Horizontal: ${videoUrlState.trim()}`
                     : `Vertical: ${verticalVideoState.trim()}`}
                 </p>
                 <a
