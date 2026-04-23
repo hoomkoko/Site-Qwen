@@ -2005,8 +2005,8 @@
   .mob-topbar img {
     display: block;
     width: auto !important;
-    height: 34px !important;
-    max-width: 190px;
+    height: 28px !important;
+    max-width: 154px;
     object-fit: contain;
   }
   .mob-topbar-right {
@@ -2754,8 +2754,8 @@
     padding: 9px 12px;
   }
   .mob-topbar img {
-    height: 32px !important;
-    max-width: 168px;
+    height: 26px !important;
+    max-width: 144px;
   }
   .mob-phone-strip {
     font-size: 0.82rem;
