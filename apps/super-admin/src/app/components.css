@@ -1294,7 +1294,7 @@ textarea {
 
 .catalog-search-form input,
 .catalog-search-form select,
-.field input,
+.field input:not([type='checkbox']):not([type='radio']),
 .field select,
 .field textarea {
   width: 100%;
@@ -1305,6 +1305,24 @@ textarea {
   background: rgba(255, 255, 255, 0.86);
   color: var(--ink);
   -webkit-text-fill-color: var(--ink);
+}
+
+.field input[type='checkbox'],
+.field input[type='radio'],
+.studio-checkbox input[type='checkbox'],
+.studio-checkbox input[type='radio'],
+.selection-card input[type='checkbox'],
+.selection-card input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex: 0 0 auto;
 }
 
 .field textarea {
