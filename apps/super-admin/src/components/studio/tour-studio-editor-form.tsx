@@ -259,7 +259,6 @@ export function TourStudioEditorForm({
 
   const tourContent = asRecord(studio.tourContent);
   const admin = asRecord(tourContent?.admin);
-  const media = asRecord(tourContent?.media);
   const summary = asRecord(tourContent?.summary);
   const inclusions = asRecord(tourContent?.inclusions);
   const importantDetails = asRecord(tourContent?.important);
@@ -285,9 +284,8 @@ export function TourStudioEditorForm({
   const [showDietaryRestrictionsState, setShowDietaryRestrictionsState] = useState<boolean>(
     () => asStringList(inclusions?.dietaryRestrictions).length > 0
   );
-  const emergencyContactInitial = useMemo(
-    () => splitEmergencyContact(asString(importantDetails?.emergencyContact)),
-    [importantDetails]
+  const emergencyContactInitial = splitEmergencyContact(
+    asString(importantDetails?.emergencyContact)
   );
   const [petFriendlyState, setPetFriendlyState] = useState<boolean>(
     () => asString(importantDetails?.petPolicy).trim().length > 0
@@ -1180,8 +1178,8 @@ export function TourStudioEditorForm({
                 <label className="field field-span-full">
                   <span>What information needs to appear on the voucher? (optional)</span>
                   <span className="field-hint">
-                    Provide any other logistical information that hasn't been covered elsewhere.
-                    Customers will only see it after making a booking.
+                    Provide any other logistical information that hasn&apos;t been covered
+                    elsewhere. Customers will only see it after making a booking.
                   </span>
                   <textarea
                     name="voucherNotes"

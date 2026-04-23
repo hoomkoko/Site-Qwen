@@ -1,5 +1,96 @@
 /*
- * Taxonomy surface — categories, destinations, tagging UI.
+ * Taxonomy surface � categories, destinations, tagging UI.
  *
  * Owns: .taxonomy-*, .category-*, .destination-* classes.
  */
+
+/* -- Taxonomy & destination page sizing fixes -------------------------------- */
+
+.taxonomy-workspace textarea,
+.destination-workspace textarea {
+  min-height: 80px !important;
+  max-height: 200px !important;
+  resize: vertical;
+}
+
+.taxonomy-workspace .media-preview-block,
+.destination-workspace .media-preview-block {
+  max-width: 360px;
+  max-height: 240px;
+}
+
+/* -- Taxonomy page ------------------------------------------------------------ */
+
+.taxonomy-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.taxonomy-editor-form {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: var(--surface-raised);
+}
+
+.taxonomy-pane .taxonomy-editor-form label > span,
+.taxonomy-pane .taxonomy-editor-form .field-hint,
+.taxonomy-pane .taxonomy-editor-form .mpf-preview-placeholder,
+.taxonomy-selected-card .taxonomy-editor-form label > span,
+.taxonomy-selected-card .taxonomy-editor-form .field-hint,
+.taxonomy-selected-card .taxonomy-editor-form .mpf-preview-placeholder {
+  color: var(--text-secondary) !important;
+}
+
+.taxonomy-pane .taxonomy-editor-form .control-primary-link {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+
+.taxonomy-pane .taxonomy-editor-form .control-primary-link:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.taxonomy-selected-card {
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  background: var(--accent-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.taxonomy-followup-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.taxonomy-inline-actions {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-3);
+  margin-top: var(--space-2);
+  justify-content: flex-end;
+}
+
+/* -- Taxonomy page  -  compact media and forms -------------------------------- */
+
+.taxonomy-page .mpf-preview {
+  max-height: 180px;
+  aspect-ratio: unset;
+}
+
+.taxonomy-page .studio-form-grid {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.taxonomy-page textarea {
+  min-height: 72px;
+  max-height: 140px;
+  resize: vertical;
+}

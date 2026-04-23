@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   SUPER_ADMIN_NAV_GROUPS,
@@ -56,12 +56,11 @@ const DEFAULT_OPEN_GROUPS = new Set<string>(['dashboard', 'tours']);
 export function SuperAdminNav({ role, locale, collapsed = false, onNavigate }: SuperAdminNavProps) {
   const pathname = usePathname();
   const { trackAction } = useSuperAdminTelemetry();
-  const [openGroups, setOpenGroups] = useState<Set<string>>(DEFAULT_OPEN_GROUPS);
-
-  useEffect(() => {
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') return new Set(DEFAULT_OPEN_GROUPS);
     const saved = loadOpenGroups();
-    setOpenGroups(saved.size > 0 ? saved : new Set(DEFAULT_OPEN_GROUPS));
-  }, []);
+    return saved.size > 0 ? saved : new Set(DEFAULT_OPEN_GROUPS);
+  });
 
   // Filter nav groups by the signed-in user's role
   const visibleGroups = useMemo(

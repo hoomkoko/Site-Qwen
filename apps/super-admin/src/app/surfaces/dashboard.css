@@ -1,6 +1,2224 @@
 /*
- * Dashboard surface — KPI strips, chart grids, today panel, attention cards.
+ * Dashboard surface � KPI strips, chart grids, today panel, attention cards.
  *
- * Owns: .dashboard-* classes only.
- * Do NOT use cp-page, control-main, or other generic shells here.
+ * Owns: .ds-*, .s2d-* classes.
  */
+
+/* ---------------------------------------------------------------------------
+   DASHBOARD  -  ds- namespace
+   Sections: page, KPI strip, graphs row, sparklines, mini-bar chart,
+             pending tasks, bookings table, action rail, catalog health
+   --------------------------------------------------------------------------- */
+
+/* -- Page ------------------------------------------------------------------ */
+
+.ds-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* -- KPI strip ------------------------------------------------------------- */
+
+.ds-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-5) var(--space-5);
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.ds-kpi-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-default);
+}
+
+.ds-kpi-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ds-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.ds-kpi-value-warn {
+  color: var(--warning);
+}
+.ds-kpi-value-danger {
+  color: var(--danger);
+}
+.ds-kpi-value-info {
+  color: var(--info);
+}
+
+.ds-kpi-delta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.ds-kpi-delta-up {
+  color: var(--success);
+}
+
+.ds-kpi-note {
+  font-size: var(--text-meta);
+  color: var(--text-subtle);
+  margin-top: 2px;
+}
+
+/* -- Trend graphs row ------------------------------------------------------ */
+
+.ds-graphs-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-graph-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.ds-graph-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ds-graph-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-graph-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ds-graph-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.ds-graph-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ds-graph-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-meta);
+  color: var(--text-subtle);
+}
+
+/* -- Sparkline (inline SVG) ------------------------------------------------ */
+
+.ds-sparkline {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+
+/* -- Mini bar chart -------------------------------------------------------- */
+
+.ds-mini-bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ds-mini-bar-row {
+  display: grid;
+  grid-template-columns: 100px 1fr 48px;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ds-mini-bar-label {
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-mini-bar-track {
+  height: 7px;
+  border-radius: 99px;
+  background: var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.ds-mini-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+.ds-mini-bar-value {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+/* -- Pending tasks panel --------------------------------------------------- */
+
+.ds-tasks-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: var(--space-4);
+}
+
+.ds-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ds-task-row:last-child {
+  border-bottom: none;
+}
+
+.ds-task-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-task-name {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-task-meta {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ds-task-fix {
+  flex-shrink: 0;
+  font-size: var(--text-meta);
+}
+
+/* -- Bookings table -------------------------------------------------------- */
+
+.ds-bookings-table th,
+.ds-bookings-table td {
+  font-size: var(--text-table);
+}
+
+.ds-booking-ref {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  font-family: var(--font-mono, monospace);
+  color: var(--text-secondary);
+}
+
+.ds-table-title {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.ds-table-meta {
+  display: block;
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+}
+
+.ds-row-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* -- Action rail  -  §1.2 ---------------------------------------------------- */
+
+.ds-action-rail-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-action-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.ds-action-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-4) var(--space-4);
+  background: var(--surface-editor);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease,
+    border-color 0.12s ease;
+  cursor: pointer;
+}
+
+.ds-action-tile:hover {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--accent-soft);
+}
+
+.ds-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: var(--radius-xs);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+.ds-action-tile strong {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ds-action-tile span {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+/* -- Catalog health card --------------------------------------------------- */
+
+.ds-health-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-health-card {
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-health-bars {
+  margin: var(--space-4) 0;
+}
+
+.ds-health-link {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  display: block;
+  margin-top: var(--space-3);
+}
+
+.ds-health-link:hover {
+  text-decoration: underline;
+}
+
+/* Quick actions grid (legacy, kept for compatibility) */
+.ds-quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.ds-quick-action {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--space-4);
+  background: var(--surface-editor);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.12s ease;
+}
+
+.ds-quick-action:hover {
+  border-color: var(--accent-soft);
+}
+
+.ds-quick-action strong {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ds-quick-action span {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+/* -- Responsive breakpoints ------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .ds-kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ds-graphs-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ds-action-rail {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ds-mini-bar-row {
+    grid-template-columns: 80px 1fr 40px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ds-kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ds-graphs-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-action-rail {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ds-task-info {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   DASHBOARD  -  section 2 additions
+   --------------------------------------------------------------------------- */
+
+/* -- Page header block ----------------------------------------------------- */
+
+.ds-page-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* -- Date range bar -------------------------------------------------------- */
+
+.ds-date-range-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ds-date-range-bar[data-pending='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.ds-date-presets {
+  display: flex;
+  gap: 4px;
+  background: var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+}
+
+.ds-date-preset-btn {
+  padding: 5px 14px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    color 0.1s ease;
+}
+
+.ds-date-preset-btn[data-active='true'] {
+  background: var(--accent-soft) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+.ds-date-preset-btn:hover:not([data-active='true']) {
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--text-primary);
+}
+
+.ds-compare-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ds-compare-toggle input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+
+.ds-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-content);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.ds-refresh-btn:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+/* -- Line chart (SVG) ------------------------------------------------------ */
+
+.ds-line-chart {
+  display: block;
+  width: 100%;
+  height: 80px;
+  overflow: visible;
+}
+
+/* -- Chart summary strip --------------------------------------------------- */
+
+.ds-chart-summary {
+  display: flex;
+  gap: var(--space-5);
+  margin-bottom: var(--space-2);
+}
+
+.ds-chart-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ds-chart-stat-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.ds-chart-stat-value {
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* -- Graph card link ------------------------------------------------------- */
+
+.ds-graph-link {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.ds-graph-link:hover {
+  text-decoration: underline;
+}
+
+/* -- Conversion funnel (ds-funnel) ----------------------------------------- */
+
+.ds-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-3);
+}
+
+.ds-funnel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ds-funnel-row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ds-funnel-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ds-funnel-label {
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-funnel-metrics {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ds-funnel-count {
+  font-size: var(--text-meta);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ds-funnel-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.ds-funnel-badge-entry {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ds-funnel-badge-conv {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.ds-funnel-badge-drop {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ds-funnel-bar-row {
+  position: relative;
+  padding-left: 28px;
+}
+
+.ds-funnel-bar-wrap {
+  height: 8px;
+  background: var(--color-border-subtle);
+  border-radius: 99px;
+  overflow: visible;
+  cursor: default;
+}
+
+.ds-funnel-bar {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.ds-funnel-hover-detail {
+  display: none;
+  position: absolute;
+  top: 14px;
+  left: 28px;
+  z-index: 20;
+  background: var(--surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  padding: 8px 12px;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 4px 16px rgba(16, 32, 48, 0.14);
+  min-width: 230px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.ds-funnel-bar-row:hover .ds-funnel-hover-detail {
+  display: flex;
+}
+
+.ds-funnel-hover-detail strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.ds-funnel-entry {
+  color: var(--success);
+}
+
+/* -- Booking issues panel -------------------------------------------------- */
+
+.ds-issues-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-issues-table th,
+.ds-issues-table td {
+  font-size: var(--text-table);
+}
+
+/* -- Reviews pending panel ------------------------------------------------- */
+
+.ds-reviews-panel {
+  padding: var(--space-5) var(--space-6);
+}
+
+/* -- Readiness score ------------------------------------------------------- */
+
+.ds-readiness-score {
+  font-size: var(--text-meta);
+  font-weight: 700;
+  display: inline-block;
+}
+
+.ds-readiness-low {
+  color: #7f2b22;
+}
+.ds-readiness-mid {
+  color: #6a4908;
+}
+.ds-readiness-ok {
+  color: var(--success);
+}
+
+/* -- Pending tasks updated layout ------------------------------------------ */
+
+.ds-task-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ds-task-row:last-child {
+  border-bottom: none;
+}
+
+.ds-task-action {
+  font-size: var(--text-meta);
+  flex-shrink: 0;
+}
+
+/* -- Bottom row (quick actions + health) ----------------------------------- */
+
+.ds-bottom-row {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .ds-bottom-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-funnel-row {
+    grid-template-columns: 20px 1fr 140px;
+  }
+}
+
+@media (max-width: 680px) {
+  .ds-funnel-row {
+    grid-template-columns: 20px 1fr;
+  }
+
+  .ds-funnel-info {
+    display: none;
+  }
+
+  .ds-date-presets {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .ds-date-preset-btn {
+    flex: 1;
+    text-align: center;
+    padding: 5px 8px;
+  }
+}
+
+.s2d-header-controls {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.s2d-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.s2d-kpi-card {
+  min-height: 120px;
+}
+
+.s2d-kpi-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.s2d-kpi-delta {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+.s2d-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.s2d-panel[data-emphasis='high'] {
+  border-color: rgba(59, 130, 246, 0.18);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.1);
+}
+
+.s2d-panel-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.s2d-panel-kicker {
+  display: block;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+.s2d-panel-value {
+  display: block;
+  font-size: 1.2rem;
+  color: var(--text-primary);
+}
+
+.s2d-ops-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: var(--space-4);
+}
+
+.s2d-two-column-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.s2d-quick-actions-panel {
+  padding: var(--space-5) var(--space-5);
+}
+
+.s2d-quick-actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.s2d-quick-action-link,
+.s2d-quick-menu-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.s2d-quick-action-link strong,
+.s2d-quick-menu-item strong {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+.s2d-quick-action-link span,
+.s2d-quick-menu-item span {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+.s2d-quick-menu {
+  position: relative;
+}
+
+.s2d-quick-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border-default);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.s2d-quick-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: var(--shadow-md);
+}
+
+.s2d-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.s2d-inline-actions-start {
+  justify-content: flex-start;
+}
+
+.ds-custom-range-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-custom-range-controls input[type='date'] {
+  min-height: 30px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  padding: 0 8px;
+  background: var(--surface-raised);
+}
+
+.ds-custom-range-apply {
+  min-height: 30px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  padding: 0 10px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-meta);
+  cursor: pointer;
+}
+
+@media (max-width: 1320px) {
+  .s2d-kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1360px) {
+  .toolbar-primary-action {
+    display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  .s2d-chart-grid,
+  .s2d-ops-grid,
+  .s2d-two-column-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .s2d-table-medium,
+  .s2d-table-wide,
+  .s2d-table-recent-bookings,
+  .s2d-table-attention {
+    min-width: 100%;
+  }
+
+  .s2d-quick-menu-list {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  .s2d-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   DASHBOARD  -  table & layout fixes
+   --------------------------------------------------------------------------- */
+
+/* -- Compact row density for dashboard panels ------------------------------ */
+
+.s2d-panel .data-table {
+  --table-row-height: var(--density-row-compact);
+}
+
+.s2d-table-medium {
+  min-width: 940px;
+}
+
+.s2d-table-wide {
+  min-width: 1120px;
+}
+
+/* recent bookings  -  fixed-layout, no horizontal stretch */
+.s2d-table-recent-bookings {
+  min-width: 940px;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+/* tours needing attention  -  fixed-layout */
+.s2d-table-attention {
+  min-width: 860px;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+/* media health pill  -  replaces SeverityBadge in tours-attention table */
+.ds-media-pill {
+  display: inline-block;
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.ds-media-pill-ok {
+  background: rgba(30, 122, 87, 0.22);
+  color: #0f4a34;
+}
+
+.ds-media-pill-warn {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.ds-media-pill-issue {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* -- Stacked-cell (title + meta div)  -  prevent row height blowout ----------- */
+
+.data-table td > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.data-table td > div > strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* -- Text helpers  -  truncate in table context ------------------------------ */
+
+.data-table .ds-table-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.data-table .ds-table-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  line-height: 1.3;
+}
+
+.data-table .ds-readiness-score {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.data-table .cp-severity-badge {
+  max-width: 100%;
+  align-items: flex-start;
+  white-space: normal;
+  line-height: 1.15;
+}
+
+.data-table .cp-severity-dot {
+  flex-shrink: 0;
+  margin-top: 0.28rem;
+}
+
+/* -- Inline actions  -  stay on one line in table cells ---------------------- */
+
+.data-table .s2d-inline-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.data-table .control-secondary-link {
+  min-height: unset;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  border-radius: 7px;
+}
+
+/* -- Section header  -  tighten spacing inside panels ----------------------- */
+
+.s2d-panel .cp-section-header {
+  margin-bottom: var(--space-2);
+}
+
+.s2d-panel .cp-section-header p {
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+/* -- KPI cards  -  consistent label sizing ---------------------------------- */
+
+.s2d-kpi-card > span:first-child {
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.s2d-kpi-card > strong {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.s2d-kpi-card > small {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* -- Chart panel content spacing ------------------------------------------- */
+
+.s2d-panel .ds-chart-summary {
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* -- Quick actions panel  -  ensure list fills height ----------------------- */
+
+.s2d-quick-actions-panel .s2d-quick-actions-list {
+  margin-top: var(--space-2);
+}
+
+.s2d-quick-action-link {
+  text-decoration: none;
+  color: inherit;
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.s2d-quick-action-link:hover {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow-sm);
+}
+
+/* -- Page-level spacing override ------------------------------------------- */
+
+.cp-page.ds-page {
+  gap: var(--space-5);
+}
+
+/* -- Dashboard sections ------------------------------------------------------- */
+
+.ds-needs-attention {
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-needs-attention--clear {
+  border-color: var(--success-soft);
+  background: var(--success-soft);
+}
+
+.ds-needs-attention-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+  gap: var(--space-3);
+}
+
+.ds-needs-attention-header h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ds-needs-attention-count {
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+}
+
+.ds-needs-attention-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-body);
+}
+
+.ds-needs-attention-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.ds-attention-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  text-decoration: none;
+  transition:
+    box-shadow 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.ds-attention-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-strong);
+  transform: translateY(-2px);
+}
+
+.ds-attention-card[data-severity='blocker'] {
+  border-left: 3px solid var(--danger);
+}
+
+.ds-attention-card[data-severity='warning'] {
+  border-left: 3px solid var(--warning);
+}
+
+.ds-attention-card[data-severity='info'] {
+  border-left: 3px solid var(--info);
+}
+
+.ds-attention-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ds-attention-card-count {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.ds-attention-card-detail {
+  margin: 0;
+  font-size: var(--text-helper);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* -- Today panel --------------------------------- */
+
+.ds-today-panel {
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-today-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+  gap: var(--space-3);
+}
+
+.ds-today-header h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ds-today-date {
+  font-size: var(--text-helper);
+  color: var(--text-muted);
+}
+
+.ds-today-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-body);
+}
+
+.ds-today-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-3);
+}
+
+.ds-today-card-link {
+  text-decoration: none;
+  display: block;
+}
+
+.ds-today-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  transition:
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.ds-today-card-link:hover .ds-today-card {
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.ds-today-card[data-severity='blocker'] {
+  border-top: 3px solid var(--danger);
+}
+.ds-today-card[data-severity='warning'] {
+  border-top: 3px solid var(--warning);
+}
+.ds-today-card[data-severity='info'] {
+  border-top: 3px solid var(--info);
+}
+
+.ds-today-card-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #34485c;
+}
+
+.ds-today-card-value {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.ds-today-card-detail {
+  font-size: var(--text-helper);
+  color: var(--text-secondary);
+}
+
+/* -- Quick launch -------------------------------- */
+
+.ds-quick-launch {
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+}
+
+.ds-quick-launch-header {
+  margin-bottom: var(--space-4);
+}
+
+.ds-quick-launch-header h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ds-quick-launch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.ds-quick-launch-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  text-decoration: none;
+  transition:
+    box-shadow 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.ds-quick-launch-tile:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.ds-quick-launch-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 32, 48, 0.08);
+  color: #213649;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.ds-quick-launch-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ds-quick-launch-content strong {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-quick-launch-content span {
+  font-size: var(--text-helper);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* -- Tours filter bar compact ------------------------------------------------ */
+
+.cp-tours-toolbar-leading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.cp-toolbar-filter-form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.cp-filter-select-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-filter-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cp-toolbar-select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-helper);
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 150px;
+}
+
+.cp-toolbar-select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-color: var(--accent);
+}
+
+.cp-toolbar-search-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-toolbar-search {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-helper);
+  font-family: inherit;
+  width: 200px;
+}
+
+.cp-toolbar-search:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-color: var(--accent);
+}
+
+.cp-toolbar-search::placeholder {
+  color: var(--text-subtle);
+}
+
+.cp-filter-apply-btn {
+  height: 32px;
+  padding: 0 12px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-helper);
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 140ms ease;
+}
+
+.cp-filter-apply-btn:hover {
+  background: var(--accent-strong);
+}
+
+.cp-filter-clear-link {
+  font-size: var(--text-helper);
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 4px 6px;
+  border-radius: var(--radius-xs);
+  transition:
+    color 120ms ease,
+    background 120ms ease;
+}
+
+.cp-filter-clear-link:hover {
+  color: var(--text-primary);
+  background: var(--surface-subtle);
+}
+
+/* -- Users & Access form improvements --------------------------------------- */
+
+.ur-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ur-create-form-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.ur-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ur-field--wide {
+  grid-column: 1 / -1;
+}
+
+.ur-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.ur-input,
+.ur-role-select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-family: inherit;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.ur-input:focus-visible,
+.ur-role-select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-color: var(--accent);
+}
+
+.ur-role-help {
+  margin: 4px 0 0;
+  font-size: var(--text-helper);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.ur-create-form-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.ur-form-error {
+  font-size: var(--text-helper);
+  color: var(--danger);
+}
+
+.ur-form-success {
+  font-size: var(--text-helper);
+  color: var(--success);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ur-temp-password {
+  display: block;
+  font-size: var(--text-helper);
+  color: var(--text-secondary);
+}
+
+.ur-temp-password code {
+  font-family: monospace;
+  background: var(--surface-subtle);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-primary);
+}
+
+.ur-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.ur-section-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ur-section-title {
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ur-section-desc {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.ur-role-explainer-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ur-role-explainer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.ur-role-explainer strong {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ur-role-explainer p {
+  margin: 0;
+  font-size: var(--text-helper);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Dashboard panel and grid alignment refinements */
+
+.s2d-ops-grid,
+.s2d-two-column-grid {
+  align-items: start;
+}
+
+.s2d-ops-grid > *,
+.s2d-two-column-grid > * {
+  min-width: 0;
+}
+
+.ds-needs-attention-grid {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  align-items: stretch;
+}
+
+.ds-attention-card {
+  min-height: 156px;
+}
+
+.ds-attention-card-top {
+  align-items: flex-start;
+}
+
+.ds-attention-card-count {
+  margin-left: auto;
+}
+
+.ds-pending-tasks,
+.ds-booking-issues,
+.ds-reviews-pending,
+.ds-recent-bookings,
+.ds-tours-attention {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-self: start;
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 14px 32px rgba(16, 32, 48, 0.06);
+}
+
+.ds-section-header,
+.ds-pending-tasks-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ds-section-header h2,
+.ds-pending-tasks-header h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ds-section-empty,
+.ds-pending-tasks-empty {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.ds-pending-tasks .data-table-wrapper,
+.ds-booking-issues .data-table-wrapper,
+.ds-reviews-pending .data-table-wrapper,
+.ds-recent-bookings .data-table-wrapper,
+.ds-tours-attention .data-table-wrapper {
+  width: 100%;
+  border-color: var(--color-border-default);
+  background: color-mix(in srgb, var(--surface-raised) 92%, white 8%);
+}
+
+.ds-pending-table,
+.ds-issues-table,
+.ds-reviews-table,
+.ds-recent-bookings-table,
+.ds-tours-attention-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.ds-pending-table th,
+.ds-tours-attention-table th {
+  color: var(--text-primary);
+}
+
+.ds-pending-table {
+  min-width: 1020px;
+}
+
+.ds-issues-table {
+  min-width: 860px;
+}
+
+.ds-reviews-table {
+  min-width: 760px;
+}
+
+.ds-recent-bookings-table {
+  min-width: 960px;
+}
+
+.ds-tours-attention-table {
+  min-width: 940px;
+}
+
+.ds-quick-launch {
+  align-self: start;
+  height: fit-content;
+}
+
+.ds-quick-launch-grid {
+  grid-template-columns: 1fr;
+}
+
+.ds-quick-launch-tile {
+  min-height: 104px;
+  padding: 18px 20px;
+}
+
+@media (max-width: 1040px) {
+  .ds-attention-card {
+    min-height: 0;
+  }
+}
+
+/* Non-collapsible guided sections  -  header is not clickable */
+.studio-guided-section-head {
+  cursor: default !important;
+  pointer-events: none;
+}
+
+.studio-guided-section-head h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Hide chevron from section heads (navigation controlled by tab nav) */
+.studio-section-chevron {
+  display: none !important;
+}
+
+/* -- Dashboard chart grid improvements ---------------------------------------- */
+
+.ds-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-chart-panel {
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-chart-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ds-chart-panel-header h3 {
+  margin: 0;
+  font-size: var(--text-panel-title);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* -- Readable label text overrides -------------------------------------------- */
+
+label span,
+.field-label,
+.studio-section-nav-link span:first-child,
+.cp-filter-label {
+  color: var(--text-secondary);
+}
+
+.field-hint {
+  color: var(--text-secondary) !important;
+}
+
+/* Ensure all table headers are readable */
+th,
+.col-sort-btn {
+  color: var(--text-secondary);
+}
+
+.col-sort-btn[data-active='true'] {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Ensure kicker labels are readable */
+.panel-kicker,
+.ts-dialog-kicker {
+  color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+}
+
+/* -- Dashboard chart interactivity -------------------------------------------- */
+
+.dashboard-chart-panel {
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  transition: box-shadow 140ms ease;
+}
+
+.dashboard-chart-panel:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.dashboard-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dashboard-chart-title {
+  font-size: var(--text-panel-title);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.dashboard-chart-range {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dashboard-chart-range button {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.dashboard-chart-range button[data-active='true'],
+.dashboard-chart-range button:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* -- KPI strip improvements ---------------------------------------------------- */
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  transition:
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.kpi-card:hover {
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.kpi-card-label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.kpi-card-value {
+  font-size: var(--text-metric);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.kpi-card-delta {
+  font-size: var(--text-helper);
+  color: var(--text-muted);
+}
+
+.kpi-card-delta[data-positive='true'] {
+  color: var(--success);
+}
+
+.kpi-card-delta[data-positive='false'] {
+  color: var(--danger);
+}
+
+/* -- Workspace panel base ---------------------------------------------------- */
+
+.cp-panel {
+  background: var(--surface-content);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+}
+
+/* -- Form field inside workspace panel dark mode --------------------------- */
+
+[data-theme='dark'] .mpf-dialog {
+  background: var(--surface-modal);
+}
+
+[data-theme='dark'] .mpf-preview {
+  background: var(--surface-subtle);
+}
+
+[data-theme='dark'] .tour-badge-popover {
+  background: var(--surface-raised);
+  border-color: var(--color-border-default);
+}
+
+[data-theme='dark'] .tour-badge-option:hover {
+  background: var(--surface-subtle);
+}
+
+[data-theme='dark'] .tour-badge-option[data-selected='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* -- Table and list improvements ---------------------------------------------- */
+
+th {
+  color: var(--text-secondary);
+  font-size: var(--text-label);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+td {
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] th {
+  color: var(--text-muted);
+}
+
+/* -- Ensure dialog elements visible -------------------------------------------- */
+
+dialog::backdrop {
+  background: rgba(10, 18, 26, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+[data-theme='dark'] dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+/* Required field markers */
+.field:has(input[required], select[required], textarea[required]) > span::after,
+.studio-checkbox:has(input[required]) > span::after {
+  content: ' *';
+  color: var(--danger);
+  font-weight: bold;
+}
+
+/* -- Funnel conversion label --------------------------------------------------- */
+
+.ds-funnel-conv {
+  font-size: var(--text-meta);
+  color: var(--success);
+  font-weight: 700;
+  min-width: 52px;
+  text-align: right;
+}
+
+[data-theme='dark'] .ds-needs-attention,
+[data-theme='dark'] .ds-today-panel,
+[data-theme='dark'] .ds-quick-launch,
+[data-theme='dark'] .ds-attention-card,
+[data-theme='dark'] .ds-today-card,
+[data-theme='dark'] .ds-quick-launch-tile {
+  background: var(--surface-content);
+  border-color: var(--color-border-subtle);
+}
