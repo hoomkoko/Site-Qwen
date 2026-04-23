@@ -394,6 +394,7 @@ export interface AdminGatewayTourRecord {
   title: string;
   slug?: string | null;
   status?: string | null;
+  tourContent?: unknown;
   currency?: string | null;
   price?: number | null;
   adultPrice?: number | null;

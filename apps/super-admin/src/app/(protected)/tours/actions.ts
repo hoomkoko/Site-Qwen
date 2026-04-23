@@ -1618,7 +1618,23 @@ export async function updateTourInlineFieldAction(formData: FormData) {
     return;
   }
 
-  const payload: Record<string, string | null> = {};
+  const payload: Record<string, unknown> = {};
+  const detail = await fetchAdminGateway<Record<string, unknown>>(
+    `/api/admin/tours/${tourId.trim()}`
+  );
+  const currentTourContent =
+    detail.tourContent &&
+    typeof detail.tourContent === 'object' &&
+    !Array.isArray(detail.tourContent)
+      ? (detail.tourContent as Record<string, unknown>)
+      : {};
+  const currentAdmin =
+    currentTourContent.admin &&
+    typeof currentTourContent.admin === 'object' &&
+    !Array.isArray(currentTourContent.admin)
+      ? (currentTourContent.admin as Record<string, unknown>)
+      : {};
+  const nextAdmin: Record<string, unknown> = { ...currentAdmin };
 
   if (field === 'status') {
     const statusMap: Record<string, string> = {
@@ -1629,6 +1645,11 @@ export async function updateTourInlineFieldAction(formData: FormData) {
       hidden: 'inactive',
     };
     payload.status = typeof value === 'string' ? (statusMap[value] ?? value) : null;
+    nextAdmin.lifecycleOverride =
+      value === 'published' || value === 'validated' || value === 'draft' ? value : 'draft';
+    if (value === 'draft') {
+      nextAdmin.visibilityOverride = 'hidden';
+    }
   } else if (field === 'visibility') {
     const visToStatus: Record<string, string> = {
       visible: 'active',
@@ -1636,9 +1657,16 @@ export async function updateTourInlineFieldAction(formData: FormData) {
       hidden: 'inactive',
     };
     payload.status = typeof value === 'string' ? (visToStatus[value] ?? 'active') : 'inactive';
+    nextAdmin.visibilityOverride =
+      value === 'visible' || value === 'limited' || value === 'hidden' ? value : 'hidden';
   } else if (field === 'badge') {
     payload.badge = typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
   }
+
+  payload.tourContent = {
+    ...currentTourContent,
+    admin: nextAdmin,
+  };
 
   await fetchAdminGateway(`/api/admin/tours/${tourId.trim()}`, {
     method: 'PUT',

@@ -160,7 +160,44 @@ function formatStatusLabel(status?: string | null) {
   return status.replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+function readCatalogAdminOverrides(record: AdminGatewayTourRecord) {
+  const tourContent =
+    record.tourContent &&
+    typeof record.tourContent === 'object' &&
+    !Array.isArray(record.tourContent)
+      ? (record.tourContent as Record<string, unknown>)
+      : null;
+  const admin =
+    tourContent?.admin && typeof tourContent.admin === 'object' && !Array.isArray(tourContent.admin)
+      ? (tourContent.admin as Record<string, unknown>)
+      : null;
+  const lifecycleOverride =
+    typeof admin?.lifecycleOverride === 'string' ? admin.lifecycleOverride : '';
+  const visibilityOverride =
+    typeof admin?.visibilityOverride === 'string' ? admin.visibilityOverride : '';
+
+  return {
+    lifecycleOverride:
+      lifecycleOverride === 'draft' ||
+      lifecycleOverride === 'validated' ||
+      lifecycleOverride === 'published'
+        ? (lifecycleOverride as TourLifecycleState)
+        : null,
+    visibilityOverride:
+      visibilityOverride === 'visible' ||
+      visibilityOverride === 'hidden' ||
+      visibilityOverride === 'limited'
+        ? (visibilityOverride as TourVisibility)
+        : null,
+  };
+}
+
 function deriveLifecycle(record: AdminGatewayTourRecord): TourLifecycleState {
+  const { lifecycleOverride } = readCatalogAdminOverrides(record);
+  if (lifecycleOverride) {
+    return lifecycleOverride;
+  }
+
   const status = record.status?.toLowerCase() ?? '';
   const completenessScore = record.completeness?.score ?? 0;
 
@@ -344,6 +381,7 @@ function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecyc
 
 function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
   const lifecycle = deriveLifecycle(record);
+  const { visibilityOverride } = readCatalogAdminOverrides(record);
   const hasScheduledRelease = releaseQueue.some((item) => item.title === record.title);
   const { health: mediaHealth, hint: mediaHealthHint } = deriveMediaHealth(record);
   const priceBand = formatPriceBand(record);
@@ -376,7 +414,7 @@ function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
     missingIndicators: deriveMissingIndicators(record),
     hasScheduledRelease,
     hasUnpublishedChanges: lifecycle !== 'published',
-    visibility: deriveVisibility(lifecycle),
+    visibility: visibilityOverride ?? deriveVisibility(lifecycle),
     mediaHealth,
     mediaHealthHint,
     badges: deriveBadges(record),

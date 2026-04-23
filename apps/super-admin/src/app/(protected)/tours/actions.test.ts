@@ -28,7 +28,7 @@ import { revalidatePath } from 'next/cache';
 
 import { fetchAdminGateway } from '@/lib/admin-gateway';
 
-import { updateTourStudioAction } from './actions';
+import { updateTourInlineFieldAction, updateTourStudioAction } from './actions';
 
 const fetchAdminGatewayMock = vi.mocked(fetchAdminGateway);
 const revalidatePathMock = vi.mocked(revalidatePath);
@@ -232,6 +232,79 @@ describe('updateTourStudioAction', () => {
         },
       ],
       endAtMeetingPoint: false,
+    });
+  });
+});
+
+describe('updateTourInlineFieldAction', () => {
+  beforeEach(() => {
+    fetchAdminGatewayMock.mockReset();
+    revalidatePathMock.mockReset();
+  });
+
+  it('persists a published lifecycle override for inline status changes', async () => {
+    fetchAdminGatewayMock
+      .mockResolvedValueOnce({
+        id: 'tour-1',
+        tourContent: {
+          admin: {
+            productLanguage: 'English',
+          },
+        },
+      } as never)
+      .mockResolvedValueOnce({} as never);
+
+    const formData = new FormData();
+    formData.set('tourId', 'tour-1');
+    formData.set('field', 'status');
+    formData.set('value', 'published');
+
+    await updateTourInlineFieldAction(formData);
+
+    expect(fetchAdminGatewayMock).toHaveBeenCalledTimes(2);
+    const [, init] = fetchAdminGatewayMock.mock.calls[1] ?? [];
+    const body = JSON.parse(String(init?.body)) as {
+      status?: string;
+      tourContent?: { admin?: Record<string, unknown> };
+    };
+
+    expect(body.status).toBe('active');
+    expect(body.tourContent?.admin).toEqual({
+      productLanguage: 'English',
+      lifecycleOverride: 'published',
+    });
+  });
+
+  it('persists a visible visibility override for inline visibility changes', async () => {
+    fetchAdminGatewayMock
+      .mockResolvedValueOnce({
+        id: 'tour-1',
+        tourContent: {
+          admin: {
+            lifecycleOverride: 'validated',
+          },
+        },
+      } as never)
+      .mockResolvedValueOnce({} as never);
+
+    const formData = new FormData();
+    formData.set('tourId', 'tour-1');
+    formData.set('field', 'visibility');
+    formData.set('value', 'visible');
+
+    await updateTourInlineFieldAction(formData);
+
+    expect(fetchAdminGatewayMock).toHaveBeenCalledTimes(2);
+    const [, init] = fetchAdminGatewayMock.mock.calls[1] ?? [];
+    const body = JSON.parse(String(init?.body)) as {
+      status?: string;
+      tourContent?: { admin?: Record<string, unknown> };
+    };
+
+    expect(body.status).toBe('active');
+    expect(body.tourContent?.admin).toEqual({
+      lifecycleOverride: 'validated',
+      visibilityOverride: 'visible',
     });
   });
 });
