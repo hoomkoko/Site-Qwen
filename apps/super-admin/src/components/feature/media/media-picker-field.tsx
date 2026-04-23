@@ -120,6 +120,13 @@ function buildInlineUploadPayload(files: FileList | null, uploadCategory?: strin
   return payload;
 }
 
+function uploadedAssetUrls(uploadState: MediaUploadQueueState) {
+  return uploadState.items
+    .filter((item) => item.status === 'uploaded')
+    .map((item) => item.asset?.url ?? item.url ?? '')
+    .filter((url): url is string => url.trim().length > 0);
+}
+
 function AssetFlags({ asset }: { asset: MediaPickerAsset }) {
   return (
     <div className="mpf-asset-flags">
@@ -240,6 +247,10 @@ export function MediaPickerField({
       try {
         const result = await uploadMediaInlineAction(initialUploadState, uploadForm);
         setUploadState(result);
+        const [firstUploadedUrl] = uploadedAssetUrls(result);
+        if (firstUploadedUrl) {
+          handleUrlChange(firstUploadedUrl);
+        }
       } catch {
         setUploadState({
           ...initialUploadState,
@@ -478,6 +489,7 @@ export function MediaPickerMultiField({
   const [query, setQuery] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
+  const urlsRef = useRef(urls);
   const [uploadState, setUploadState] = useState(initialUploadState);
   const [isUploading, startUpload] = useTransition();
   const uploadedAssets = useMemo(
@@ -497,6 +509,11 @@ export function MediaPickerMultiField({
     [libraryAssets, filter, query]
   );
   const selectedCount = urls.length;
+
+  useEffect(() => {
+    urlsRef.current = urls;
+  }, [urls]);
+
   function updateUrls(nextUrls: string[]) {
     setUrls(nextUrls);
     onChange?.();
@@ -561,6 +578,10 @@ export function MediaPickerMultiField({
       try {
         const result = await uploadMediaInlineAction(initialUploadState, uploadForm);
         setUploadState(result);
+        const nextUploadedUrls = uploadedAssetUrls(result);
+        if (nextUploadedUrls.length > 0) {
+          updateUrls([...new Set([...urlsRef.current, ...nextUploadedUrls])]);
+        }
       } catch {
         setUploadState({
           ...initialUploadState,
