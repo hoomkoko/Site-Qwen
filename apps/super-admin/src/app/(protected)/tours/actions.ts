@@ -1547,7 +1547,10 @@ export async function updateOptionStudioAction(
   }
 }
 
-function statusForTourQuickAction(action: 'archive' | 'unarchive' | 'mark-draft' | 'mark-active') {
+type TourQuickStatusAction = 'archive' | 'unarchive' | 'mark-draft' | 'mark-active';
+type TourBatchAction = TourQuickStatusAction | 'delete-permanent';
+
+function statusForTourQuickAction(action: TourQuickStatusAction) {
   return action === 'archive'
     ? 'inactive'
     : action === 'unarchive' || action === 'mark-active'
@@ -1588,6 +1591,18 @@ export async function updateTourQuickAction(formData: FormData) {
       success: true as const,
       message: `Duplicated as "${clonedTitle}".`,
       redirectTo: `/tours/${created.id}`,
+    };
+  }
+
+  if (parsed.data.action === 'delete-permanent') {
+    await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
+      method: 'DELETE',
+    });
+
+    revalidateCatalogPaths(parsed.data.tourId);
+    return {
+      success: true as const,
+      message: 'Tour permanently deleted.',
     };
   }
 
@@ -1686,13 +1701,32 @@ export async function updateToursBatchAction(formData: FormData) {
 
   if (
     typeof actionValue !== 'string' ||
-    !['archive', 'unarchive', 'mark-draft', 'mark-active'].includes(actionValue) ||
+    !['archive', 'unarchive', 'mark-draft', 'mark-active', 'delete-permanent'].includes(
+      actionValue
+    ) ||
     !selectedTourIds.length
   ) {
     return;
   }
 
-  const action = actionValue as 'archive' | 'unarchive' | 'mark-draft' | 'mark-active';
+  const action = actionValue as TourBatchAction;
+
+  if (action === 'delete-permanent') {
+    await Promise.all(
+      selectedTourIds.map((tourId) =>
+        fetchAdminGateway(`/api/admin/tours/${tourId}`, {
+          method: 'DELETE',
+        })
+      )
+    );
+
+    for (const tourId of selectedTourIds) {
+      revalidateCatalogPaths(tourId);
+    }
+
+    return;
+  }
+
   const nextStatus = statusForTourQuickAction(action);
 
   await Promise.all(

@@ -396,7 +396,14 @@ export const superAdminTourCatalogFiltersSchema = z.object({
 
 export const superAdminTourQuickActionSchema = z.object({
   tourId: z.string().min(1),
-  action: z.enum(['archive', 'unarchive', 'mark-draft', 'mark-active', 'duplicate']),
+  action: z.enum([
+    'archive',
+    'unarchive',
+    'mark-draft',
+    'mark-active',
+    'duplicate',
+    'delete-permanent',
+  ]),
 });
 
 export const superAdminTourReleaseActionSchema = z.object({

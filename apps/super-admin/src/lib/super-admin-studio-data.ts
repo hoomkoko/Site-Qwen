@@ -1470,6 +1470,8 @@ export function createEmptyTourStudio(
     tour: {
       id: '',
       title: 'New draft tour',
+      catalogStatus: 'draft',
+      isTrashed: false,
       city: 'Location pending',
       category: 'Category pending',
       updatedAt: null,

@@ -121,6 +121,7 @@ type SortKey =
   | 'lastPublishedDate';
 
 type SortDir = 'asc' | 'desc';
+type TourRowAction = 'archive' | 'duplicate' | 'unarchive' | 'delete-permanent';
 
 function sortTours(
   tours: readonly SuperAdminTourRecord[],
@@ -399,21 +400,24 @@ function InlineBadgeEditor({ tourId, badges }: { tourId: string; badges: string[
 
 function TourRowActions({
   tour,
+  isTrashView,
   onInspect,
 }: {
   tour: SuperAdminTourRecord;
+  isTrashView: boolean;
   onInspect: (tour: SuperAdminTourRecord) => void;
 }) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionPending, startActionTransition] = useTransition();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  function runQuickAction(action: 'archive' | 'duplicate' | 'unarchive') {
+  function runQuickAction(action: TourRowAction) {
     const data = new FormData();
     data.append('tourId', tour.id);
     data.append('action', action);
@@ -430,6 +434,7 @@ function TourRowActions({
           }
 
           setConfirmArchiveOpen(false);
+          setConfirmDeleteOpen(false);
           setOpen(false);
           const message =
             typeof result === 'object' && result && 'message' in result ? result.message : null;
@@ -449,17 +454,21 @@ function TourRowActions({
             typeof message === 'string'
               ? message
               : action === 'archive'
-                ? 'Tour archived.'
-                : 'Tour unarchived.'
+                ? 'Tour moved to trash.'
+                : action === 'delete-permanent'
+                  ? 'Tour permanently deleted.'
+                  : 'Tour restored.'
           );
         })
         .catch(() => {
           const message =
             action === 'archive'
-              ? 'Could not archive this tour. Please retry.'
+              ? 'Could not move this tour to trash. Please retry.'
               : action === 'duplicate'
                 ? 'Could not duplicate this tour. Please retry.'
-                : 'Could not unarchive this tour. Please retry.';
+                : action === 'delete-permanent'
+                  ? 'Could not permanently delete this tour. Please retry.'
+                  : 'Could not restore this tour. Please retry.';
           setActionError(message);
           toast.error(message);
         });
@@ -584,39 +593,43 @@ function TourRowActions({
                 {actionError}
               </p>
             ) : null}
-            <Link
-              href={`/tours/${tour.id}`}
-              className="row-action-item row-action-link"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Open Tour Studio
-            </Link>
-            <Link
-              href={`/tours/${tour.id}/preview`}
-              className="row-action-item row-action-link"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Preview
-            </Link>
-            <Link
-              href={`/tours/${tour.id}?section=media`}
-              className="row-action-item row-action-link"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Open media
-            </Link>
-            <Link
-              href={`/tours/${tour.id}?section=options`}
-              className="row-action-item row-action-link"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-            >
-              Options
-            </Link>
-            <div className="row-action-sep" />
+            {!isTrashView ? (
+              <>
+                <Link
+                  href={`/tours/${tour.id}`}
+                  className="row-action-item row-action-link"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                >
+                  Open Tour Studio
+                </Link>
+                <Link
+                  href={`/tours/${tour.id}/preview`}
+                  className="row-action-item row-action-link"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                >
+                  Preview
+                </Link>
+                <Link
+                  href={`/tours/${tour.id}?section=media`}
+                  className="row-action-item row-action-link"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                >
+                  Open media
+                </Link>
+                <Link
+                  href={`/tours/${tour.id}?section=options`}
+                  className="row-action-item row-action-link"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                >
+                  Options
+                </Link>
+                <div className="row-action-sep" />
+              </>
+            ) : null}
 
             <button
               type="button"
@@ -631,34 +644,54 @@ function TourRowActions({
               Inspect
             </button>
 
-            <div className="row-action-sep" />
+            {!isTrashView ? <div className="row-action-sep" /> : null}
 
-            <button
-              type="button"
-              className="row-action-item"
-              role="menuitem"
-              onClick={() => runQuickAction('duplicate')}
-              disabled={actionPending}
-            >
-              Duplicate
-            </button>
+            {!isTrashView ? (
+              <>
+                <button
+                  type="button"
+                  className="row-action-item"
+                  role="menuitem"
+                  onClick={() => runQuickAction('duplicate')}
+                  disabled={actionPending}
+                >
+                  Duplicate
+                </button>
 
-            <button
-              type="button"
-              className="row-action-item"
-              role="menuitem"
-              data-tone={tour.statusLabel !== 'Inactive' ? 'danger' : undefined}
-              onClick={() => {
-                if (tour.statusLabel === 'Inactive') {
-                  runQuickAction('unarchive');
-                  return;
-                }
-                setConfirmArchiveOpen(true);
-              }}
-              disabled={actionPending}
-            >
-              {tour.statusLabel === 'Inactive' ? 'Unarchive' : 'Archive'}
-            </button>
+                <button
+                  type="button"
+                  className="row-action-item"
+                  role="menuitem"
+                  data-tone="danger"
+                  onClick={() => setConfirmArchiveOpen(true)}
+                  disabled={actionPending}
+                >
+                  Move to trash
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="row-action-item"
+                  role="menuitem"
+                  onClick={() => runQuickAction('unarchive')}
+                  disabled={actionPending}
+                >
+                  Restore to catalog
+                </button>
+                <button
+                  type="button"
+                  className="row-action-item"
+                  role="menuitem"
+                  data-tone="danger"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  disabled={actionPending}
+                >
+                  Delete permanently
+                </button>
+              </>
+            )}
           </div>,
           document.body
         )
@@ -686,12 +719,22 @@ function TourRowActions({
       <AlertDialog
         open={confirmArchiveOpen}
         onClose={() => setConfirmArchiveOpen(false)}
-        title="Archive tour"
-        description={`Archive "${tour.title}"? You can unarchive it later from this table.`}
-        confirmLabel="Archive tour"
+        title="Move tour to trash"
+        description={`Move "${tour.title}" to trash? It will leave the active catalog, and you can restore it from the trash view.`}
+        confirmLabel="Move to trash"
         cancelLabel="Cancel"
         destructive
         onConfirm={async () => runQuickAction('archive')}
+      />
+      <AlertDialog
+        open={confirmDeleteOpen}
+        onClose={() => setConfirmDeleteOpen(false)}
+        title="Delete tour permanently"
+        description={`Permanently delete "${tour.title}"? This cannot be undone.`}
+        confirmLabel="Delete permanently"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={async () => runQuickAction('delete-permanent')}
       />
     </div>
   );
@@ -791,10 +834,12 @@ function TourInspectorDrawer({
 
 function TourBatchBar({
   count,
+  isTrashView,
   onClear,
   formId,
 }: {
   count: number;
+  isTrashView: boolean;
   onClear: () => void;
   formId: string;
 }) {
@@ -805,11 +850,24 @@ function TourBatchBar({
       <span className="batch-action-count">{count} selected</span>
       <div className="batch-action-sep" />
 
-      <select name="action" form={formId} className="batch-action-select" defaultValue="mark-draft">
-        <option value="mark-draft">Mark as draft</option>
-        <option value="mark-active">Mark as active</option>
-        <option value="archive">Archive selected</option>
-        <option value="unarchive">Unarchive selected</option>
+      <select
+        name="action"
+        form={formId}
+        className="batch-action-select"
+        defaultValue={isTrashView ? 'unarchive' : 'archive'}
+      >
+        {isTrashView ? (
+          <>
+            <option value="unarchive">Restore selected</option>
+            <option value="delete-permanent">Delete permanently</option>
+          </>
+        ) : (
+          <>
+            <option value="archive">Move selected to trash</option>
+            <option value="mark-draft">Mark as draft</option>
+            <option value="mark-active">Mark as active</option>
+          </>
+        )}
       </select>
 
       <button type="submit" form={formId} className="batch-action-btn">
@@ -842,12 +900,14 @@ function TourBatchBar({
 function TourRow({
   tour,
   selected,
+  isTrashView,
   batchFormId,
   onSelect,
   onInspect,
 }: {
   tour: SuperAdminTourRecord;
   selected: boolean;
+  isTrashView: boolean;
   batchFormId: string;
   onSelect: (id: string) => void;
   onInspect: (tour: SuperAdminTourRecord) => void;
@@ -859,7 +919,15 @@ function TourRow({
     <tr
       className="tour-table-row"
       data-selected={selected ? 'true' : 'false'}
-      onClick={() => router.push(studioHref)}
+      data-trash={isTrashView ? 'true' : undefined}
+      onClick={() => {
+        if (isTrashView) {
+          onInspect(tour);
+          return;
+        }
+
+        router.push(studioHref);
+      }}
     >
       <td className="col-check" onClick={(e) => e.stopPropagation()}>
         <input
@@ -884,11 +952,19 @@ function TourRow({
       </td>
 
       <td className="col-status" onClick={(e) => e.stopPropagation()}>
-        <InlineStatusSelect tourId={tour.id} current={tour.lifecycle} />
+        {isTrashView ? (
+          <span className="tour-trash-state">In trash</span>
+        ) : (
+          <InlineStatusSelect tourId={tour.id} current={tour.lifecycle} />
+        )}
       </td>
 
       <td className="col-visibility" onClick={(e) => e.stopPropagation()}>
-        <InlineVisibilitySelect tourId={tour.id} current={tour.visibility} />
+        {isTrashView ? (
+          <VisibilityChip state="hidden" />
+        ) : (
+          <InlineVisibilitySelect tourId={tour.id} current={tour.visibility} />
+        )}
       </td>
 
       <td className="col-price">
@@ -950,7 +1026,7 @@ function TourRow({
       </td>
 
       <td className="col-actions" onClick={(e) => e.stopPropagation()}>
-        <TourRowActions tour={tour} onInspect={onInspect} />
+        <TourRowActions tour={tour} isTrashView={isTrashView} onInspect={onInspect} />
       </td>
     </tr>
   );
@@ -961,9 +1037,14 @@ function TourRow({
 interface TourCatalogTableProps {
   tours: SuperAdminTourRecord[];
   batchFormId: string;
+  isTrashView?: boolean;
 }
 
-export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) {
+export function TourCatalogTable({
+  tours,
+  batchFormId,
+  isTrashView = false,
+}: TourCatalogTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [inspectedTour, setInspectedTour] = useState<SuperAdminTourRecord | null>(null);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
@@ -1006,6 +1087,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
     <>
       <TourBatchBar
         count={selectedIds.size}
+        isTrashView={isTrashView}
         onClear={() => setSelectedIds(new Set())}
         formId={batchFormId}
       />
@@ -1123,16 +1205,28 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
               <tr>
                 <td colSpan={13}>
                   <EmptyState
-                    title="No tours match these filters"
-                    description="Clear filters to see the full catalog, or create a new tour."
+                    title={isTrashView ? 'Trash is empty' : 'No tours match these filters'}
+                    description={
+                      isTrashView
+                        ? 'Tours moved to trash will appear here for restore or permanent deletion.'
+                        : 'Clear filters to see the full catalog, or create a new tour.'
+                    }
                     action={
                       <div className="data-table-empty-actions">
-                        <Link href="/tours" className="control-ghost-button">
-                          Clear filters
-                        </Link>
-                        <Link href="/tours/new" className="control-secondary-link">
-                          Add your first tour
-                        </Link>
+                        {isTrashView ? (
+                          <Link href="/tours" className="control-secondary-link">
+                            Back to active catalog
+                          </Link>
+                        ) : (
+                          <>
+                            <Link href="/tours" className="control-ghost-button">
+                              Clear filters
+                            </Link>
+                            <Link href="/tours/new" className="control-secondary-link">
+                              Add your first tour
+                            </Link>
+                          </>
+                        )}
                       </div>
                     }
                   />
@@ -1145,6 +1239,7 @@ export function TourCatalogTable({ tours, batchFormId }: TourCatalogTableProps) 
                 key={tour.id}
                 tour={tour}
                 selected={selectedIds.has(tour.id)}
+                isTrashView={isTrashView}
                 batchFormId={batchFormId}
                 onSelect={toggleSelect}
                 onInspect={setInspectedTour}

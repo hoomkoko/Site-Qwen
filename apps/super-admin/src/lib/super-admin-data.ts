@@ -22,6 +22,8 @@ export interface TourReadinessItem {
 export interface SuperAdminTourRecord {
   id: string;
   title: string;
+  catalogStatus: string;
+  isTrashed: boolean;
   city: string;
   category: string;
   updatedAt: string | null;
@@ -389,6 +391,8 @@ function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
   return {
     id: record.id,
     title: record.title,
+    catalogStatus: record.status ?? 'unknown',
+    isTrashed: (record.status ?? '').toLowerCase() === 'inactive',
     city: record.location?.name ?? 'Unassigned location',
     category: record.category?.name ?? 'Uncategorized',
     updatedAt: record.updatedAt ?? null,

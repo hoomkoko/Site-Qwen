@@ -101,6 +101,7 @@ interface PageProps {
     mediaHealth?: string;
     readiness?: string;
     view?: string;
+    trash?: string;
   }>;
 }
 
@@ -116,6 +117,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
   const activeMediaHealth = (params.mediaHealth as MediaHealthFilter | undefined) ?? 'all';
   const activeReadiness = (params.readiness as ReadinessFilter | undefined) ?? 'all';
   const activeView = params.view ?? 'all';
+  const isTrashView = params.trash === '1';
 
   let allTours: SuperAdminTourRecord[] = [];
 
@@ -138,8 +140,12 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
     throw error;
   }
 
+  const activeTours = allTours.filter((tour) => !tour.isTrashed);
+  const trashTours = allTours.filter((tour) => tour.isTrashed);
+  const scopedTours = isTrashView ? trashTours : activeTours;
+
   const filteredTours = filterTours(
-    allTours,
+    scopedTours,
     query,
     activeLifecycle,
     activeVisibility,
@@ -148,12 +154,12 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
     activeView
   );
 
-  const publishedCount = allTours.filter((t) => t.lifecycle === 'published').length;
-  const draftCount = allTours.filter((t) => t.lifecycle === 'draft').length;
-  const needsAttentionCount = allTours.filter(
+  const publishedCount = activeTours.filter((t) => t.lifecycle === 'published').length;
+  const draftCount = activeTours.filter((t) => t.lifecycle === 'draft').length;
+  const needsAttentionCount = activeTours.filter(
     (t) => t.mediaHealth === 'issue' || t.readinessScore < 60 || t.missingIndicators.length > 1
   ).length;
-  const mediaIssuesCount = allTours.filter((t) => t.mediaHealth !== 'healthy').length;
+  const mediaIssuesCount = activeTours.filter((t) => t.mediaHealth !== 'healthy').length;
 
   const hasActiveFilters =
     query ||
@@ -171,8 +177,10 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
         eyebrow="Tours"
         title="Tours"
         description="Manage your catalog — status, visibility, pricing, readiness, and media health from one operational table."
-        meta={`${allTours.length.toLocaleString()} tours total${
-          filteredTours.length !== allTours.length ? ` | ${filteredTours.length} in view` : ''
+        meta={`${activeTours.length.toLocaleString()} active tours${
+          trashTours.length ? ` | ${trashTours.length.toLocaleString()} in trash` : ''
+        }${
+          filteredTours.length !== scopedTours.length ? ` | ${filteredTours.length} in view` : ''
         }`}
         actions={
           <Link href="/tours/new" className="control-primary-link">
@@ -182,7 +190,11 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
       />
 
       <section className="metric-strip cp-metric-strip">
-        <MetricBlock label="Total tours" value={allTours.length} support="All catalog records" />
+        <MetricBlock
+          label="Active tours"
+          value={activeTours.length}
+          support="Visible in the catalog workspace"
+        />
         <MetricBlock
           label="Published"
           value={publishedCount}
@@ -204,6 +216,24 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
         />
       </section>
 
+      <nav className="tour-trash-switcher" aria-label="Tour catalog scope">
+        <Link
+          href="/tours"
+          className="tour-trash-switcher-link"
+          aria-current={!isTrashView ? 'page' : undefined}
+        >
+          Active catalog
+        </Link>
+        <Link
+          href="/tours?trash=1"
+          className="tour-trash-switcher-link"
+          aria-current={isTrashView ? 'page' : undefined}
+        >
+          Trash
+          <span>{trashTours.length}</span>
+        </Link>
+      </nav>
+
       <TableToolbar
         sticky
         leading={
@@ -211,6 +241,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
             {/* Saved view select — still form-based */}
             <form method="GET" action="/tours" className="cp-toolbar-filter-form">
               {query && <input type="hidden" name="query" value={query} />}
+              {isTrashView && <input type="hidden" name="trash" value="1" />}
 
               <label className="cp-filter-select-group" htmlFor="tourSavedView">
                 <span className="cp-filter-label">View</span>
@@ -298,6 +329,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
         trailing={
           <div className="cp-tours-toolbar-trailing">
             <form method="GET" action="/tours" className="cp-table-search-form">
+              {isTrashView && <input type="hidden" name="trash" value="1" />}
               {activeLifecycle !== 'all' && (
                 <input type="hidden" name="lifecycle" value={activeLifecycle} />
               )}
@@ -324,7 +356,10 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
             </form>
 
             {hasActiveFilters && (
-              <Link href="/tours" className="control-ghost-button">
+              <Link
+                href={isTrashView ? '/tours?trash=1' : '/tours'}
+                className="control-ghost-button"
+              >
                 Clear filters
               </Link>
             )}
@@ -332,7 +367,11 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
         }
       />
 
-      <TourCatalogTable tours={filteredTours} batchFormId={BATCH_FORM_ID} />
+      <TourCatalogTable
+        tours={filteredTours}
+        batchFormId={BATCH_FORM_ID}
+        isTrashView={isTrashView}
+      />
     </div>
   );
 }
