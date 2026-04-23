@@ -186,9 +186,6 @@ export default function Footer() {
           {/* ── Newsletter ── */}
           <div className="footer-col footer-newsletter-col">
             <h4 className="footer-heading">{t('newsletter') || 'Newsletter'}</h4>
-            <p className="footer-newsletter-desc">
-              {t('newsletter_sub') || 'Get exclusive deals and travel tips straight to your inbox.'}
-            </p>
             <div className="footer-newsletter-form">
               <input
                 type="email"
