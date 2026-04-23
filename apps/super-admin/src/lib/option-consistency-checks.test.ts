@@ -13,7 +13,6 @@ describe('option-consistency-checks', () => {
       pricingType: 'PER_GROUP',
       scheduleSummary: 'Daily departures',
       meetingSummary: 'Pickup enabled',
-      summaryBullets: ['Private yacht', 'Hotel pickup included'],
       description: 'Private yacht cruise with hotel pickup and afternoon tea.',
       languages: ['English'],
       timeSlots: ['14:00'],
@@ -21,18 +20,18 @@ describe('option-consistency-checks', () => {
       cancellationHrs: 24,
       optionContent: {
         pricing: {
+          ageRangeIds: ['adult'],
           travelerTypePricing: [{ travelerType: 'adult', price: 220 }],
         },
         guestExperience: {
           requiredQuestions: [{ question: 'Hotel name' }],
-          languageModes: [{ language: 'English', inPerson: true, audio: false, written: false }],
           addons: [{ label: 'Sparkling wine', amount: 30 }],
         },
         operations: {
           availabilityType: 'START_TIME',
-          slotDefinitions: [{ startTime: '14:00', label: 'Afternoon' }],
-          datePlanIds: ['summer-2026'],
-          pickupZoneIds: ['besiktas'],
+          logistics: {
+            pickupAreas: [{ label: 'Besiktas hotels' }],
+          },
         },
       },
       scheduleRules: {
@@ -66,13 +65,14 @@ describe('option-consistency-checks', () => {
       },
       optionContent: {
         pricing: {
+          ageRangeIds: ['adult'],
           travelerTypePricing: [{ travelerType: 'adult', price: 90 }],
         },
         operations: {
           availabilityType: 'START_TIME',
-          slotDefinitions: [{ startTime: '09:00', label: 'Morning' }],
-          datePlanIds: ['summer-2026'],
-          pickupZoneIds: [],
+          logistics: {
+            pickupAreas: [],
+          },
         },
       },
       timeSlots: ['09:00'],

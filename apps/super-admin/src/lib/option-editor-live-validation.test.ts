@@ -12,16 +12,15 @@ function baseSnapshot(): OptionEditorLiveSnapshot {
     price: 95,
     pricingType: 'PER_PERSON',
     selectedAgeRangeIds: ['adult', 'child'],
-    languageModeCount: 1,
+    languageCount: 1,
     logisticsMode: 'meeting-point',
     meetingPoint: 'Kabatas Pier',
     meetingOverrideAddress: '',
     meetingAddressesCount: 0,
     pickupAreasCount: 0,
     availabilityType: 'START_TIME',
-    slotDefinitionCount: 1,
+    scheduleTimeSlotCount: 1,
     operatingWindowCount: 0,
-    datePlanCount: 1,
     hasRecurrence: true,
     travelerPricingCount: 2,
     pricingTierCount: 1,
@@ -58,8 +57,7 @@ describe('option-editor-live-validation', () => {
   it('blocks availability when schedule details are missing', () => {
     const snapshot = {
       ...baseSnapshot(),
-      datePlanCount: 0,
-      slotDefinitionCount: 0,
+      scheduleTimeSlotCount: 0,
       operatingWindowCount: 0,
       hasRecurrence: false,
     };
@@ -70,7 +68,7 @@ describe('option-editor-live-validation', () => {
   it('blocks option setup when no language delivery modes are configured', () => {
     const snapshot = {
       ...baseSnapshot(),
-      languageModeCount: 0,
+      languageCount: 0,
     };
 
     expect(getOptionEditorLiveSectionCompletion(snapshot)['option-setup']).toBe('blocked');

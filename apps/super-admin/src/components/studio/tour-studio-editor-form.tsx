@@ -1520,10 +1520,7 @@ export function TourStudioEditorForm({
                       className="studio-whats-left-item"
                       data-done={option.state === 'ready' ? 'true' : 'false'}
                     >
-                      <span className="studio-whats-left-label">
-                        {option.title}
-                        {option.variantLabel ? ` · ${option.variantLabel}` : ''}
-                      </span>
+                      <span className="studio-whats-left-label">{option.title}</span>
                       <span className="studio-whats-left-detail">
                         {[
                           `Status: ${option.status}`,
@@ -1538,9 +1535,6 @@ export function TourStudioEditorForm({
                           option.cancellationSummary,
                           option.languageSummary,
                           option.meetingSummary,
-                          option.availabilityNote?.trim().length
-                            ? option.availabilityNote
-                            : 'No availability note',
                         ]
                           .filter(Boolean)
                           .join(' · ')}

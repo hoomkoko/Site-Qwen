@@ -61,6 +61,7 @@ describe('tour-studio-completion', () => {
     expect(getTourStudioSectionCompletion(studio)).toEqual({
       'main-information': 'ready',
       locations: 'ready',
+      itinerary: 'ready',
       keywords: 'ready',
       inclusions: 'ready',
       'extra-information': 'ready',

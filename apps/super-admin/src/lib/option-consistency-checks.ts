@@ -1,12 +1,11 @@
 ﻿import type { TourStudioOptionCard } from './super-admin-studio-data';
 import type { OptionEditorSectionId } from './option-editor-sections';
 import {
-  getOptionAgeRangeIds,
   getOptionPickupAreas,
-  getOptionReusableDatePlanIds,
   isPickupEnabledFromMeetingOverride,
 } from './operational-master-data';
 import { resolveOptionContent } from './option-content';
+import { getOptionTravelerCategoryIds } from './option-traveler-categories';
 
 export type OptionIssueSeverity = 'blocked' | 'warning';
 export type OptionSectionCompletionState = 'ready' | 'watch' | 'blocked';
@@ -56,24 +55,7 @@ function asRecordArray(value: unknown): Array<Record<string, unknown>> {
 }
 
 function hasLanguageConfiguration(option: TourStudioOptionCard) {
-  if (option.languages.length > 0) return true;
-  const guestExperience = resolveOptionContent(option.optionContent).guestExperience;
-  return asRecordArray(guestExperience?.languageModes).some(
-    (row) => typeof row.language === 'string' && row.language.trim().length > 0
-  );
-}
-
-function hasStructuredLanguageDeliveryModes(option: TourStudioOptionCard) {
-  const guestExperience = resolveOptionContent(option.optionContent).guestExperience;
-  return asRecordArray(guestExperience?.languageModes).some((row) => {
-    const language = asString(row.language);
-    return (
-      language !== null &&
-      (asBoolean(row.inPerson) === true ||
-        asBoolean(row.audio) === true ||
-        asBoolean(row.written) === true)
-    );
-  });
+  return option.languages.length > 0;
 }
 
 function isActive(option: TourStudioOptionCard) {
@@ -201,7 +183,7 @@ export function deriveOptionWizardWarnings(
   const warnings: OptionConsistencyIssue[] = [];
   const optionContent = resolveOptionContent(option.optionContent);
   const pricing = asRecord(optionContent.pricing);
-  const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
+  const ageRangeIds = getOptionTravelerCategoryIds(pricing?.ageRangeIds);
   const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
 
   if (!option.title.trim())
@@ -219,13 +201,6 @@ export function deriveOptionWizardWarnings(
     warnings.push({
       id: 'guide-language-missing',
       text: 'No guide language configured',
-      severity: 'warning',
-    });
-  }
-  if (!option.summaryBullets.length) {
-    warnings.push({
-      id: 'summary-bullets-missing',
-      text: 'No summary bullets - storefront option will look empty',
       severity: 'warning',
     });
   }
@@ -305,14 +280,6 @@ export function deriveOptionWizardWarnings(
     }
   }
 
-  if (!option.isDefault && !option.summaryBullets.length && !option.differenceSummary.length) {
-    warnings.push({
-      id: 'differentiation-missing',
-      text: 'No differentiation from default option',
-      severity: 'warning',
-    });
-  }
-
   return warnings;
 }
 
@@ -328,12 +295,10 @@ export function getOptionEditorSectionCompletion(
   const availabilityType =
     asString(operations?.availabilityType) ??
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
-  const datePlanIds = getOptionReusableDatePlanIds(option.optionContent);
-  const slotDefinitions = asRecordArray(operations?.slotDefinitions);
   const addons = asRecordArray(guestExperience?.addons);
   const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
   const pricingDateBlocks = asRecordArray(pricing?.pricingDateBlocks);
-  const ageRangeIds = getOptionAgeRangeIds(option.optionContent);
+  const ageRangeIds = getOptionTravelerCategoryIds(pricing?.ageRangeIds);
   const pickupEnabled = isPickupEnabledFromMeetingOverride(
     option.meetingOverride,
     option.meetingPoint
@@ -352,28 +317,20 @@ export function getOptionEditorSectionCompletion(
       asBoolean(asRecord(operations?.cutoff)?.slotCutoffOverridesEnabled)
     );
   const hasOptionSetupBasics = hasLanguageConfiguration(option);
-  const hasOptionSetupRefinements = hasStructuredLanguageDeliveryModes(option);
   const availabilityPricingBlocked =
     option.price <= 0 ||
     option.pricingType.trim().length === 0 ||
     ageRangeIds.length === 0 ||
     option.scheduleSummary === SCHEDULE_NEEDED ||
-    (availabilityType !== 'OPENING_HOURS' &&
-      option.timeSlots.length === 0 &&
-      slotDefinitions.length === 0);
+    (availabilityType !== 'OPENING_HOURS' && option.timeSlots.length === 0);
   const availabilityPricingReady =
     !availabilityPricingBlocked &&
-    (datePlanIds.length > 0 ||
-      pricingDateBlocks.length > 0 ||
+    (pricingDateBlocks.length > 0 ||
       option.pricingTiers.length > 0 ||
       travelerTypePricing.length > 0 ||
       addons.length > 0);
   return {
-    'option-setup': !hasOptionSetupBasics
-      ? 'blocked'
-      : hasOptionSetupRefinements
-        ? 'ready'
-        : 'watch',
+    'option-setup': hasOptionSetupBasics ? 'ready' : 'blocked',
     'meeting-point-pickup':
       pickupEnabled && pickupCoverageCount === 0
         ? 'blocked'

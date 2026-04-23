@@ -130,19 +130,11 @@ describe('OptionStudioEditorForm', () => {
     root = createRoot(container);
 
     await act(async () => {
-      root?.render(
-        <OptionStudioEditorForm
-          tourId="tour-1"
-          option={option}
-          ageRanges={[
-            { id: 'adult', label: 'Adult', isActive: true, minAge: 18, maxAge: null } as never,
-          ]}
-        />
-      );
+      root?.render(<OptionStudioEditorForm tourId="tour-1" option={option} />);
     });
 
-    expect(container.textContent).toContain('Customer goes to the starting point');
-    expect(container.textContent).toContain('Customer gets picked up');
+    expect(container.textContent).toContain('They go to the starting point');
+    expect(container.textContent).toContain('They get picked up');
     expect(container.textContent).not.toContain('None');
   });
 
@@ -163,14 +155,7 @@ describe('OptionStudioEditorForm', () => {
       });
 
       return (
-        <OptionStudioEditorForm
-          tourId="tour-1"
-          option={option}
-          initialSection={initialSection}
-          ageRanges={[
-            { id: 'adult', label: 'Adult', isActive: true, minAge: 18, maxAge: null } as never,
-          ]}
-        />
+        <OptionStudioEditorForm tourId="tour-1" option={option} initialSection={initialSection} />
       );
     }
 

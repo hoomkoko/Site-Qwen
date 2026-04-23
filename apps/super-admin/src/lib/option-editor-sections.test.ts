@@ -20,7 +20,6 @@ describe('getOptionEditorSectionCompletion', () => {
       description: 'Front-row sunset seating with drink service.',
       price: 95,
       pricingType: 'PER_PERSON',
-      summaryBullets: ['Premium deck', 'Drink service'],
       scheduleSummary: 'Daily departures',
       timeSlots: ['19:00'],
       languages: ['en'],
@@ -39,8 +38,6 @@ describe('getOptionEditorSectionCompletion', () => {
           childMustBeWithAdult: true,
         },
         operations: {
-          datePlanIds: ['summer-evenings'],
-          slotDefinitions: [{ label: 'Sunset', startTime: '19:00' }],
           cutoff: {
             defaultCutoffLabel: '24h',
           },
@@ -67,6 +64,7 @@ describe('getOptionEditorSectionCompletion', () => {
       pricingType: 'PER_PERSON',
       scheduleSummary: 'Open daily',
       meetingSummary: 'Main gate',
+      languages: ['en'],
       optionContent: {
         pricing: {
           ageRangeIds: ['adult'],
@@ -74,7 +72,6 @@ describe('getOptionEditorSectionCompletion', () => {
         },
         operations: {
           availabilityType: 'OPENING_HOURS',
-          datePlanIds: ['all-year'],
         },
       },
     });
@@ -84,7 +81,7 @@ describe('getOptionEditorSectionCompletion', () => {
     expect(completion['availability-pricing']).toBe('ready');
   });
 
-  it('blocks option setup when no traveler categories are selected', () => {
+  it('blocks option setup when no language is selected', () => {
     const option = createEmptyOptionCard({
       title: 'Private Yacht',
       price: 240,
@@ -96,7 +93,7 @@ describe('getOptionEditorSectionCompletion', () => {
     expect(getOptionEditorSectionCompletion(option)['option-setup']).toBe('blocked');
   });
 
-  it('keeps option setup at watch until structured traveler pricing is saved', () => {
+  it('marks option setup ready when language coverage is configured', () => {
     const option = createEmptyOptionCard({
       title: 'Family Morning Cruise',
       price: 90,
@@ -104,6 +101,7 @@ describe('getOptionEditorSectionCompletion', () => {
       pricingType: 'PER_PERSON',
       scheduleSummary: 'Daily departures',
       meetingSummary: 'Kabatas Pier',
+      languages: ['en'],
       optionContent: {
         pricing: {
           ageRangeIds: ['adult', 'child'],
@@ -111,6 +109,6 @@ describe('getOptionEditorSectionCompletion', () => {
       },
     });
 
-    expect(getOptionEditorSectionCompletion(option)['option-setup']).toBe('watch');
+    expect(getOptionEditorSectionCompletion(option)['option-setup']).toBe('ready');
   });
 });

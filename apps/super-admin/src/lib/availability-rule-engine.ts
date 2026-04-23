@@ -1,6 +1,4 @@
-import { parseReusableDatePlansSetting } from './operational-master-data';
-
-export const WEEKDAY_CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
+﻿export const WEEKDAY_CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 
 export type WeekdayCode = (typeof WEEKDAY_CODES)[number];
 export type DerivedAvailabilityState =
@@ -15,7 +13,6 @@ export interface AvailabilityRuleSource {
   title?: string | null;
   status?: string | null;
   timeSlots?: string[] | null;
-  availabilityNote?: string | null;
   scheduleRules?: unknown;
   capacityRules?: unknown;
   optionContent?: unknown;
@@ -59,7 +56,6 @@ export interface DerivedAvailabilitySummary {
   timeSlotCount: number;
   capacityMode: string | null;
   bookingCutoffHours: number | null;
-  releaseWindowHours: number | null;
   stockWarningThreshold: number | null;
   manualSoldOutOverride: boolean;
   availabilityType: string;
@@ -117,22 +113,9 @@ interface NormalizedBlackout {
   reason: string | null;
 }
 
-interface NormalizedReusableDatePlan {
-  id: string;
-  label: string;
-  applicability: 'date_range' | 'monthly' | 'yearly';
-  startDate: string;
-  endDate: string;
-  monthStart: number | null;
-  monthEnd: number | null;
-  daysOfWeek: WeekdayCode[];
-}
-
 interface NormalizedCapacityRules {
   mode: string | null;
   maxGuests: number | null;
-  releaseWindowHours: number | null;
-  slotOverrides: Array<{ slot: string; capacity: number | null; note: string | null }>;
 }
 
 function asString(value: unknown) {
@@ -257,10 +240,6 @@ function normalizeScheduleDate(value: unknown) {
   return normalized && ISO_DATE_PATTERN.test(normalized) ? normalized : null;
 }
 
-function normalizeSlotKey(value: string) {
-  return value.trim().toLowerCase();
-}
-
 function pluralize(label: string, count: number) {
   return `${count} ${label}${count === 1 ? '' : 's'}`;
 }
@@ -357,28 +336,6 @@ function normalizeBlackouts(value: unknown) {
     .filter((blackout): blackout is NormalizedBlackout => Boolean(blackout));
 }
 
-function normalizeReusableDatePlans(value: unknown) {
-  return parseReusableDatePlansSetting(value)
-    .map((plan) => {
-      const startDate = normalizeScheduleDate(plan.startDate);
-      if (!startDate) {
-        return null;
-      }
-
-      return {
-        id: plan.id,
-        label: plan.label,
-        applicability: plan.applicability ?? 'date_range',
-        startDate,
-        endDate: normalizeScheduleDate(plan.endDate) ?? startDate,
-        monthStart: plan.monthStart ?? null,
-        monthEnd: plan.monthEnd ?? null,
-        daysOfWeek: normalizeWeekdayCodes(plan.daysOfWeek),
-      } satisfies NormalizedReusableDatePlan;
-    })
-    .filter((plan): plan is NormalizedReusableDatePlan => Boolean(plan));
-}
-
 function normalizeCapacityRules(value: unknown): NormalizedCapacityRules | null {
   const record = asRecord(value);
   if (!record) {
@@ -388,55 +345,7 @@ function normalizeCapacityRules(value: unknown): NormalizedCapacityRules | null 
   return {
     mode: asString(record.mode) ?? 'fixed_total',
     maxGuests: asNumber(record.maxGuests),
-    releaseWindowHours: asNumber(record.releaseWindowHours),
-    slotOverrides: asRecordArray(record.slotOverrides)
-      .map((override) => {
-        const slot = asString(override.slot);
-        if (!slot) {
-          return null;
-        }
-
-        return {
-          slot,
-          capacity: asNumber(override.capacity),
-          note: asString(override.note),
-        };
-      })
-      .filter(
-        (override): override is { slot: string; capacity: number | null; note: string | null } =>
-          Boolean(override)
-      ),
   };
-}
-
-function isMonthInRange(month: number, start: number | null, end: number | null): boolean {
-  if (start === null || end === null) return false;
-  if (start <= end) {
-    return month >= start && month <= end;
-  }
-  // Wraps across year boundary (e.g. Nov–Feb)
-  return month >= start || month <= end;
-}
-
-function isDateCoveredByPlan(date: string, plan: NormalizedReusableDatePlan): boolean {
-  const dayOfWeekMatch =
-    !plan.daysOfWeek.length || plan.daysOfWeek.includes(weekdayCodeForDate(date));
-  if (!dayOfWeekMatch) return false;
-
-  const month = Number(date.split('-')[1]);
-
-  if (plan.applicability === 'yearly') {
-    return isMonthInRange(month, plan.monthStart, plan.monthEnd);
-  }
-
-  if (plan.applicability === 'monthly') {
-    return (
-      isDateWithinRange(date, plan.startDate, plan.endDate) &&
-      isMonthInRange(month, plan.monthStart, plan.monthEnd)
-    );
-  }
-
-  return isDateWithinRange(date, plan.startDate, plan.endDate);
 }
 
 function describeBlackoutSummary(blackouts: NormalizedBlackout[]) {
@@ -468,24 +377,7 @@ function describeRecurrenceSummary(recurrence: NormalizedRecurrence | null) {
     cutoffSummary,
   ]
     .filter((value): value is string => Boolean(value))
-    .join(' · ');
-}
-
-function describeDatePlanSummary(datePlans: NormalizedReusableDatePlan[]) {
-  if (!datePlans.length) {
-    return null;
-  }
-
-  if (datePlans.length === 1) {
-    const [plan] = datePlans;
-    if (!plan) {
-      return null;
-    }
-
-    return `Date plan · ${plan.label}`;
-  }
-
-  return `${pluralize('date plan', datePlans.length)} linked`;
+    .join(' Â· ');
 }
 
 function describeCapacitySummary(
@@ -503,14 +395,6 @@ function describeCapacitySummary(
     parts.push(`max ${capacityRules.maxGuests} guests`);
   }
 
-  if (capacityRules.slotOverrides.length) {
-    parts.push(pluralize('slot override', capacityRules.slotOverrides.length));
-  }
-
-  if (capacityRules.releaseWindowHours !== null) {
-    parts.push(`release ${capacityRules.releaseWindowHours}h`);
-  }
-
   return parts.join(' · ');
 }
 
@@ -519,7 +403,6 @@ function describeScheduleSummary(params: {
   blackoutCount: number;
   operatingWindowCount: number;
   timeSlotCount: number;
-  availabilityNote: string | null;
   manualSoldOutOverride: boolean;
 }) {
   const {
@@ -527,7 +410,6 @@ function describeScheduleSummary(params: {
     blackoutCount,
     operatingWindowCount,
     timeSlotCount,
-    availabilityNote,
     manualSoldOutOverride,
   } = params;
 
@@ -553,10 +435,6 @@ function describeScheduleSummary(params: {
 
   if (blackoutCount > 0) {
     return `${pluralize('blackout date', blackoutCount)} only`;
-  }
-
-  if (availabilityNote) {
-    return 'Availability note only';
   }
 
   return 'Schedule needed';
@@ -615,28 +493,10 @@ function buildSlotDetails(
   timeSlots: string[],
   capacityRules: NormalizedCapacityRules | null
 ): Array<{ slot: string; capacity: number | null; note: string | null }> {
-  const overrideMap = new Map(
-    (capacityRules?.slotOverrides ?? []).map((override) => [
-      normalizeSlotKey(override.slot),
-      override,
-    ])
-  );
-
-  if (timeSlots.length) {
-    return timeSlots.map((slot) => {
-      const override = overrideMap.get(normalizeSlotKey(slot));
-      return {
-        slot,
-        capacity: override?.capacity ?? null,
-        note: override?.note ?? null,
-      };
-    });
-  }
-
-  return (capacityRules?.slotOverrides ?? []).map((override) => ({
-    slot: override.slot,
-    capacity: override.capacity,
-    note: override.note,
+  return timeSlots.map((slot) => ({
+    slot,
+    capacity: capacityRules?.maxGuests ?? null,
+    note: null,
   }));
 }
 
@@ -644,18 +504,6 @@ function hoursUntilDate(date: string, now: string | Date | undefined) {
   const target = new Date(`${date}T12:00:00.000Z`);
   const current = toDateTime(now);
   return (target.getTime() - current.getTime()) / 3_600_000;
-}
-
-function isAwaitingReleaseWindow(
-  date: string,
-  releaseWindowHours: number | null,
-  now?: string | Date
-) {
-  if (releaseWindowHours === null || releaseWindowHours <= 0) {
-    return false;
-  }
-
-  return hoursUntilDate(date, now) > releaseWindowHours;
 }
 
 function isInsideBookingCutoff(date: string, cutoffHours: number | null, now?: string | Date) {
@@ -678,7 +526,6 @@ function resolveCapacityPosture(params: {
     .map((detail) => detail.capacity)
     .filter((capacity): capacity is number => capacity !== null);
   const zeroCapacitySlots = capacities.filter((capacity) => capacity <= 0).length;
-  const positiveCapacitySlots = capacities.filter((capacity) => capacity > 0).length;
   const allSlotsClosed = slotDetails.length > 0 && zeroCapacitySlots === slotDetails.length;
   const lowSlotCapacity =
     stockWarningThreshold !== null &&
@@ -691,7 +538,6 @@ function resolveCapacityPosture(params: {
 
   return {
     allSlotsClosed: (maxGuests !== null && maxGuests <= 0) || allSlotsClosed,
-    partiallyLimited: positiveCapacitySlots > 0 && zeroCapacitySlots > 0,
     lowCapacity: lowSlotCapacity || lowFixedCapacity,
   };
 }
@@ -755,26 +601,19 @@ export function deriveAvailabilityCalendar(
   const optionContent = asRecord(source.optionContent);
   const optionRelease = asRecord(optionContent?.release);
   const optionOperations = asRecord(optionContent?.operations);
-  const reusableDatePlans = normalizeReusableDatePlans(optionOperations?.datePlans);
   const timeSlots = asStringList(source.timeSlots);
-  const availabilityNote = asString(source.availabilityNote);
   const recurrence = normalizeRecurrence(scheduleRules?.recurrence);
   const operatingWindows = normalizeOperatingWindows(scheduleRules?.operatingWindows);
   const blackouts = normalizeBlackouts(scheduleRules?.blackoutDates);
   const bookingCutoffHours =
     recurrence?.bookingCutoffHours ?? asNumber(optionOperations?.bookingCutoffHours);
-  const releaseWindowHours =
-    capacityRules?.releaseWindowHours ?? asNumber(optionOperations?.releaseWindowHours);
   const manualSoldOutOverride = asBoolean(optionRelease?.manualSoldOutOverride);
   const stockWarningThreshold = asNumber(optionRelease?.stockWarningThreshold);
   const availabilityType =
     asString(optionOperations?.availabilityType) ??
     (timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const hasStructuredRules =
-    reusableDatePlans.length > 0 ||
-    Boolean(recurrence) ||
-    operatingWindows.length > 0 ||
-    timeSlots.length > 0;
+    Boolean(recurrence) || operatingWindows.length > 0 || timeSlots.length > 0;
   const slotDetails = buildSlotDetails(timeSlots, capacityRules);
   const capacityPosture = resolveCapacityPosture({
     capacityRules,
@@ -787,10 +626,7 @@ export function deriveAvailabilityCalendar(
     const matchingWindows = operatingWindows
       .filter((window) => windowMatchesDate(window, date))
       .map((window) => window.label);
-    const matchingDatePlans = reusableDatePlans.filter((plan) => isDateCoveredByPlan(date, plan));
-    const recurrenceMatch = reusableDatePlans.length
-      ? matchingDatePlans.length > 0
-      : matchesRecurrence(date, recurrence, windowStart);
+    const recurrenceMatch = matchesRecurrence(date, recurrence, windowStart);
     const windowMatch = operatingWindows.length ? matchingWindows.length > 0 : null;
     const isScheduled =
       recurrenceMatch !== null && windowMatch !== null
@@ -803,9 +639,7 @@ export function deriveAvailabilityCalendar(
     const blackout = findBlackoutForDate(date, blackouts);
     const reasons: string[] = [];
 
-    if (matchingDatePlans.length) {
-      reasons.push(`Date plans: ${matchingDatePlans.map((plan) => plan.label).join(', ')}.`);
-    } else if (recurrence && recurrenceMatch) {
+    if (recurrence && recurrenceMatch) {
       reasons.push(`Recurrence covers ${WEEKDAY_LABELS[weekdayCodeForDate(date)]}.`);
     }
 
@@ -815,10 +649,6 @@ export function deriveAvailabilityCalendar(
 
     if (timeSlots.length) {
       reasons.push(`Time slots: ${timeSlots.join(', ')}.`);
-    }
-
-    if (availabilityNote) {
-      reasons.push(`Availability note: ${availabilityNote}.`);
     }
 
     if (isInactive) {
@@ -871,13 +701,7 @@ export function deriveAvailabilityCalendar(
         date,
         dayCode: weekdayCodeForDate(date),
         state: 'unscheduled',
-        reasons: [
-          availabilityNote
-            ? 'No machine-readable rule covers this date yet.'
-            : reusableDatePlans.length > 0
-              ? 'No linked date plan covers this date.'
-              : 'No recurrence, window, or slot rule covers this date.',
-        ],
+        reasons: ['No recurrence, window, or slot rule covers this date.'],
         matchingWindows,
         timeSlots,
         slotDetails,
@@ -902,16 +726,8 @@ export function deriveAvailabilityCalendar(
 
     const limitingReasons: string[] = [];
 
-    if (isAwaitingReleaseWindow(date, releaseWindowHours, options.now)) {
-      limitingReasons.push(`Release window opens ${releaseWindowHours}h before departure.`);
-    }
-
     if (isInsideBookingCutoff(date, bookingCutoffHours, options.now)) {
       limitingReasons.push(`Booking cutoff closes ${bookingCutoffHours}h before departure.`);
-    }
-
-    if (capacityPosture.partiallyLimited) {
-      limitingReasons.push('Slot overrides limit part of the departure set.');
     }
 
     if (capacityPosture.lowCapacity) {
@@ -931,8 +747,7 @@ export function deriveAvailabilityCalendar(
     } satisfies DerivedAvailabilityDay;
   });
 
-  const recurrenceSummary =
-    describeDatePlanSummary(reusableDatePlans) ?? describeRecurrenceSummary(recurrence);
+  const recurrenceSummary = describeRecurrenceSummary(recurrence);
   const blackoutSummary = describeBlackoutSummary(blackouts);
   const capacitySummary = describeCapacitySummary(capacityRules, manualSoldOutOverride);
   const scheduleSummary = describeScheduleSummary({
@@ -940,7 +755,6 @@ export function deriveAvailabilityCalendar(
     blackoutCount: blackouts.length,
     operatingWindowCount: operatingWindows.length,
     timeSlotCount: timeSlots.length,
-    availabilityNote,
     manualSoldOutOverride,
   });
   const availableDays = days.filter((day) => day.state === 'available').length;
@@ -980,7 +794,6 @@ export function deriveAvailabilityCalendar(
       timeSlotCount: timeSlots.length,
       capacityMode: humanizeCapacityMode(capacityRules?.mode ?? null),
       bookingCutoffHours,
-      releaseWindowHours,
       stockWarningThreshold,
       manualSoldOutOverride,
       availabilityType,

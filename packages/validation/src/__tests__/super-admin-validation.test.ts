@@ -123,8 +123,6 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
     cancellationHrs: 24,
     languages: ['English', 'Turkish'],
     timeSlots: ['18:00', '20:00'],
-    summaryBullets: ['Best skyline angle', 'Priority boarding'],
-    availabilityNote: 'Runs daily except storm conditions.',
     meetingOverride: {
       label: 'VIP boarding point',
       address: 'Kabatas Pier Gate 3',
@@ -176,11 +174,6 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
       minGuests: 2,
       maxGuests: 24,
       perBookingMax: 8,
-      oversellBuffer: 1,
-      releaseWindowHours: 48,
-      sharedPoolKey: 'bosphorus-evening-deck',
-      waitlistEnabled: true,
-      slotOverrides: [{ slot: '18:30', capacity: 24, note: 'Peak sailing' }],
     },
     policyOverrides: {
       weatherPolicy: 'Option can shift to indoor lounge seating in heavy wind.',
@@ -198,13 +191,7 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
     optionContent: {
       identity: {
         internalLabel: 'SUNSET_DECK_V1',
-        optionType: 'premium-deck',
         privateFlag: false,
-        premiumFlag: true,
-      },
-      sellableSummary: {
-        whoItIsFor: 'Guests prioritizing skyline views',
-        variantLabel: 'Deck A',
       },
       addonsAndQuestions: {
         addons: [{ label: 'Hotel transfer', amount: 15, pricingMode: 'one-time' }],
@@ -228,7 +215,6 @@ test('option update schema rejects deprecated refund-tier policy fields', async 
     ageRangeIds: ['adult'],
     travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 95 }],
     languages: ['English'],
-    summaryBullets: ['Best skyline angle'],
     pricingTiers: [],
     policyOverrides: {
       partialRefundHours: 24,
@@ -251,7 +237,6 @@ test('option update schema rejects unsupported late-arrival policy values', asyn
     ageRangeIds: ['adult'],
     travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 95 }],
     languages: ['English'],
-    summaryBullets: ['Best skyline angle'],
     pricingTiers: [],
     policyOverrides: {
       lateArrivalPolicy: 'boarding closes 10 minutes before departure',
@@ -274,7 +259,6 @@ test('option update schema rejects non-canonical add-on pricing modes', async ()
     ageRangeIds: ['adult'],
     travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 95 }],
     languages: ['English'],
-    summaryBullets: ['Best skyline angle'],
     addons: [{ label: 'Hotel transfer', amount: 15, pricingMode: 'one_time' }],
     requiredQuestions: [],
     conditionalQuestions: [],
@@ -299,7 +283,6 @@ test('option update schema rejects child accompaniment without child traveler ca
     childMustBeWithAdult: true,
     languages: [],
     timeSlots: [],
-    summaryBullets: [],
     pricingTiers: [],
   });
 
@@ -322,7 +305,6 @@ test('option update schema accepts structured booking-question field types and v
       { travelerType: 'child', ageRangeId: 'child', price: 80 },
     ],
     languages: ['English'],
-    summaryBullets: ['Family friendly'],
     requiredQuestions: [
       {
         question: 'Lead traveler full name',
@@ -356,7 +338,6 @@ test('option update schema accepts structured booking-question field types and v
     meetingOverride: {
       pickupOverrideEnabled: true,
     },
-    pickupZoneSelections: [{ zoneId: 'zone-a', fee: 0 }],
     pricingTiers: [],
   });
 
@@ -376,7 +357,6 @@ test('option update schema rejects manual pickup-system booking questions when p
     ageRangeIds: ['adult'],
     travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 90 }],
     languages: ['English'],
-    summaryBullets: ['Hotel transfer included'],
     requiredQuestions: [
       { question: 'Hotel name', questionType: 'short_text', required: true, scope: 'booking' },
     ],
@@ -384,7 +364,6 @@ test('option update schema rejects manual pickup-system booking questions when p
     meetingOverride: {
       pickupOverrideEnabled: true,
     },
-    pickupZoneSelections: [{ zoneId: 'zone-a', fee: 5 }],
     pricingTiers: [],
   });
 

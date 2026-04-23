@@ -86,7 +86,7 @@ describe('TourStudioEditorForm', () => {
     container = null;
   });
 
-  it('starts the editable wizard at main information and advances to locations', async () => {
+  it('starts the editable wizard at main information with a save-and-continue footer', async () => {
     function ControlledHarness() {
       const [section, setSection] = useState<'main-information' | 'locations'>('main-information');
 
@@ -112,6 +112,12 @@ describe('TourStudioEditorForm', () => {
 
     const locationsSection = container.querySelector('#tour-itinerary');
     expect(locationsSection?.getAttribute('data-collapsed')).toBe('true');
+
+    const saveContinueButton = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Save and continue'
+    );
+
+    expect(saveContinueButton).toBeInstanceOf(HTMLButtonElement);
 
     const locationsButton = Array.from(container.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Locations')

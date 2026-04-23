@@ -9,7 +9,6 @@ import {
   superAdminTourStudioCreateSchema,
   superAdminTourStudioUpdateSchema,
 } from '@sealand/validation';
-import type { SuperAdminAgeRange } from '@sealand/validation';
 import { revalidatePath } from 'next/cache';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { redirect } from 'next/navigation';
@@ -25,9 +24,11 @@ import { buildMeetingAddressPayload } from '@/lib/option-logistics-serialization
 import {
   SYSTEM_HOTEL_ADDRESS_QUESTION,
   SYSTEM_HOTEL_NAME_QUESTION,
-  SYSTEM_PICKUP_ZONE_QUESTION,
 } from '@/lib/operational-master-data';
-import { getOperationalMasterData } from '@/lib/super-admin-control-data';
+import {
+  getOptionTravelerCategory,
+  type OptionTravelerCategoryId,
+} from '@/lib/option-traveler-categories';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getSuperAdminTourStudio } from '@/lib/super-admin-studio-data';
 
@@ -372,9 +373,7 @@ function toQuestionKey(question: string) {
 }
 
 const SYSTEM_PICKUP_QUESTION_KEYS = new Set(
-  [SYSTEM_PICKUP_ZONE_QUESTION, SYSTEM_HOTEL_NAME_QUESTION, SYSTEM_HOTEL_ADDRESS_QUESTION].map(
-    toQuestionKey
-  )
+  [SYSTEM_HOTEL_NAME_QUESTION, SYSTEM_HOTEL_ADDRESS_QUESTION].map(toQuestionKey)
 );
 
 function sanitizeBookingQuestions(input: {
@@ -456,24 +455,29 @@ function sanitizeBookingQuestions(input: {
   return { requiredQuestions, conditionalQuestions };
 }
 
-type TravelerCategoryId = SuperAdminAgeRange['id'];
+type TravelerCategoryId = OptionTravelerCategoryId;
 
 function buildTravelerTypePricing(
   ageRangeIds: TravelerCategoryId[],
-  selectedAgeRanges: SuperAdminAgeRange[],
   prices: Record<TravelerCategoryId, number | null>
 ) {
   const selectedAgeRangeIds = new Set(ageRangeIds);
 
-  return selectedAgeRanges
-    .filter((ageRange) => selectedAgeRangeIds.has(ageRange.id))
-    .map((ageRange) => ({
-      travelerType: ageRange.id,
-      ageRangeId: ageRange.id,
-      label: ageRange.label,
-      price: prices[ageRange.id],
-      isFree: ageRange.id === 'infant' && prices[ageRange.id] === 0,
-    }));
+  return ageRangeIds
+    .filter((ageRangeId) => selectedAgeRangeIds.has(ageRangeId))
+    .map((ageRangeId) => {
+      const category = getOptionTravelerCategory(ageRangeId);
+      if (!category) return null;
+
+      return {
+        travelerType: category.id,
+        ageRangeId: category.id,
+        label: category.label,
+        price: prices[category.id],
+        isFree: category.id === 'infant' && prices[category.id] === 0,
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row));
 }
 
 function parseScheduleWindowRows(value: FormDataEntryValue | null) {
@@ -548,38 +552,6 @@ function parseBlackoutDateRows(value: FormDataEntryValue | null) {
       endDate: endDate || null,
       reason: reason || null,
       scope: scope || null,
-    };
-  });
-}
-
-function parseCapacitySlotOverrides(value: FormDataEntryValue | null) {
-  const raw = typeof value === 'string' ? value.trim() : '';
-  if (raw.startsWith('[')) {
-    return parseJsonRows<{ slot: string; capacity: unknown; note: string }>(value)
-      .filter((row) => row.slot)
-      .map((row) => {
-        const capacity = row.capacity !== '' ? Number(row.capacity) : 0;
-
-        return {
-          slot: row.slot,
-          capacity: Number.isFinite(capacity) ? Math.round(capacity) : 0,
-          note: row.note || null,
-        };
-      });
-  }
-
-  return parseDelimitedRows(value, (parts) => {
-    const [slot, capacityRaw, note] = parts;
-    if (!slot) {
-      return null;
-    }
-
-    const capacity = capacityRaw ? Number(capacityRaw) : 0;
-
-    return {
-      slot,
-      capacity: Number.isFinite(capacity) ? Math.round(capacity) : 0,
-      note: note || null,
     };
   });
 }
@@ -709,12 +681,6 @@ function buildTourPayload(formData: FormData) {
 }
 
 async function buildOptionPayload(formData: FormData) {
-  const masterData = await getOperationalMasterData().catch(() => ({
-    pickupZones: [],
-    datePlans: [],
-    ageRanges: [],
-    seasonPresets: [],
-  }));
   const meetingOverrideAddress = parseOptionalText(formData.get('meetingOverrideAddress'));
   const meetingOverrideLabel = parseOptionalText(formData.get('meetingOverrideLabel'));
   const meetingOverrideInstructions = parseOptionalText(
@@ -732,22 +698,12 @@ async function buildOptionPayload(formData: FormData) {
   const minGuests = parseOptionalInteger(formData.get('minGuests'));
   const maxGuests = parseOptionalInteger(formData.get('maxGuests'));
   const perBookingMax = parseOptionalInteger(formData.get('perBookingMax'));
-  const slotOverrides = parseCapacitySlotOverrides(formData.get('slotOverrides'));
   const logisticsMode = parseOptionalText(formData.get('logisticsMode'));
   const pickupEnabled = logisticsMode
     ? logisticsMode === 'pickup'
     : parseCheckbox(formData.get('pickupOverrideEnabled'));
   const pickupAreas = parsePickupAreaRows(formData.get('pickupAreas'));
-  const datePlanIds = parseTextListValues(formData.getAll('datePlanIds'));
   const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds')) as TravelerCategoryId[];
-  const seasonPresetIds = parseTextListValues(formData.getAll('seasonPresetIds'));
-  const selectedDatePlans = masterData.datePlans.filter((plan) => datePlanIds.includes(plan.id));
-  const selectedAgeRanges = masterData.ageRanges.filter((ageRange) =>
-    ageRangeIds.includes(ageRange.id)
-  );
-  const selectedSeasonPresets = masterData.seasonPresets.filter((preset) =>
-    seasonPresetIds.includes(preset.id)
-  );
   const basePrice = parseOptionalNumber(formData.get('price')) ?? 0;
   const childPrice = parseOptionalNumber(formData.get('childPrice'));
   const infantPrice = parseOptionalNumber(formData.get('infantPrice'));
@@ -755,7 +711,7 @@ async function buildOptionPayload(formData: FormData) {
   const youthPrice = parseOptionalNumber(formData.get('youthPrice'));
   const pricingType = parseOptionalText(formData.get('pricingType')) ?? 'PER_PERSON';
   const childMustBeWithAdult = parseCheckbox(formData.get('childMustBeWithAdult'));
-  const travelerTypePricing = buildTravelerTypePricing(ageRangeIds, selectedAgeRanges, {
+  const travelerTypePricing = buildTravelerTypePricing(ageRangeIds, {
     adult: basePrice,
     child: childPrice,
     infant: infantPrice,
@@ -763,31 +719,29 @@ async function buildOptionPayload(formData: FormData) {
     youth: youthPrice,
   });
   const internalLabel = parseOptionalText(formData.get('internalLabel'));
-  const optionType = parseOptionalText(formData.get('optionType'));
-  const privateFlag = parseCheckbox(formData.get('privateFlag'));
-  const premiumFlag = parseCheckbox(formData.get('premiumFlag'));
-  const whoItIsFor = parseOptionalText(formData.get('whoItIsFor'));
+  const privateFlag = parseOptionalText(formData.get('privateActivity')) === 'yes';
   const durationOverride = parseOptionalText(formData.get('durationOverride'));
-  const variantLabel = parseOptionalText(formData.get('variantLabel'));
-  const differenceFromBase = parseOptionalText(formData.get('differenceFromBase'));
-  const merchandisingBadgeOverride = parseOptionalText(formData.get('merchandisingBadgeOverride'));
-  const guideModeNotes = parseOptionalText(formData.get('guideModeNotes'));
   const guideMaterials = normalizeMultilineInput(formData.get('guideMaterials'));
-  const guideMaterialLanguages = normalizeMultilineInput(formData.get('guideMaterialLanguages'));
-  const channelVisibilityLanguages = normalizeMultilineInput(
-    formData.get('channelVisibilityLanguages')
-  );
   const availabilityType = parseOptionalText(formData.get('availabilityType'));
   const scheduleTimezone = parseOptionalText(formData.get('scheduleTimezone'));
   const maxGroupSize = parseOptionalInteger(formData.get('maxGroupSize'));
   const durationValidityMode = parseOptionalText(formData.get('durationValidityMode'));
-  const wheelchairAccessible = parseCheckbox(formData.get('wheelchairAccessible'));
-  const skipTheLine = {
-    tickets: parseCheckbox(formData.get('skipTheLineTickets')),
-    separateEntrance: parseCheckbox(formData.get('skipTheLineEntrance')),
-    expressSecurity: parseCheckbox(formData.get('skipTheLineSecurity')),
-    expressElevators: parseCheckbox(formData.get('skipTheLineElevator')),
-  };
+  const wheelchairAccessible = parseOptionalText(formData.get('wheelchairAccess')) === 'yes';
+  const skipTheLineEnabled = parseOptionalText(formData.get('skipTheLineEnabled')) === 'yes';
+  const skipTheLineMode = parseOptionalText(formData.get('skipTheLineMode'));
+  const skipTheLine = skipTheLineEnabled
+    ? {
+        tickets: skipTheLineMode === 'tickets',
+        separateEntrance: skipTheLineMode === 'separate_entrance',
+        expressSecurity: skipTheLineMode === 'express_security',
+        expressElevators: skipTheLineMode === 'express_elevators',
+      }
+    : {
+        tickets: false,
+        separateEntrance: false,
+        expressSecurity: false,
+        expressElevators: false,
+      };
   const meetingAddresses = buildMeetingAddressPayload(formData.get('meetingAddresses'));
   const meetingPointPhotoUrl = parseOptionalText(formData.get('meetingPointPhotoUrl'));
   const arrivalTimingNote = parseOptionalText(formData.get('arrivalTimingNote'));
@@ -925,89 +879,9 @@ async function buildOptionPayload(formData: FormData) {
     pickupEnabled,
     logisticsMode: normalizedLogisticsMode,
   });
-  const slotDefinitionsRaw =
-    typeof formData.get('slotDefinitions') === 'string'
-      ? (formData.get('slotDefinitions') as string).trim()
-      : '';
-  const slotDefinitionRows = slotDefinitionsRaw.startsWith('[')
-    ? parseJsonRows<{
-        label: string;
-        startTime: string;
-        duration: unknown;
-        boardingLeadTime: unknown;
-        checkinCutoff: unknown;
-        appliesTo: string;
-        appliesToRefs: string;
-      }>(formData.get('slotDefinitions'))
-        .filter((row) => row.startTime)
-        .map((row, index) => ({
-          id: `slot-def-${index + 1}`,
-          label: row.label || null,
-          startTime: row.startTime || null,
-          duration: row.duration !== '' && row.duration !== null ? Number(row.duration) : null,
-          boardingLeadTime:
-            row.boardingLeadTime !== '' && row.boardingLeadTime !== null
-              ? Number(row.boardingLeadTime)
-              : null,
-          checkinCutoff:
-            row.checkinCutoff !== '' && row.checkinCutoff !== null
-              ? Number(row.checkinCutoff)
-              : null,
-          appliesTo: parseOptionalText(row.appliesTo) ?? 'all_dates',
-          appliesToRefs: parseOptionalText(row.appliesToRefs),
-        }))
-    : [];
-  const slotTemplatesRaw =
-    typeof formData.get('slotTemplates') === 'string'
-      ? (formData.get('slotTemplates') as string).trim()
-      : '';
-  const slotTemplateRows = slotTemplatesRaw.startsWith('[')
-    ? parseJsonRows<{
-        templateName: string;
-        startTime: string;
-        duration: unknown;
-        boardingLeadTime: unknown;
-        checkinCutoff: unknown;
-      }>(formData.get('slotTemplates'))
-        .filter((row) => row.templateName || row.startTime)
-        .map((row, index) => ({
-          id: `slot-template-${index + 1}`,
-          templateName: row.templateName || null,
-          startTime: row.startTime || null,
-          duration: row.duration !== '' && row.duration !== null ? Number(row.duration) : null,
-          boardingLeadTime:
-            row.boardingLeadTime !== '' && row.boardingLeadTime !== null
-              ? Number(row.boardingLeadTime)
-              : null,
-          checkinCutoff:
-            row.checkinCutoff !== '' && row.checkinCutoff !== null
-              ? Number(row.checkinCutoff)
-              : null,
-        }))
-    : [];
-  const derivedTimeSlots = slotDefinitionRows
-    .map((s) => s.startTime)
-    .filter((t): t is string => Boolean(t));
-  const languageModesRaw =
-    typeof formData.get('languageModes') === 'string'
-      ? (formData.get('languageModes') as string).trim()
-      : '';
-  const parsedLanguageModes = languageModesRaw.startsWith('[')
-    ? parseJsonRows<{
-        language: string;
-        inPerson: unknown;
-        audio: unknown;
-        written: unknown;
-      }>(formData.get('languageModes'))
-        .filter((row) => row.language)
-        .map((row) => ({
-          language: row.language,
-          inPerson: row.inPerson === true || row.inPerson === 'true',
-          audio: row.audio === true || row.audio === 'true',
-          written: row.written === true || row.written === 'true',
-        }))
-    : null;
-  const ctaCopy = parseOptionalText(formData.get('ctaCopy'));
+  const derivedTimeSlots = operatingWindows
+    .map((window) => window.startTime)
+    .filter((value): value is string => Boolean(value));
   const hasRecurrenceDetails =
     recurrenceFrequency !== 'manual' ||
     recurrenceInterval !== null ||
@@ -1021,11 +895,7 @@ async function buildOptionPayload(formData: FormData) {
     operatingWindows.length > 0 ||
     blackoutDates.length > 0;
   const hasCapacityRules =
-    capacityMode !== null ||
-    minGuests !== null ||
-    maxGuests !== null ||
-    perBookingMax !== null ||
-    slotOverrides.length > 0;
+    capacityMode !== null || minGuests !== null || maxGuests !== null || perBookingMax !== null;
 
   return {
     tourId: formData.get('tourId'),
@@ -1052,8 +922,6 @@ async function buildOptionPayload(formData: FormData) {
       derivedTimeSlots.length > 0
         ? derivedTimeSlots
         : normalizeMultilineInput(formData.get('timeSlots')),
-    summaryBullets: normalizeMultilineInput(formData.get('summaryBullets')),
-    availabilityNote: parseOptionalText(formData.get('availabilityNote')),
     meetingOverride:
       logisticsMode === 'meeting-point' ||
       meetingOverrideAddress ||
@@ -1092,7 +960,6 @@ async function buildOptionPayload(formData: FormData) {
           minGuests,
           maxGuests,
           perBookingMax,
-          slotOverrides,
         }
       : null,
     policyOverrides: undefined,
@@ -1100,24 +967,15 @@ async function buildOptionPayload(formData: FormData) {
     optionContent: {
       identity: {
         internalLabel,
-        optionType,
-        variantLabel,
         isPrivate: privateFlag,
-        isPremium: premiumFlag,
       },
       merchandising: {
-        whoItIsFor,
         durationOverride,
         durationValidityMode,
-        variantLabel,
-        differenceFromBase,
-        badgeOverride: merchandisingBadgeOverride,
-        ctaCopy,
       },
       pricing: {
         pricingBasis: pricingType,
         ageRangeIds,
-        ageRanges: selectedAgeRanges,
         travelerTypePricing,
         childMustBeWithAdult,
         pricingDateBlocks: parsePricingDateBlockRows(formData.get('pricingDateBlocks')),
@@ -1126,14 +984,7 @@ async function buildOptionPayload(formData: FormData) {
         availabilityType,
         timezone: scheduleTimezone,
         logisticsMode: logisticsMode ?? undefined,
-        datePlanIds,
-        datePlans: selectedDatePlans,
         ageRangeIds,
-        ageRanges: selectedAgeRanges,
-        seasonPresetIds,
-        seasonPresets: selectedSeasonPresets,
-        slotDefinitions: slotDefinitionRows.length > 0 ? slotDefinitionRows : undefined,
-        slotTemplates: slotTemplateRows.length > 0 ? slotTemplateRows : undefined,
         logistics:
           logisticsMode ||
           meetingAddresses.length > 0 ||
@@ -1182,20 +1033,16 @@ async function buildOptionPayload(formData: FormData) {
             : undefined,
       },
       guestExperience: {
-        guideModeNotes,
         guideMaterials:
           guideMaterials.length > 0
             ? guideMaterials.map((label, index) => ({
                 id: `guide-material-${index + 1}`,
                 label,
-                languages: guideMaterialLanguages,
               }))
             : undefined,
-        channelVisibilityLanguages,
         addons: addonRows,
         requiredQuestions,
         conditionalQuestions,
-        languageModes: parsedLanguageModes ?? undefined,
         accessibility: wheelchairAccessible ? { wheelchairAccessible: true } : undefined,
         skipTheLine: Object.values(skipTheLine).some(Boolean) ? skipTheLine : undefined,
       },
@@ -1478,8 +1325,6 @@ export async function createOptionStudioAction(
           meetingPoint: parsed.data.meetingPoint || null,
           languages: parsed.data.languages,
           timeSlots: parsed.data.timeSlots,
-          summaryBullets: parsed.data.summaryBullets,
-          availabilityNote: parsed.data.availabilityNote || null,
           meetingOverride: parsed.data.meetingOverride,
           pricingTiers: parsed.data.pricingTiers,
           scheduleRules: parsed.data.scheduleRules,
@@ -1574,8 +1419,6 @@ export async function updateOptionStudioAction(
           meetingPoint: parsed.data.meetingPoint || null,
           languages: parsed.data.languages,
           timeSlots: parsed.data.timeSlots,
-          summaryBullets: parsed.data.summaryBullets,
-          availabilityNote: parsed.data.availabilityNote || null,
           meetingOverride: parsed.data.meetingOverride,
           pricingTiers: parsed.data.pricingTiers,
           scheduleRules: parsed.data.scheduleRules,

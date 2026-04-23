@@ -101,11 +101,10 @@ describe('super-admin-studio-data', () => {
     expect(summary.aggregatedLogisticsSummary).toContain('Meeting and pickup vary by option');
     expect(summary.aggregatedLogisticsSummary).toContain('Pickup available on 1 active option(s)');
     expect(summary.aggregatedCancellationSummary).toBe('Free cancellation until 24h before start');
-    expect(summary.bookingQuestionsCount).toBe(5);
+    expect(summary.bookingQuestionsCount).toBe(4);
     expect(summary.bookingQuestions.map((item) => item.question)).toEqual([
       'Hotel name',
       'Child age',
-      'Pickup zone',
       'Hotel address',
       'Lead guest phone',
     ]);

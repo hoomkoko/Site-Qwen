@@ -7,21 +7,9 @@ describe('option-content', () => {
     const resolved = resolveOptionContent({
       identity: {
         internalLabel: 'ops-shared',
-        optionType: 'shared',
         privateFlag: false,
-        premiumFlag: true,
-      },
-      sellableSummary: {
-        variantLabel: 'Shared',
-        merchandisingBadgeOverride: 'Best seller',
-        differenceFromBase: 'Open-group departure',
-      },
-      languageGuide: {
-        guideModeNotes: 'Live guide on board',
-        channelVisibilityLanguages: ['English', 'Turkish'],
       },
       addonsAndQuestions: {
-        ctaCopy: 'Reserve shared option',
         addons: [{ label: 'Hotel pickup', amount: 15, pricingMode: 'one_time' }],
         requiredQuestions: [{ question: 'Hotel name', hint: 'Needed for pickup' }],
         conditionalQuestions: [{ question: 'Child age', condition: 'when childCount > 0' }],
@@ -36,24 +24,13 @@ describe('option-content', () => {
 
     expect(resolved.identity).toMatchObject({
       internalLabel: 'ops-shared',
-      optionType: 'shared',
-      premiumFlag: true,
     });
-    expect(resolved.merchandising).toMatchObject({
-      variantLabel: 'Shared',
-      merchandisingBadgeOverride: 'Best seller',
-      ctaCopy: 'Reserve shared option',
-    });
-    expect(resolved.merchandising).not.toHaveProperty('addons');
-    expect(resolved.merchandising).not.toHaveProperty('requiredQuestions');
+    expect(resolved.merchandising).toBeNull();
     expect(resolved.guestExperience).toMatchObject({
-      guideModeNotes: 'Live guide on board',
-      channelVisibilityLanguages: ['English', 'Turkish'],
       addons: [{ label: 'Hotel pickup', amount: 15, pricingMode: 'one_time' }],
       requiredQuestions: [{ question: 'Hotel name', hint: 'Needed for pickup' }],
       conditionalQuestions: [{ question: 'Child age', condition: 'when childCount > 0' }],
     });
-    expect(resolved.guestExperience).not.toHaveProperty('ctaCopy');
     expect(resolved.release).toMatchObject({
       manualSoldOutOverride: true,
     });
