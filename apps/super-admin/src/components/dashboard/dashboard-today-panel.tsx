@@ -12,21 +12,23 @@ export interface TodayItem {
 }
 
 export function DashboardTodayPanel({ items }: { items: TodayItem[] }) {
+  const todayLabel = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
   if (items.length === 0) {
     return (
       <section className="ds-today-panel" aria-label="Today">
         <div className="ds-today-header">
-          <h2>Today</h2>
-          <span className="ds-today-date">
-            {new Date().toLocaleDateString('en-GB', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}
-          </span>
+          <div>
+            <h2>Live today</h2>
+            <p className="ds-section-subtle">No scheduled activity for today.</p>
+          </div>
+          <span className="ds-today-date">{todayLabel}</span>
         </div>
-        <p className="ds-today-empty">No scheduled activity for today.</p>
       </section>
     );
   }
@@ -34,35 +36,34 @@ export function DashboardTodayPanel({ items }: { items: TodayItem[] }) {
   return (
     <section className="ds-today-panel" aria-label="Today">
       <div className="ds-today-header">
-        <h2>Today</h2>
-        <span className="ds-today-date">
-          {new Date().toLocaleDateString('en-GB', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-          })}
-        </span>
+        <div>
+          <h2>Live today</h2>
+          <p className="ds-section-subtle">Current-day pace and commercial intake.</p>
+        </div>
+        <span className="ds-today-date">{todayLabel}</span>
       </div>
+
       <div className="ds-today-grid">
         {items.map((item) => {
-          const inner = (
+          const content = (
             <div className="ds-today-card" data-severity={item.severity ?? 'info'}>
               <span className="ds-today-card-label">{item.label}</span>
               <strong className="ds-today-card-value">{item.value}</strong>
-              {item.detail && <span className="ds-today-card-detail">{item.detail}</span>}
-              {item.severity && (
-                <SeverityBadge severity={item.severity}>{item.severity}</SeverityBadge>
-              )}
+              {item.detail ? <span className="ds-today-card-detail">{item.detail}</span> : null}
+              {item.severity ? (
+                <div className="ds-today-card-badge">
+                  <SeverityBadge severity={item.severity}>{item.severity}</SeverityBadge>
+                </div>
+              ) : null}
             </div>
           );
 
           return item.href ? (
             <Link key={item.id} href={item.href} className="ds-today-card-link">
-              {inner}
+              {content}
             </Link>
           ) : (
-            <div key={item.id}>{inner}</div>
+            <div key={item.id}>{content}</div>
           );
         })}
       </div>

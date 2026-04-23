@@ -2222,3 +2222,861 @@ dialog::backdrop {
   background: var(--surface-content);
   border-color: var(--color-border-subtle);
 }
+
+/* ---------------------------------------------------------------------------
+   Dashboard refresh
+   --------------------------------------------------------------------------- */
+
+.ds-page {
+  gap: 18px;
+}
+
+.ds-overview-board {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 26px;
+  border-radius: 24px;
+  background: #0f1724;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.18);
+}
+
+.ds-overview-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.ds-overview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 760px;
+}
+
+.ds-overview-kicker {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(45, 212, 191, 0.14);
+  color: #7dd3fc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ds-overview-copy h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 5vw, 3.35rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #f8fafc;
+}
+
+.ds-overview-description {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: rgba(226, 232, 240, 0.82);
+}
+
+.ds-overview-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ds-overview-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: rgba(226, 232, 240, 0.88);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ds-overview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ds-overview-action-primary,
+.ds-overview-action-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.ds-overview-action-primary {
+  background: #ecfeff;
+  color: #0f1724;
+  box-shadow: 0 10px 22px rgba(94, 234, 212, 0.18);
+}
+
+.ds-overview-action-secondary {
+  background: transparent;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+}
+
+.ds-overview-action-primary:hover,
+.ds-overview-action-secondary:hover {
+  transform: translateY(-1px);
+}
+
+.ds-overview-toolbar {
+  padding-top: 16px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.ds-overview-board .ds-date-range-bar {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.ds-overview-board .ds-date-presets {
+  background: rgba(30, 41, 59, 0.92);
+  padding: 4px;
+}
+
+.ds-overview-board .ds-date-preset-btn {
+  color: rgba(226, 232, 240, 0.72);
+}
+
+.ds-overview-board .ds-date-preset-btn[data-active='true'] {
+  background: #f8fafc !important;
+  color: #0f1724 !important;
+  box-shadow: none;
+}
+
+.ds-overview-board .ds-date-preset-btn:hover:not([data-active='true']) {
+  background: rgba(148, 163, 184, 0.12);
+  color: #f8fafc;
+}
+
+.ds-overview-board .ds-compare-toggle,
+.ds-overview-board .ds-refresh-btn {
+  color: rgba(226, 232, 240, 0.82);
+}
+
+.ds-overview-board .ds-refresh-btn {
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(30, 41, 59, 0.92);
+}
+
+.ds-overview-board .ds-refresh-btn:hover {
+  background: rgba(51, 65, 85, 0.92);
+}
+
+.ds-overview-board .ds-custom-range-controls input[type='date'] {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(30, 41, 59, 0.92);
+  color: #f8fafc;
+}
+
+.ds-overview-board .ds-custom-range-apply {
+  min-height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: #38bdf8;
+  color: #082032;
+  font-weight: 700;
+}
+
+.ds-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ds-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 132px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.52);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    border-color 140ms ease;
+}
+
+.ds-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.22);
+}
+
+.ds-kpi-card[data-tone='success'] {
+  border-color: rgba(52, 211, 153, 0.24);
+}
+
+.ds-kpi-card[data-tone='accent'] {
+  border-color: rgba(96, 165, 250, 0.24);
+}
+
+.ds-kpi-card[data-tone='warning'] {
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.ds-kpi-card[data-tone='danger'] {
+  border-color: rgba(251, 113, 133, 0.3);
+}
+
+.ds-kpi-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ds-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.68);
+}
+
+.ds-kpi-value {
+  font-size: 1.95rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #f8fafc;
+}
+
+.ds-kpi-delta {
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ds-kpi-delta[data-tone='up'] {
+  color: #34d399;
+}
+
+.ds-kpi-delta[data-tone='down'] {
+  color: #fb7185;
+}
+
+.ds-kpi-delta[data-tone='muted'] {
+  color: rgba(226, 232, 240, 0.56);
+}
+
+.ds-kpi-note {
+  margin: auto 0 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: rgba(226, 232, 240, 0.7);
+}
+
+.ds-signal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ds-needs-attention,
+.ds-today-panel,
+.ds-quick-launch,
+.ds-pending-tasks,
+.ds-recent-bookings,
+.ds-tours-attention {
+  padding: 22px 24px;
+  border-radius: 22px;
+  border: 1px solid rgba(203, 213, 225, 0.86);
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+}
+
+.ds-section-subtle {
+  margin: 6px 0 0;
+  color: #607186;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.ds-needs-attention-header,
+.ds-today-header,
+.ds-quick-launch-header,
+.ds-section-header,
+.ds-pending-tasks-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.ds-needs-attention-header h2,
+.ds-today-header h2,
+.ds-quick-launch-header h2,
+.ds-section-header h2,
+.ds-pending-tasks-header h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #10233a;
+}
+
+.ds-needs-attention-count,
+.ds-today-date {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #eef4fb;
+  color: #47627b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ds-needs-attention-grid,
+.ds-today-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ds-attention-card,
+.ds-today-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 154px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid #d7e3ef;
+  background: #fcfdff;
+  text-decoration: none;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    border-color 140ms ease;
+}
+
+.ds-attention-card:hover,
+.ds-today-card-link:hover .ds-today-card {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 32px rgba(15, 23, 42, 0.08);
+}
+
+.ds-attention-card[data-severity='blocker'] {
+  box-shadow: inset 0 3px 0 #fb7185;
+}
+
+.ds-attention-card[data-severity='warning'] {
+  box-shadow: inset 0 3px 0 #f59e0b;
+}
+
+.ds-attention-card[data-severity='info'],
+.ds-today-card[data-severity='info'] {
+  box-shadow: inset 0 3px 0 #60a5fa;
+}
+
+.ds-today-card[data-severity='warning'] {
+  box-shadow: inset 0 3px 0 #f59e0b;
+}
+
+.ds-today-card[data-severity='blocker'] {
+  box-shadow: inset 0 3px 0 #fb7185;
+}
+
+.ds-attention-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ds-attention-card-title,
+.ds-today-card-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #58708a;
+}
+
+.ds-attention-card-count,
+.ds-today-card-value {
+  font-size: 2rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #10233a;
+}
+
+.ds-attention-card-detail,
+.ds-today-card-detail {
+  margin: 0;
+  color: #607186;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.ds-attention-card-footer,
+.ds-today-card-badge {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ds-attention-card-link {
+  color: #24557f;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ds-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  grid-template-areas:
+    'main cancel'
+    'main funnel';
+  gap: 16px;
+  align-items: stretch;
+}
+
+.ds-analytics-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px 24px;
+  border-radius: 24px;
+  background: #0f1724;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 26px 52px rgba(15, 23, 42, 0.18);
+}
+
+.ds-analytics-panel-main {
+  grid-area: main;
+}
+
+.ds-analytics-panel-cancel {
+  grid-area: cancel;
+}
+
+.ds-analytics-panel-funnel {
+  grid-area: funnel;
+}
+
+.ds-analytics-panel[data-emphasis='high'] {
+  border-color: rgba(125, 211, 252, 0.34);
+  box-shadow:
+    0 26px 52px rgba(15, 23, 42, 0.2),
+    0 0 0 1px rgba(125, 211, 252, 0.12);
+}
+
+.ds-analytics-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.ds-analytics-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 580px;
+}
+
+.ds-analytics-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(186, 230, 253, 0.7);
+}
+
+.ds-analytics-title-block h2 {
+  margin: 0;
+  font-size: 1.38rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #f8fafc;
+}
+
+.ds-analytics-title-block p {
+  margin: 0;
+  max-width: 58ch;
+  color: rgba(226, 232, 240, 0.76);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.ds-analytics-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(160px, 1fr));
+  gap: 10px;
+  min-width: min(100%, 360px);
+}
+
+.ds-analytics-stat-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(100%, 240px);
+}
+
+.ds-analytics-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.ds-analytics-stat span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.62);
+}
+
+.ds-analytics-stat strong {
+  color: #f8fafc;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ds-analytics-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.ds-analytics-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(226, 232, 240, 0.72);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ds-analytics-legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.ds-analytics-legend-swatch-revenue {
+  background: #34d399;
+}
+
+.ds-analytics-legend-swatch-bookings {
+  background: #60a5fa;
+}
+
+.ds-analytics-legend-swatch-compare {
+  background: linear-gradient(90deg, #cbd5e1 0 50%, transparent 50% 100%);
+  background-size: 8px 100%;
+}
+
+.ds-analytics-chart-shell {
+  width: 100%;
+  min-width: 0;
+}
+
+.ds-analytics-chart-shell-main {
+  height: 340px;
+}
+
+.ds-analytics-chart-shell-compact,
+.ds-analytics-chart-shell-funnel {
+  height: 220px;
+}
+
+.ds-analytics-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: rgba(226, 232, 240, 0.72);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ds-chart-tooltip {
+  min-width: 196px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(2, 6, 23, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 16px 32px rgba(2, 6, 23, 0.35);
+  color: #e2e8f0;
+}
+
+.ds-chart-tooltip strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #f8fafc;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.ds-chart-tooltip-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.ds-chart-tooltip-grid span:nth-child(odd) {
+  color: rgba(226, 232, 240, 0.68);
+}
+
+.ds-funnel-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ds-funnel-stage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.ds-funnel-stage-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: rgba(226, 232, 240, 0.78);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.ds-funnel-stage-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ds-funnel-stage-row strong {
+  color: #f8fafc;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ds-quick-launch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ds-quick-launch-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid #d7e3ef;
+  background: #fcfdff;
+  text-decoration: none;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.ds-quick-launch-row:hover {
+  transform: translateY(-1px);
+  border-color: #9dc3eb;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08);
+}
+
+.ds-quick-launch-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #e8f0fa;
+  color: #244866;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.ds-quick-launch-content strong {
+  display: block;
+  color: #10233a;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.ds-quick-launch-content span {
+  display: block;
+  margin-top: 4px;
+  color: #607186;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.s2d-ops-grid,
+.s2d-two-column-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.s2d-ops-grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 0.9fr);
+}
+
+.s2d-two-column-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ds-pending-tasks .data-table-wrapper,
+.ds-recent-bookings .data-table-wrapper,
+.ds-tours-attention .data-table-wrapper {
+  border-radius: 16px;
+  overflow: auto;
+  border: 1px solid #d7e3ef;
+  background: #fbfdff;
+}
+
+.ds-pending-table th,
+.ds-recent-bookings-table th,
+.ds-tours-attention-table th {
+  background: #f3f7fb;
+  color: #58708a;
+}
+
+.ds-pending-table td,
+.ds-recent-bookings-table td,
+.ds-tours-attention-table td {
+  background: #fbfdff;
+}
+
+@media (max-width: 1160px) {
+  .ds-overview-top,
+  .ds-overview-board .ds-date-range-bar,
+  .s2d-ops-grid,
+  .s2d-two-column-grid,
+  .ds-signal-grid,
+  .ds-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-overview-top,
+  .ds-overview-board .ds-date-range-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ds-overview-actions {
+    justify-content: flex-start;
+  }
+
+  .ds-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ds-analytics-grid {
+    grid-template-areas:
+      'main'
+      'cancel'
+      'funnel';
+  }
+}
+
+@media (max-width: 720px) {
+  .ds-overview-board,
+  .ds-needs-attention,
+  .ds-today-panel,
+  .ds-quick-launch,
+  .ds-pending-tasks,
+  .ds-recent-bookings,
+  .ds-tours-attention,
+  .ds-analytics-panel {
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .ds-kpi-strip,
+  .ds-needs-attention-grid,
+  .ds-today-grid,
+  .ds-analytics-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-overview-meta-strip,
+  .ds-analytics-legend {
+    gap: 8px;
+  }
+
+  .ds-overview-action-primary,
+  .ds-overview-action-secondary {
+    width: 100%;
+  }
+
+  .ds-attention-card,
+  .ds-today-card {
+    min-height: 0;
+  }
+
+  .ds-analytics-chart-shell-main {
+    height: 280px;
+  }
+
+  .ds-analytics-chart-shell-compact,
+  .ds-analytics-chart-shell-funnel {
+    height: 200px;
+  }
+}

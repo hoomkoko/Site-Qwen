@@ -350,6 +350,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       value: formatTRY(netRevenue),
       delta: deltaLabel(window.compareEnabled, netRevenue, netRevenuePrev),
       detail: 'Net revenue after cancellation',
+      href: '/reporting',
+      tone: 'success',
     },
     {
       key: 'bookings',
@@ -357,6 +359,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       value: bookingCount.toLocaleString(),
       delta: deltaLabel(window.compareEnabled, bookingCount, bookingPrev),
       detail: 'Bookings in selected range',
+      href: '/bookings',
+      tone: 'accent',
     },
     {
       key: 'cancellation',
@@ -369,6 +373,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       ),
       severity: cancellationRate >= 20 ? 'blocker' : cancellationRate >= 12 ? 'warning' : 'info',
       severityLabel: `${cancelled} cancellations`,
+      href: '/bookings?status=cancelled',
+      tone: cancellationRate >= 20 ? 'danger' : cancellationRate >= 12 ? 'warning' : 'accent',
     },
     {
       key: 'pending',
@@ -380,6 +386,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         prevIssues + prevReviewPending + brokenMediaTours.length + unpublishedHomepageChanges.length
       ),
       detail: 'Operational queue items',
+      href: '/bookings?issueState=actionable',
+      tone: 'neutral',
     },
   ];
 
@@ -435,19 +443,35 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   return (
     <div className="cp-page ds-page">
       {/* ── Header ── */}
-      <div className="ds-page-header-block">
-        <ControlPageHeader
-          eyebrow="SeaLand"
-          title="Dashboard"
-          description="Operational overview for SeaLand storefront"
-          meta={`Range: ${window.label}${window.compareEnabled ? ` (${window.compareLabel})` : ''} - ${bookingsRes.value.pagination.total.toLocaleString()} bookings indexed`}
-          actions={
-            <Link href="/bookings?status=pending" className="control-secondary-link">
+      <section className="ds-overview-board" aria-label="Dashboard overview">
+        <div className="ds-overview-top">
+          <div className="ds-overview-copy">
+            <span className="ds-overview-kicker">SeaLand operations</span>
+            <h1>Dashboard</h1>
+            <p className="ds-overview-description">
+              Monitor booking flow, revenue movement, catalog risk, and operator queues from one
+              working surface.
+            </p>
+            <div className="ds-overview-meta-strip" aria-label="Dashboard scope">
+              <span className="ds-overview-meta-pill">Range: {window.label}</span>
+              <span className="ds-overview-meta-pill">
+                {window.compareEnabled ? window.compareLabel : 'Comparison off'}
+              </span>
+              <span className="ds-overview-meta-pill">
+                {bookingsRes.value.pagination.total.toLocaleString()} bookings indexed
+              </span>
+            </div>
+          </div>
+          <div className="ds-overview-actions">
+            <Link href="/bookings?issueState=actionable" className="ds-overview-action-primary">
               Booking issues
             </Link>
-          }
-        />
-        <div className="s2d-header-controls">
+            <Link href="/reporting" className="ds-overview-action-secondary">
+              Reporting
+            </Link>
+          </div>
+        </div>
+        <div className="s2d-header-controls ds-overview-toolbar">
           <DashboardDateRange
             current={window.key}
             compareEnabled={window.compareEnabled}
@@ -455,16 +479,18 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             customTo={window.toInput}
           />
         </div>
-      </div>
+        <DashboardKpiStrip cards={kpiCards} />
+      </section>
 
       {/* ── Needs attention ── */}
-      <DashboardNeedsAttention items={needsAttention} />
+      <div className="ds-signal-grid">
+        <DashboardNeedsAttention items={needsAttention} />
 
-      {/* ── Today ── */}
-      <DashboardTodayPanel items={todayItems} />
+        {/* ── Today ── */}
+        <DashboardTodayPanel items={todayItems} />
+      </div>
 
       {/* ── KPIs ── */}
-      <DashboardKpiStrip cards={kpiCards} />
 
       {/* ── Trend charts ── */}
       <DashboardChartGrid
@@ -482,7 +508,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           cancellationRate,
           cancelled,
           funnelOverall,
-          emphasis,
+          emphasis: [...emphasis],
         }}
       />
 
@@ -493,10 +519,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       </div>
 
       {/* ── Recent bookings ── */}
-      <DashboardRecentBookings bookings={currentBookings} />
+      <div className="s2d-two-column-grid">
+        <DashboardRecentBookings bookings={currentBookings} />
 
-      {/* ── Tours attention ── */}
-      <DashboardToursAttention tours={toursAttention} error={toursError} />
+        {/* ── Tours attention ── */}
+        <DashboardToursAttention tours={toursAttention} error={toursError} />
+      </div>
     </div>
   );
 }

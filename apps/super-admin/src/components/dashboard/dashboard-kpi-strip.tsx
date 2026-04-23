@@ -1,4 +1,4 @@
-import { SeverityBadge } from '@/components/ui/control-plane-primitives';
+import Link from 'next/link';
 
 export interface KpiCardData {
   key: string;
@@ -8,27 +8,51 @@ export interface KpiCardData {
   detail?: string;
   severity?: 'blocker' | 'warning' | 'info';
   severityLabel?: string;
+  href?: string;
+  tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
+}
+
+function getDeltaTone(delta?: string) {
+  if (!delta || delta === 'Compare off') return 'muted';
+  if (delta.startsWith('+')) return 'up';
+  if (delta.startsWith('-')) return 'down';
+  return 'muted';
 }
 
 export function DashboardKpiStrip({ cards }: { cards: KpiCardData[] }) {
   return (
-    <section className="metric-strip cp-metric-strip s2d-kpi-strip" aria-label="Dashboard KPIs">
-      {cards.map((card) => (
-        <article key={card.key} className="metric-tile s2d-kpi-card">
-          <div className="s2d-kpi-row">
-            <span>{card.label}</span>
-            {card.delta && <span className="s2d-kpi-delta">{card.delta}</span>}
-          </div>
-          <strong>{card.value}</strong>
-          {card.severity && card.severityLabel ? (
-            <small>
-              <SeverityBadge severity={card.severity}>{card.severityLabel}</SeverityBadge>
-            </small>
-          ) : card.detail ? (
-            <small>{card.detail}</small>
-          ) : null}
-        </article>
-      ))}
+    <section className="ds-kpi-strip" aria-label="Dashboard KPIs">
+      {cards.map((card) => {
+        const content = (
+          <>
+            <div className="ds-kpi-card-head">
+              <span className="ds-kpi-label">{card.label}</span>
+              {card.delta ? (
+                <span className="ds-kpi-delta" data-tone={getDeltaTone(card.delta)}>
+                  {card.delta}
+                </span>
+              ) : null}
+            </div>
+            <strong className="ds-kpi-value">{card.value}</strong>
+            <p className="ds-kpi-note">{card.severityLabel ?? card.detail ?? ' '}</p>
+          </>
+        );
+
+        return card.href ? (
+          <Link
+            key={card.key}
+            href={card.href}
+            className="ds-kpi-card"
+            data-tone={card.tone ?? 'neutral'}
+          >
+            {content}
+          </Link>
+        ) : (
+          <article key={card.key} className="ds-kpi-card" data-tone={card.tone ?? 'neutral'}>
+            {content}
+          </article>
+        );
+      })}
     </section>
   );
 }
