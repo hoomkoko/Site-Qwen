@@ -1,5 +1,474 @@
 /*
- * Settings surface — operational masters, feature flags, season plans, pickup zones.
+ * Settings surface - operational masters, feature flags, season plans, pickup zones.
  *
  * Owns: .settings-*, .feature-flag-*, .operational-masters-* classes.
  */
+
+.sa-settings-page {
+  gap: var(--space-5);
+}
+
+.sa-settings-tab-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sa-settings-tab-list {
+  width: 100%;
+}
+
+.sa-settings-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sa-settings-tab-count {
+  min-width: 26px;
+  padding-inline: 8px;
+}
+
+.sa-settings-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.sa-settings-main {
+  min-width: 0;
+}
+
+.sa-settings-editor-panel,
+.sa-settings-flag-editor,
+.sa-settings-flag-list,
+.sa-settings-rail {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sa-settings-form,
+.sa-settings-flag-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.sa-settings-field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.sa-settings-field-grid[data-compact='true'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.sa-settings-field-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(248, 250, 252, 0.66);
+}
+
+.sa-settings-field-card--full {
+  grid-column: 1 / -1;
+}
+
+.sa-settings-field-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sa-settings-field-badges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.sa-settings-field-label {
+  display: block;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: var(--leading-body);
+}
+
+.sa-settings-field-copy {
+  margin: 4px 0 0;
+  max-width: 64ch;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.sa-settings-input,
+.sa-settings-textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.sa-settings-input {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+}
+
+.sa-settings-input--compact {
+  max-width: 120px;
+}
+
+.sa-settings-textarea {
+  min-height: 116px;
+  padding: 10px var(--space-3);
+  resize: vertical;
+}
+
+.sa-settings-input::placeholder,
+.sa-settings-textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+.sa-settings-input:hover,
+.sa-settings-textarea:hover {
+  border-color: var(--color-border-strong);
+}
+
+.sa-settings-input:focus,
+.sa-settings-textarea:focus {
+  outline: none;
+  border-color: rgba(59, 130, 246, 0.44);
+  background: #ffffff;
+  box-shadow: var(--focus-ring);
+}
+
+.sa-settings-input:disabled,
+.sa-settings-textarea:disabled {
+  background: rgba(241, 245, 249, 0.72);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.sa-settings-field-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-helper);
+  line-height: var(--leading-helper);
+}
+
+.sa-settings-field-meta span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sa-settings-field-meta span + span::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+
+.sa-settings-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.sa-settings-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sa-settings-form-message {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+}
+
+.sa-settings-form-message[data-status='success'] {
+  color: var(--success);
+}
+
+.sa-settings-form-message[data-status='error'] {
+  color: var(--danger);
+}
+
+.sa-settings-rail {
+  position: sticky;
+  top: calc(var(--toolbar-height) + var(--space-4));
+}
+
+.sa-settings-rail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sa-settings-note-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(248, 250, 252, 0.72);
+}
+
+.sa-settings-note-card > strong {
+  color: var(--text-primary);
+  font-size: var(--text-body);
+}
+
+.sa-settings-note-list,
+.sa-settings-history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-settings-note-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+}
+
+.sa-settings-note-list li {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sa-settings-note-list li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-top: 0.55em;
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--accent-secondary);
+}
+
+.sa-settings-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+}
+
+.sa-settings-stat-row span {
+  min-width: 0;
+}
+
+.sa-settings-rail-caption {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-helper);
+  line-height: var(--leading-helper);
+}
+
+.sa-settings-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sa-settings-history-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.sa-settings-history-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.sa-settings-history-list div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sa-settings-history-list strong {
+  color: var(--text-primary);
+  font-size: var(--text-body);
+}
+
+.sa-settings-history-list span {
+  color: var(--text-secondary);
+  font-size: var(--text-helper);
+}
+
+.sa-settings-flags-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.42fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.sa-settings-flag-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sa-settings-flag-list-item {
+  appearance: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.sa-settings-flag-list-item:hover,
+.sa-settings-flag-list-item[data-active='true'] {
+  border-color: rgba(59, 130, 246, 0.24);
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.sa-settings-flag-list-item > div:first-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sa-settings-flag-list-item strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sa-settings-flag-list-item span {
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: var(--text-helper);
+}
+
+.sa-settings-flag-list-meta {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.sa-settings-variant-block,
+.sa-settings-flag-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(248, 250, 252, 0.66);
+}
+
+.sa-settings-variant-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sa-settings-variant-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+@media (max-width: 1180px) {
+  .sa-settings-body,
+  .sa-settings-flags-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sa-settings-rail {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .sa-settings-field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sa-settings-field-head,
+  .sa-settings-form-footer,
+  .sa-settings-variant-row {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+
+  .sa-settings-form-footer,
+  .sa-settings-field-head {
+    flex-direction: column;
+  }
+
+  .sa-settings-field-badges {
+    justify-content: flex-start;
+  }
+
+  .sa-settings-input--compact {
+    max-width: none;
+  }
+}

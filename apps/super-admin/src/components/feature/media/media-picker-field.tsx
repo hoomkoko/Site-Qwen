@@ -106,6 +106,20 @@ function filterAssets(
   });
 }
 
+function buildInlineUploadPayload(files: FileList | null, uploadCategory?: string) {
+  const payload = new FormData();
+  payload.set('category', uploadCategory ?? '');
+  payload.set('author', 'Tour studio');
+
+  Array.from(files ?? []).forEach((file) => {
+    if (file.size > 0) {
+      payload.append('files', file);
+    }
+  });
+
+  return payload;
+}
+
 function AssetFlags({ asset }: { asset: MediaPickerAsset }) {
   return (
     <div className="mpf-asset-flags">
@@ -291,9 +305,7 @@ export function MediaPickerField({
         <button type="button" className="mpf-browse-btn" onClick={() => setModalOpen(true)}>
           Browse Library
         </button>
-        <form action={uploadAction} className="mpf-inline-upload-form">
-          <input type="hidden" name="category" value={uploadCategory ?? ''} />
-          <input type="hidden" name="author" value="Tour studio" />
+        <div className="mpf-inline-upload-form">
           <input
             ref={uploadInputRef}
             type="file"
@@ -301,9 +313,9 @@ export function MediaPickerField({
             accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
             className="mpf-upload-input"
             onChange={(event) => {
-              const form = event.currentTarget.form;
-              if (!form || !event.currentTarget.files?.length) return;
-              form.requestSubmit();
+              if (!event.currentTarget.files?.length) return;
+              uploadAction(buildInlineUploadPayload(event.currentTarget.files, uploadCategory));
+              event.currentTarget.value = '';
             }}
           />
           <button
@@ -313,7 +325,7 @@ export function MediaPickerField({
           >
             Upload
           </button>
-        </form>
+        </div>
       </div>
       {uploadState.status !== 'idle' && uploadState.message ? (
         <p className={`form-alert form-alert-${uploadState.status}`}>{uploadState.message}</p>
@@ -616,9 +628,7 @@ export function MediaPickerMultiField({
           ? 'Browse Media Library'
           : `Browse Media Library (${selectedCount} selected)`}
       </button>
-      <form action={uploadAction} className="mpf-inline-upload-form">
-        <input type="hidden" name="category" value={uploadCategory ?? ''} />
-        <input type="hidden" name="author" value="Tour studio" />
+      <div className="mpf-inline-upload-form">
         <input
           ref={uploadInputRef}
           type="file"
@@ -627,9 +637,9 @@ export function MediaPickerMultiField({
           multiple
           className="mpf-upload-input"
           onChange={(event) => {
-            const form = event.currentTarget.form;
-            if (!form || !event.currentTarget.files?.length) return;
-            form.requestSubmit();
+            if (!event.currentTarget.files?.length) return;
+            uploadAction(buildInlineUploadPayload(event.currentTarget.files, uploadCategory));
+            event.currentTarget.value = '';
           }}
         />
         <button
@@ -639,7 +649,7 @@ export function MediaPickerMultiField({
         >
           Upload
         </button>
-      </form>
+      </div>
       {uploadState.status !== 'idle' && uploadState.message ? (
         <p className={`form-alert form-alert-${uploadState.status}`}>{uploadState.message}</p>
       ) : null}
