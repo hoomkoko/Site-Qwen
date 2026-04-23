@@ -1573,6 +1573,43 @@ function statusForTourQuickAction(action: TourQuickStatusAction) {
       : 'draft';
 }
 
+function getTourContentAdmin(content: unknown) {
+  const tourContent =
+    content && typeof content === 'object' && !Array.isArray(content)
+      ? (content as Record<string, unknown>)
+      : {};
+  const admin =
+    tourContent.admin && typeof tourContent.admin === 'object' && !Array.isArray(tourContent.admin)
+      ? (tourContent.admin as Record<string, unknown>)
+      : {};
+
+  return { tourContent, admin };
+}
+
+async function updateTourTrashState(tourId: string, action: 'archive' | 'unarchive') {
+  const detail = await fetchAdminGateway<Record<string, unknown>>(`/api/admin/tours/${tourId}`);
+  const { tourContent, admin } = getTourContentAdmin(detail.tourContent);
+  const nextAdmin: Record<string, unknown> = { ...admin };
+
+  if (action === 'archive') {
+    nextAdmin.trashedAt = new Date().toISOString();
+    nextAdmin.visibilityOverride = 'hidden';
+  } else {
+    delete nextAdmin.trashedAt;
+  }
+
+  await fetchAdminGateway(`/api/admin/tours/${tourId}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      status: statusForTourQuickAction(action),
+      tourContent: {
+        ...tourContent,
+        admin: nextAdmin,
+      },
+    }),
+  });
+}
+
 export async function updateTourQuickAction(formData: FormData) {
   await requireToursSurfaceAccess();
   const parsed = superAdminTourQuickActionSchema.safeParse({
@@ -1621,10 +1658,14 @@ export async function updateTourQuickAction(formData: FormData) {
     };
   }
 
-  await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
-    method: 'PUT',
-    body: JSON.stringify({ status: statusForTourQuickAction(parsed.data.action) }),
-  });
+  if (parsed.data.action === 'archive' || parsed.data.action === 'unarchive') {
+    await updateTourTrashState(parsed.data.tourId, parsed.data.action);
+  } else {
+    await fetchAdminGateway(`/api/admin/tours/${parsed.data.tourId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: statusForTourQuickAction(parsed.data.action) }),
+    });
+  }
 
   revalidateCatalogPaths(parsed.data.tourId);
   return {
@@ -1652,18 +1693,9 @@ export async function updateTourInlineFieldAction(formData: FormData) {
   const detail = await fetchAdminGateway<Record<string, unknown>>(
     `/api/admin/tours/${tourId.trim()}`
   );
-  const currentTourContent =
-    detail.tourContent &&
-    typeof detail.tourContent === 'object' &&
-    !Array.isArray(detail.tourContent)
-      ? (detail.tourContent as Record<string, unknown>)
-      : {};
-  const currentAdmin =
-    currentTourContent.admin &&
-    typeof currentTourContent.admin === 'object' &&
-    !Array.isArray(currentTourContent.admin)
-      ? (currentTourContent.admin as Record<string, unknown>)
-      : {};
+  const { tourContent: currentTourContent, admin: currentAdmin } = getTourContentAdmin(
+    detail.tourContent
+  );
   const nextAdmin: Record<string, unknown> = { ...currentAdmin };
 
   if (field === 'status') {
@@ -1744,14 +1776,18 @@ export async function updateToursBatchAction(formData: FormData) {
 
   const nextStatus = statusForTourQuickAction(action);
 
-  await Promise.all(
-    selectedTourIds.map((tourId) =>
-      fetchAdminGateway(`/api/admin/tours/${tourId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ status: nextStatus }),
-      })
-    )
-  );
+  if (action === 'archive' || action === 'unarchive') {
+    await Promise.all(selectedTourIds.map((tourId) => updateTourTrashState(tourId, action)));
+  } else {
+    await Promise.all(
+      selectedTourIds.map((tourId) =>
+        fetchAdminGateway(`/api/admin/tours/${tourId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ status: nextStatus }),
+        })
+      )
+    );
+  }
 
   for (const tourId of selectedTourIds) {
     revalidateCatalogPaths(tourId);

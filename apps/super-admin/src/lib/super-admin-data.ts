@@ -177,6 +177,7 @@ function readCatalogAdminOverrides(record: AdminGatewayTourRecord) {
     typeof admin?.lifecycleOverride === 'string' ? admin.lifecycleOverride : '';
   const visibilityOverride =
     typeof admin?.visibilityOverride === 'string' ? admin.visibilityOverride : '';
+  const trashedAt = typeof admin?.trashedAt === 'string' ? admin.trashedAt : '';
 
   return {
     lifecycleOverride:
@@ -191,6 +192,7 @@ function readCatalogAdminOverrides(record: AdminGatewayTourRecord) {
       visibilityOverride === 'limited'
         ? (visibilityOverride as TourVisibility)
         : null,
+    trashedAt: trashedAt.trim().length > 0 ? trashedAt : null,
   };
 }
 
@@ -383,16 +385,19 @@ function deriveNextAction(record: AdminGatewayTourRecord, lifecycle: TourLifecyc
 
 function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
   const lifecycle = deriveLifecycle(record);
-  const { visibilityOverride } = readCatalogAdminOverrides(record);
+  const { visibilityOverride, trashedAt } = readCatalogAdminOverrides(record);
   const hasScheduledRelease = releaseQueue.some((item) => item.title === record.title);
   const { health: mediaHealth, hint: mediaHealthHint } = deriveMediaHealth(record);
   const priceBand = formatPriceBand(record);
+  const catalogStatus = record.status ?? 'unknown';
+  const isLegacyArchived =
+    catalogStatus.toLowerCase() === 'inactive' && visibilityOverride !== 'hidden';
 
   return {
     id: record.id,
     title: record.title,
-    catalogStatus: record.status ?? 'unknown',
-    isTrashed: (record.status ?? '').toLowerCase() === 'inactive',
+    catalogStatus,
+    isTrashed: Boolean(trashedAt) || isLegacyArchived,
     city: record.location?.name ?? 'Unassigned location',
     category: record.category?.name ?? 'Uncategorized',
     updatedAt: record.updatedAt ?? null,

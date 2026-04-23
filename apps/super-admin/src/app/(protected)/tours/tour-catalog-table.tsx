@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import {
   updateTourInlineFieldAction,
   updateTourQuickAction,
+  updateToursBatchAction,
 } from '@/app/(protected)/tours/actions';
 import { AlertDialog, EmptyState, Tooltip } from '@/components/ui';
 import { useToast } from '@/components/ui/toast';
@@ -834,16 +835,56 @@ function TourInspectorDrawer({
 
 function TourBatchBar({
   count,
+  selectedIds,
   isTrashView,
   onClear,
-  formId,
 }: {
   count: number;
+  selectedIds: string[];
   isTrashView: boolean;
   onClear: () => void;
-  formId: string;
 }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [selectedAction, setSelectedAction] = useState(isTrashView ? 'unarchive' : 'archive');
+  const [isPending, startTransition] = useTransition();
+  const effectiveAction = isTrashView
+    ? selectedAction === 'delete-permanent' || selectedAction === 'unarchive'
+      ? selectedAction
+      : 'unarchive'
+    : selectedAction === 'archive' ||
+        selectedAction === 'mark-draft' ||
+        selectedAction === 'mark-active'
+      ? selectedAction
+      : 'archive';
+
   if (count === 0) return null;
+
+  function runBatchAction() {
+    const data = new FormData();
+    data.append('action', effectiveAction);
+    selectedIds.forEach((tourId) => data.append('tourId', tourId));
+
+    startTransition(() => {
+      void updateToursBatchAction(data)
+        .then(() => {
+          onClear();
+          router.refresh();
+          toast.success(
+            effectiveAction === 'archive'
+              ? `${count} tour${count === 1 ? '' : 's'} moved to trash.`
+              : effectiveAction === 'unarchive'
+                ? `${count} tour${count === 1 ? '' : 's'} restored.`
+                : effectiveAction === 'delete-permanent'
+                  ? `${count} tour${count === 1 ? '' : 's'} permanently deleted.`
+                  : `${count} tour${count === 1 ? '' : 's'} updated.`
+          );
+        })
+        .catch(() => {
+          toast.error('Batch action failed. Please retry.');
+        });
+    });
+  }
 
   return (
     <div className="batch-action-bar">
@@ -852,9 +893,10 @@ function TourBatchBar({
 
       <select
         name="action"
-        form={formId}
         className="batch-action-select"
-        defaultValue={isTrashView ? 'unarchive' : 'archive'}
+        value={effectiveAction}
+        onChange={(event) => setSelectedAction(event.target.value)}
+        disabled={isPending}
       >
         {isTrashView ? (
           <>
@@ -870,8 +912,13 @@ function TourBatchBar({
         )}
       </select>
 
-      <button type="submit" form={formId} className="batch-action-btn">
-        Apply to {count}
+      <button
+        type="button"
+        className="batch-action-btn"
+        onClick={runBatchAction}
+        disabled={isPending}
+      >
+        {isPending ? 'Applying...' : `Apply to ${count}`}
       </button>
 
       <Tooltip content="Clear selection">
@@ -1081,15 +1128,16 @@ export function TourCatalogTable({
   );
 
   const sortedTours = sortKey ? sortTours(tours, sortKey, sortDir) : tours;
+  const selectedIdList = [...selectedIds];
   const allSelected = tours.length > 0 && selectedIds.size === tours.length;
 
   return (
     <>
       <TourBatchBar
         count={selectedIds.size}
+        selectedIds={selectedIdList}
         isTrashView={isTrashView}
         onClear={() => setSelectedIds(new Set())}
-        formId={batchFormId}
       />
 
       <div className="data-table-wrapper">
