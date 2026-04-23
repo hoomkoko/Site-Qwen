@@ -275,12 +275,6 @@ textarea {
   opacity: 0.6;
 }
 
-.nav-section-chevron::after {
-  content: '\203A';
-  font-size: 0.9rem;
-  line-height: 1;
-}
-
 .nav-section[open] .nav-section-chevron {
   transform: rotate(90deg);
 }
