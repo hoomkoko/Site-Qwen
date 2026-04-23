@@ -97,3 +97,460 @@
   font-weight: 700;
   text-transform: uppercase;
 }
+
+/* Compact control-plane treatment for the operational tours list. */
+
+.cp-tours-page {
+  gap: 12px;
+}
+
+.cp-tours-page .cp-page-header {
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-content);
+}
+
+.cp-tours-page .cp-page-header-main {
+  gap: 4px;
+}
+
+.cp-tours-page .cp-eyebrow {
+  padding: 2px 7px;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+}
+
+.cp-tours-page .cp-page-header h1 {
+  font-size: 1.5rem;
+  letter-spacing: 0;
+}
+
+.cp-tours-page .cp-page-description {
+  max-width: 104ch;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.cp-tours-page .cp-page-meta {
+  font-size: 0.72rem;
+}
+
+.cp-tours-page .control-primary-link,
+.cp-tours-page .control-secondary-link {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-xs);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cp-tours-page .cp-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cp-tours-page .cp-metric {
+  min-height: 72px;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: none;
+}
+
+.cp-tours-page .cp-metric-label {
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+}
+
+.cp-tours-page .cp-metric-value {
+  font-size: 1.5rem;
+  letter-spacing: 0;
+}
+
+.cp-tours-page .cp-metric-support {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tour-trash-switcher {
+  gap: 3px;
+  padding: 3px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.76);
+}
+
+.tour-trash-switcher-link {
+  min-height: 27px;
+  gap: 5px;
+  padding: 0 9px;
+  border-radius: 5px;
+  font-size: 0.76rem;
+}
+
+.tour-trash-switcher-link span {
+  min-width: 18px;
+  padding: 1px 5px;
+  font-size: 0.68rem;
+}
+
+.cp-tours-page .cp-table-toolbar {
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(248, 250, 252, 0.9);
+  box-shadow: none;
+}
+
+.cp-tours-page .cp-table-toolbar[data-sticky='true'] {
+  top: calc(var(--toolbar-height) + 8px);
+}
+
+.cp-tours-page .cp-table-toolbar-leading,
+.cp-tours-page .cp-table-toolbar-trailing,
+.cp-tours-page .cp-tours-toolbar-leading,
+.cp-tours-page .cp-toolbar-filter-form,
+.cp-tours-page .cp-table-search-form {
+  gap: 8px;
+}
+
+.cp-tours-page .cp-filter-select-group {
+  gap: 3px;
+}
+
+.cp-tours-page .cp-filter-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+}
+
+.cp-tours-page .cp-toolbar-select,
+.cp-tours-page .cp-table-search-form input {
+  min-height: 30px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+}
+
+.cp-tours-page .cp-toolbar-select {
+  padding-inline: 8px 28px;
+}
+
+.cp-tours-page .cp-table-search-form input {
+  width: min(280px, 100%);
+  padding-inline: 10px;
+}
+
+.cp-tours-page .data-table-wrapper {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: none;
+}
+
+.cp-tours-page .tours-data-table {
+  min-width: 1120px;
+  table-layout: fixed;
+}
+
+.cp-tours-page .data-table th {
+  height: 34px;
+  padding: 0 9px;
+  font-size: 0.64rem;
+  letter-spacing: 0.035em;
+}
+
+.cp-tours-page .data-table td {
+  height: 50px;
+  padding: 0 9px;
+}
+
+.cp-tours-page .data-table th:first-child,
+.cp-tours-page .data-table td:first-child {
+  padding-left: 12px;
+}
+
+.cp-tours-page .data-table th:last-child,
+.cp-tours-page .data-table td:last-child {
+  padding-right: 12px;
+}
+
+.cp-tours-page .data-table tbody tr:hover {
+  background: rgba(36, 52, 71, 0.04);
+}
+
+.cp-tours-page .data-table tbody tr[data-selected='true'] {
+  background: rgba(59, 130, 246, 0.07);
+}
+
+.cp-tours-page .col-check {
+  width: 34px;
+  padding-inline: 8px 4px !important;
+}
+
+.cp-tours-page .col-title {
+  width: 204px;
+  min-width: 204px;
+}
+
+.cp-tours-page .col-status {
+  width: 92px;
+}
+
+.cp-tours-page .col-visibility {
+  width: 82px;
+}
+
+.cp-tours-page .col-price {
+  width: 102px;
+}
+
+.cp-tours-page .col-readiness {
+  width: 86px;
+}
+
+.cp-tours-page .col-media-health {
+  width: 76px;
+}
+
+.cp-tours-page .col-badges {
+  width: 92px;
+}
+
+.cp-tours-page .col-bookings {
+  width: 64px;
+}
+
+.cp-tours-page .col-revenue {
+  width: 82px;
+}
+
+.cp-tours-page .col-owner {
+  width: 86px;
+}
+
+.cp-tours-page .col-last-published {
+  width: 80px;
+}
+
+.cp-tours-page .col-actions {
+  width: 38px;
+}
+
+.cp-tours-page .tour-identity-cell,
+.cp-tours-page .tour-owner-cell,
+.cp-tours-page .tour-price-band-cell {
+  gap: 1px;
+  min-width: 0;
+}
+
+.cp-tours-page .tour-title-link,
+.cp-tours-page .tour-identity-cell span,
+.cp-tours-page .tour-owner-cell span,
+.cp-tours-page .tour-owner-cell small,
+.cp-tours-page .tour-price-band,
+.cp-tours-page .tour-price-band-mode,
+.cp-tours-page .tour-published-date,
+.cp-tours-page .tour-not-published {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-tours-page .tour-title-link {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.cp-tours-page .tour-identity-cell span,
+.cp-tours-page .tour-owner-cell small,
+.cp-tours-page .tour-price-band-mode,
+.cp-tours-page .tour-published-date,
+.cp-tours-page .tour-not-published {
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.cp-tours-page .tour-owner-cell span,
+.cp-tours-page .tour-price-band,
+.cp-tours-page .tour-stat-value {
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.cp-tours-page .tour-inline-select {
+  min-height: 28px;
+  max-width: 88px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.cp-tours-page .visibility-chip,
+.cp-tours-page .media-health-chip,
+.cp-tours-page .lifecycle-chip,
+.cp-tours-page .tour-trash-state {
+  min-height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  letter-spacing: 0.025em;
+  line-height: 1;
+}
+
+.cp-tours-page .media-health-chip:hover {
+  opacity: 1;
+  filter: brightness(0.96);
+}
+
+.cp-tours-page .tour-badge-list {
+  gap: 3px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.cp-tours-page .tour-badge-chip {
+  max-width: 68px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cp-tours-page .tour-badge-more,
+.cp-tours-page .tour-no-badges,
+.cp-tours-page .tour-inline-error {
+  font-size: 0.68rem;
+}
+
+.cp-tours-page .readiness-bar-inline {
+  gap: 5px;
+}
+
+.cp-tours-page .readiness-bar {
+  height: 4px;
+}
+
+.cp-tours-page .readiness-pct {
+  min-width: 34px;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-tours-page .col-sort-btn {
+  font-size: 0.64rem;
+  letter-spacing: 0.035em;
+}
+
+.cp-tours-page .row-action-trigger {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+
+.cp-tours-page .row-action-popover {
+  min-width: 178px;
+  border-radius: 9px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+}
+
+.cp-tours-page .row-action-item {
+  min-height: 30px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+}
+
+.cp-tours-page .tour-badge-popover {
+  min-width: 168px;
+  border-radius: 9px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+}
+
+.cp-tours-page .tour-badge-option {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.cp-tours-page .batch-action-bar {
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.cp-tours-page .batch-action-count,
+.cp-tours-page .batch-action-select,
+.cp-tours-page .batch-action-btn,
+.cp-tours-page .batch-clear-btn {
+  font-size: 0.76rem;
+}
+
+.cp-tours-page .batch-action-select {
+  min-height: 28px;
+  border-radius: 7px;
+}
+
+.cp-tours-page .batch-action-btn,
+.cp-tours-page .batch-clear-btn {
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+}
+
+@media (max-width: 1280px) {
+  .cp-tours-page .cp-metric-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cp-tours-page .cp-page-header {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .cp-tours-page .cp-page-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 760px) {
+  .cp-tours-page {
+    gap: 10px;
+  }
+
+  .cp-tours-page .cp-page-header {
+    padding: 12px;
+  }
+
+  .cp-tours-page .cp-metric-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cp-tours-page .cp-metric-support {
+    white-space: normal;
+  }
+
+  .cp-tours-page .cp-table-toolbar-leading,
+  .cp-tours-page .cp-table-toolbar-trailing,
+  .cp-tours-page .cp-tours-toolbar-leading,
+  .cp-tours-page .cp-toolbar-filter-form,
+  .cp-tours-page .cp-table-search-form {
+    width: 100%;
+  }
+
+  .cp-tours-page .cp-filter-select-group,
+  .cp-tours-page .cp-toolbar-select,
+  .cp-tours-page .cp-table-search-form input {
+    width: 100%;
+  }
+}

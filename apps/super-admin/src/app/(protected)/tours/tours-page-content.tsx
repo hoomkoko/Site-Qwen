@@ -176,7 +176,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
       <ControlPageHeader
         eyebrow="Tours"
         title="Tours"
-        description="Manage your catalog — status, visibility, pricing, readiness, and media health from one operational table."
+        description="Manage status, visibility, pricing, readiness, and media health from one operational catalog table."
         meta={`${activeTours.length.toLocaleString()} active tours${
           trashTours.length ? ` | ${trashTours.length.toLocaleString()} in trash` : ''
         }${
@@ -184,7 +184,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
         }`}
         actions={
           <Link href="/tours/new" className="control-primary-link">
-            Create new tour
+            New tour
           </Link>
         }
       />
@@ -238,7 +238,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
         sticky
         leading={
           <div className="cp-tours-toolbar-leading">
-            {/* Saved view select — still form-based */}
+            {/* Saved view select remains form-based so links stay shareable. */}
             <form method="GET" action="/tours" className="cp-toolbar-filter-form">
               {query && <input type="hidden" name="query" value={query} />}
               {isTrashView && <input type="hidden" name="trash" value="1" />}
@@ -315,7 +315,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
                 >
                   <option value="all">All</option>
                   <option value="strong">Strong (85%+)</option>
-                  <option value="moderate">Moderate (60–84%)</option>
+                  <option value="moderate">Moderate (60-84%)</option>
                   <option value="weak">Weak (&lt;60%)</option>
                 </select>
               </label>
@@ -347,7 +347,7 @@ export default async function ToursCatalogPageContent({ searchParams }: PageProp
                 type="search"
                 name="query"
                 defaultValue={query}
-                placeholder="Search by title, city, category…"
+                placeholder="Search by title, city, category..."
                 aria-label="Search tours"
               />
               <button type="submit" className="control-secondary-link">
