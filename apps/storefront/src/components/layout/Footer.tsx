@@ -15,7 +15,7 @@ export default function Footer() {
   const waNumber = siteSettings.whatsapp_number || DEFAULT_WHATSAPP;
   const companyAddress =
     siteSettings.company_address ||
-    'Hobyar, Ankara Caddesi, Cağaloğlu Ykş.\nNO: 19/A, 34112 İstanbul - Turkey';
+    'Hobyar, Ankara Cad., Cağaloğlu Ykş.\nNO: 19/A, 34112 İstanbul - Türkiye';
   const [email, setEmail] = useState('');
   const [subMsg, setSubMsg] = useState('');
   const [subSuccess, setSubSuccess] = useState(false);
