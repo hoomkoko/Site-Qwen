@@ -18,4 +18,4 @@ fi
 
 log "Runtime environment validated (${GATEWAY_SOURCE})."
 log "Starting Next.js standalone server on port ${PORT:-3002}..."
-exec node server.js
+exec node apps/super-admin/server.js
