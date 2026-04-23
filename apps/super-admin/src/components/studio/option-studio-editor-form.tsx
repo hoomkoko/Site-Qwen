@@ -896,7 +896,7 @@ export function OptionStudioEditorForm({
             href={`/tours/${tourId}?section=options`}
             confirmDiscard={confirmDiscard}
           >
-            â† Back to product
+            Back to product
           </GuardedBackLink>
         </div>
         <StatusBadge tone={option.state}>{option.state}</StatusBadge>
@@ -946,7 +946,7 @@ export function OptionStudioEditorForm({
             href={`/tours/${tourId}?section=options`}
             confirmDiscard={confirmDiscard}
           >
-            â† Back to product
+            Back to product
           </GuardedBackLink>
         </aside>
 

@@ -1106,3 +1106,51 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+/* Compact selection controls for option/product authoring */
+
+.ts-option-page .ts-option-progress-card {
+  padding-inline: var(--space-4);
+}
+
+.ts-option-page .studio-checkbox-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ts-option-page .studio-checkbox,
+.ts-workspace .inclusion-detail-panel .studio-checkbox,
+.ts-workspace .extra-info-panel .studio-checkbox {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  width: fit-content;
+  min-width: 92px;
+  max-width: 100%;
+  min-height: 32px;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.ts-option-page .studio-checkbox input,
+.ts-workspace .inclusion-detail-panel .studio-checkbox input,
+.ts-workspace .extra-info-panel .studio-checkbox input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.ts-option-page .studio-checkbox > span,
+.ts-workspace .inclusion-detail-panel .studio-checkbox > span,
+.ts-workspace .extra-info-panel .studio-checkbox > span {
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+
+.ts-option-page .studio-checkbox.field-span-full,
+.ts-workspace .inclusion-detail-panel .studio-checkbox.field-span-full {
+  justify-self: start;
+}
