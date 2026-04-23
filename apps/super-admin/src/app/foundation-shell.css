@@ -552,3 +552,99 @@ td {
   background: rgba(59, 130, 246, 0.14);
   color: #bfdbfe;
 }
+
+@media (max-width: 980px) {
+  .control-app-shell,
+  .control-app-shell[data-sidebar-collapsed='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .control-main {
+    width: 100%;
+  }
+
+  .control-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    border: 0;
+    background: rgba(16, 32, 48, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+
+  .control-app-shell[data-sidebar-mobile-open='true'] .control-sidebar-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .control-sidebar,
+  .control-sidebar[data-collapsed='true'] {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: min(82vw, 310px);
+    max-width: 310px;
+    padding-inline: var(--space-3);
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+  }
+
+  .control-sidebar[data-mobile-open='true'] {
+    transform: translateX(0);
+  }
+
+  .control-sidebar[data-collapsed='true'] .control-brand-copy,
+  .control-sidebar[data-collapsed='true'] .control-profile,
+  .control-sidebar[data-collapsed='true'] .nav-section-label,
+  .control-sidebar[data-collapsed='true'] .nav-section-chevron,
+  .control-sidebar[data-collapsed='true'] .nav-section-items,
+  .control-sidebar[data-collapsed='true'] .nav-role-label {
+    display: revert;
+  }
+
+  .toolbar-nav-toggle {
+    display: inline-flex;
+  }
+
+  .control-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: start;
+  }
+
+  .cp-page-header {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .cp-page-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-center {
+    display: none;
+  }
+
+  .toolbar-right {
+    gap: 6px;
+    justify-content: flex-end;
+  }
+
+  .toolbar-right > .status-badge[data-tone='environment'],
+  .toolbar-shortcuts-help,
+  .toolbar-release-attention,
+  .toolbar-primary-action,
+  .toolbar-search-shortcut,
+  .toolbar-search-trigger > span:not(.toolbar-search-shortcut) {
+    display: none;
+  }
+
+  .notification-bell,
+  .toolbar-user-btn {
+    min-height: 34px;
+  }
+}

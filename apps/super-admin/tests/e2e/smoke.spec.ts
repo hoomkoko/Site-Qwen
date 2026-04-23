@@ -43,6 +43,13 @@ test.describe('Super-admin surface smoke', () => {
     await expect(page.getByRole('tab', { name: /integrations/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /feature flags/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /notifications/i })).toBeVisible();
+    await expect(page.locator('.ui-tab-list').first()).toHaveCSS('display', /flex/);
+    await expect(page.getByRole('tab', { name: /workspace/i })).toHaveCSS(
+      'border-top-style',
+      'solid'
+    );
+    await expect(page.locator('.sa-settings-input').first()).toHaveCSS('border-radius', '8px');
+    await expect(page.locator('.sa-settings-field-meta').first()).toHaveCSS('display', 'flex');
 
     await page.getByRole('tab', { name: /feature flags/i }).click();
     await expect(page).toHaveURL(/tab=feature-flags/);
