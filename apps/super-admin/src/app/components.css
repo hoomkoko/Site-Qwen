@@ -6371,6 +6371,11 @@ body {
   color: var(--foreground);
 }
 
+.irt-cell-label,
+.irt-row-label {
+  display: none;
+}
+
 .irt-hint {
   font-size: 0.78rem;
   color: var(--muted);
@@ -6548,6 +6553,111 @@ body {
 .irt-add-btn:hover {
   border-color: var(--accent, hsl(210 100% 60%));
   color: var(--accent, hsl(210 100% 60%));
+}
+
+@media (max-width: 760px) {
+  .irt-table-wrap {
+    overflow: visible;
+    border: none;
+  }
+
+  .irt-table,
+  .irt-table thead,
+  .irt-table tbody {
+    display: block;
+  }
+
+  .irt-table thead {
+    display: none;
+  }
+
+  .irt-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .irt-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-editor, #fff);
+  }
+
+  .irt-td {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0;
+    border-bottom: none;
+    min-width: 0;
+  }
+
+  .irt-cell-label {
+    display: block;
+    font-size: var(--text-helper);
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .irt-row-label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .irt-td-order {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .irt-td-actions {
+    align-items: flex-start;
+  }
+
+  .irt-order-btns {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .irt-input,
+  .irt-select,
+  .irt-textarea {
+    min-height: 40px;
+  }
+
+  .irt-textarea {
+    min-height: 96px;
+  }
+
+  .irt-order-btn,
+  .irt-remove-btn,
+  .irt-btn-danger,
+  .irt-btn-cancel {
+    min-height: 36px;
+  }
+
+  .irt-order-btn {
+    min-width: 36px;
+    padding: 0 10px;
+  }
+
+  .irt-delete-confirm {
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+
+  .irt-add-btn {
+    align-self: stretch;
+    text-align: center;
+  }
 }
 
 /* -- OperatingWindowBuilder -------------------------------- */

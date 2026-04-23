@@ -762,6 +762,20 @@ function buildTourPayload(formData: FormData) {
   };
 }
 
+function hasTourMeetingInfoInputs(formData: FormData) {
+  return [
+    'meetingType',
+    'pickupDetails',
+    'pickupSpecificLocs',
+    'pickupStartValue',
+    'pickupStartUnit',
+    'pickupGeneralAreas',
+    'allowCustomPickup',
+    'endAtMeetingPoint',
+    'meetingPoints',
+  ].some((key) => formData.has(key));
+}
+
 async function buildOptionPayload(formData: FormData) {
   const meetingOverrideAddress = parseOptionalText(formData.get('meetingOverrideAddress'));
   const meetingOverrideLabel = parseOptionalText(formData.get('meetingOverrideLabel'));
@@ -1279,6 +1293,7 @@ export async function updateTourStudioAction(
   formData: FormData
 ): Promise<StudioMutationState> {
   await requireToursSurfaceAccess();
+  const shouldUpdateMeetingInfo = hasTourMeetingInfoInputs(formData);
   const parsed = superAdminTourStudioUpdateSchema.safeParse({
     tourId: formData.get('tourId'),
     ...buildTourPayload(formData),
@@ -1323,7 +1338,7 @@ export async function updateTourStudioAction(
         excludes: parsed.data.excludes,
         importantInfo: parsed.data.importantInfo,
         itinerary: parsed.data.itinerary,
-        meetingInfo: parsed.data.meetingInfo ?? null,
+        ...(shouldUpdateMeetingInfo ? { meetingInfo: parsed.data.meetingInfo ?? null } : {}),
         tourContent: parsed.data.tourContent,
       }),
     });
