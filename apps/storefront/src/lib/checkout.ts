@@ -2,8 +2,23 @@ export type CheckoutOption =
   | {
       id?: string;
       label: string;
+      pricingType?: string;
+      cancellationHrs?: number | null;
+      scheduleSummary?: string | null;
+      capacitySummary?: string | null;
+      logisticsSummary?: string | null;
+      pickupEnabled?: boolean;
+      meetingPoint?: string | null;
+      languages?: string[];
+      travelerTypePricing?: Array<Record<string, unknown>>;
+      bookingQuestions?: Array<{ question: string; required?: boolean }>;
     }
   | undefined;
+
+type CheckoutOptionInput = Partial<Exclude<CheckoutOption, undefined>> & {
+  id?: string;
+  label?: string;
+};
 
 export interface CheckoutCartItemInput {
   id?: string | number;
@@ -17,7 +32,7 @@ export interface CheckoutCartItemInput {
   date?: string | null;
   time?: string | null;
   language?: string | null;
-  option?: { id?: string; label?: string } | string | null;
+  option?: CheckoutOptionInput | string | null;
   addons?: string[] | null;
   bookingAnswers?: Record<string, string> | null;
   packageDiscount?: number;
@@ -65,10 +80,22 @@ export function normalizeCheckoutOption(option?: CheckoutCartItemInput['option']
   const label = option.label?.trim();
   if (!label) return undefined;
 
-  return {
-    id: option.id?.trim() || undefined,
-    label,
-  };
+  const normalized: Exclude<CheckoutOption, undefined> = { label };
+  const id = option.id?.trim();
+  if (id) normalized.id = id;
+  if (option.pricingType) normalized.pricingType = option.pricingType;
+  if (option.cancellationHrs !== undefined) normalized.cancellationHrs = option.cancellationHrs;
+  if (option.scheduleSummary !== undefined) normalized.scheduleSummary = option.scheduleSummary;
+  if (option.capacitySummary !== undefined) normalized.capacitySummary = option.capacitySummary;
+  if (option.logisticsSummary !== undefined) normalized.logisticsSummary = option.logisticsSummary;
+  if (option.pickupEnabled !== undefined) normalized.pickupEnabled = option.pickupEnabled;
+  if (option.meetingPoint !== undefined) normalized.meetingPoint = option.meetingPoint;
+  if (Array.isArray(option.languages)) normalized.languages = option.languages.filter(Boolean);
+  if (Array.isArray(option.travelerTypePricing)) {
+    normalized.travelerTypePricing = option.travelerTypePricing;
+  }
+  if (Array.isArray(option.bookingQuestions)) normalized.bookingQuestions = option.bookingQuestions;
+  return normalized;
 }
 
 export function normalizeCheckoutCartItem(

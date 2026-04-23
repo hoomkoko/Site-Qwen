@@ -15,6 +15,16 @@ interface Props {
   onBookNow: (id: string) => void;
 }
 
+function DetailLine({ label, value }: { label: string; value: string | null | undefined }) {
+  if (!value) return null;
+  return (
+    <div className="bg-muted/40 rounded-xl px-3 py-2 text-sm">
+      <span className="text-muted-foreground font-medium">{label}: </span>
+      <span className="text-foreground">{value}</span>
+    </div>
+  );
+}
+
 export function TourOptionsSection({
   options,
   selectedDate,
@@ -82,8 +92,35 @@ export function TourOptionsSection({
                   {option.description ? (
                     <p className="text-muted-foreground mb-3 text-sm">{option.description}</p>
                   ) : null}
+                  {option.summaryBullets.length > 0 ? (
+                    <ul className="text-foreground mb-4 grid gap-2 text-sm sm:grid-cols-2">
+                      {option.summaryBullets.map((bullet) => (
+                        <li key={bullet} className="flex items-start gap-2">
+                          <Check
+                            size={16}
+                            className="mt-0.5 shrink-0 text-[var(--color-success)]"
+                          />
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
 
                   <div className="mb-4 flex flex-col gap-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <DetailLine label="Schedule" value={option.scheduleSummary} />
+                      <DetailLine label="Capacity" value={option.capacitySummary} />
+                      <DetailLine label="Logistics" value={option.logisticsSummary} />
+                      <DetailLine label="Cut-off" value={option.cutoffLabel} />
+                      <DetailLine
+                        label="Languages"
+                        value={option.languages.length ? option.languages.join(', ') : null}
+                      />
+                      <DetailLine
+                        label="Pickup"
+                        value={option.pickupEnabled ? 'Pickup configured for this option' : null}
+                      />
+                    </div>
                     {(option.timeSlots?.length ?? 0) > 0 && !selectedTime ? (
                       <div className="bg-muted/50 text-foreground rounded-xl px-3 py-2 text-sm">
                         Available times: {option.timeSlots?.join(', ')}
@@ -112,6 +149,122 @@ export function TourOptionsSection({
                         ) : null}
                       </div>
                     ) : null}
+                    {option.pickupAreas.length > 0 ? (
+                      <div className="border-border bg-card rounded-xl border p-3">
+                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
+                          Pickup areas
+                        </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {option.pickupAreas.map((area, index) => (
+                            <div key={`${area.label ?? area.address ?? index}`} className="text-sm">
+                              <span className="text-foreground font-semibold">
+                                {area.label ?? area.address}
+                              </span>
+                              {area.address && area.label ? (
+                                <span className="text-muted-foreground block">{area.address}</span>
+                              ) : null}
+                              {area.note ? (
+                                <span className="text-muted-foreground block">{area.note}</span>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                    {option.travelerTypePricing.length > 1 ? (
+                      <div className="border-border bg-card rounded-xl border p-3">
+                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
+                          Traveler pricing
+                        </p>
+                        <div className="grid gap-1.5 text-sm sm:grid-cols-2">
+                          {option.travelerTypePricing.map((row) => (
+                            <div
+                              key={`${row.travelerType}-${row.ageRangeId ?? row.label}`}
+                              className="flex justify-between gap-3"
+                            >
+                              <span className="text-muted-foreground">{row.label}</span>
+                              <span className="text-foreground font-semibold">
+                                {row.isFree
+                                  ? 'Free'
+                                  : row.price != null
+                                    ? formatPrice(row.price)
+                                    : 'Set by option'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                    {option.pricingTiers.length > 0 ? (
+                      <div className="border-border bg-card rounded-xl border p-3">
+                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
+                          Price tiers
+                        </p>
+                        <div className="grid gap-2">
+                          {option.pricingTiers.map((tier) => (
+                            <div key={`${tier.label}-${tier.kind}`} className="text-sm">
+                              <span className="text-foreground font-semibold">{tier.label}</span>
+                              <span className="text-muted-foreground">
+                                {' '}
+                                {formatPrice(tier.amount)}
+                                {tier.minPartySize || tier.maxPartySize
+                                  ? ` for ${tier.minPartySize ?? 1}-${tier.maxPartySize ?? '+'} guests`
+                                  : ''}
+                              </span>
+                              {tier.description ? (
+                                <span className="text-muted-foreground block">
+                                  {tier.description}
+                                </span>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                    {option.pricingDateBlocks.length > 0 ? (
+                      <div className="border-border bg-card rounded-xl border p-3 text-sm">
+                        <span className="text-foreground font-semibold">Seasonal pricing: </span>
+                        <span className="text-muted-foreground">
+                          {option.pricingDateBlocks.length} date block
+                          {option.pricingDateBlocks.length === 1 ? '' : 's'} configured
+                        </span>
+                      </div>
+                    ) : null}
+                    {option.addons.length > 0 ? (
+                      <div className="border-border bg-card rounded-xl border p-3">
+                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
+                          Add-ons
+                        </p>
+                        <div className="grid gap-1.5 text-sm sm:grid-cols-2">
+                          {option.addons.map((addon) => (
+                            <div key={addon.id} className="flex justify-between gap-3">
+                              <span className="text-muted-foreground">{addon.label}</span>
+                              <span className="text-foreground font-semibold">
+                                {formatPrice(addon.price)}
+                                {addon.perPerson ? ' per person' : ''}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                    {option.bookingQuestions.length > 0 ? (
+                      <div className="border-border bg-card rounded-xl border p-3">
+                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
+                          Booking questions
+                        </p>
+                        <div className="grid gap-1.5 text-sm">
+                          {option.bookingQuestions.map((question) => (
+                            <div key={question.question} className="text-foreground">
+                              {question.question}
+                              {question.required ? (
+                                <span className="text-muted-foreground"> Required</span>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                     <div className="mt-1 flex flex-col gap-1.5">
                       {option.cancellationHrs ? (
                         <div className="flex items-center gap-2 text-sm text-[var(--color-success)]">
@@ -125,6 +278,21 @@ export function TourOptionsSection({
                         <div className="text-foreground flex items-center gap-2 text-sm">
                           <CreditCard size={20} className="text-muted-foreground shrink-0" />
                           <span>Reserve now and pay later.</span>
+                        </div>
+                      ) : null}
+                      {option.policySummary.weather ? (
+                        <div className="text-foreground text-sm">
+                          Weather policy: {option.policySummary.weather}
+                        </div>
+                      ) : null}
+                      {option.policySummary.child ? (
+                        <div className="text-foreground text-sm">
+                          Child policy: {option.policySummary.child}
+                        </div>
+                      ) : null}
+                      {option.policySummary.reschedule ? (
+                        <div className="text-foreground text-sm">
+                          Reschedule policy: {option.policySummary.reschedule}
                         </div>
                       ) : null}
                     </div>

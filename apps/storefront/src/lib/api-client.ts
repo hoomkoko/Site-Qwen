@@ -176,6 +176,10 @@ export interface ApiTourOption {
   availabilityNote?: string | null;
   meetingOverride?: Record<string, unknown> | null;
   pricingTiers?: Array<Record<string, unknown>>;
+  scheduleRules?: Record<string, unknown> | null;
+  capacityRules?: Record<string, unknown> | null;
+  policyOverrides?: Record<string, unknown> | null;
+  optionContent?: Record<string, unknown> | null;
   pricingType?: string;
   isPopular?: boolean;
   isDefault?: boolean;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import styles from './checkout.module.css';
 import { useRouter } from 'next/navigation';
 import { bookingsApi, toursApi, getCsrfToken, ApiBookingQuestion } from '@/lib/api-client';
@@ -204,19 +204,32 @@ export default function CheckoutPage() {
       });
   }, []);
 
-  const itemsWithQ = useMemo(
-    () =>
-      cartItems.filter((item) => {
-        const tour = allTours.find((t2) => t2.id === item.tourId);
-        const questions = (tour?.bookingQuestions || [])
-          .map((q) => (typeof q === 'string' ? q : q.question || ''))
-          .filter(Boolean);
-        return questions.length > 0;
-      }),
-    [cartItems, allTours]
+  const getItemTour = useCallback(
+    (item: CartItem) => allTours.find((t2) => t2.id === item.tourId),
+    [allTours]
+  );
+  const getItemQuestions = useCallback(
+    (item: CartItem) => {
+      const tour = getItemTour(item);
+      const optionQuestions = item.option?.bookingQuestions || [];
+      const tourQuestions = tour?.bookingQuestions || [];
+      const seen = new Set<string>();
+      return [...optionQuestions, ...tourQuestions]
+        .map((q) => (typeof q === 'string' ? q : q.question || ''))
+        .filter((question) => {
+          const normalized = question.trim();
+          if (!normalized || seen.has(normalized.toLowerCase())) return false;
+          seen.add(normalized.toLowerCase());
+          return true;
+        });
+    },
+    [getItemTour]
   );
 
-  const getItemTour = (item: CartItem) => allTours.find((t2) => t2.id === item.tourId);
+  const itemsWithQ = useMemo(
+    () => cartItems.filter((item) => getItemQuestions(item).length > 0),
+    [cartItems, getItemQuestions]
+  );
 
   const hasQ = itemsWithQ.length > 0;
 
@@ -236,10 +249,7 @@ export default function CheckoutPage() {
 
   const handleS2 = () => {
     for (const item of itemsWithQ) {
-      const tour = getItemTour(item);
-      const questions = (tour?.bookingQuestions || [])
-        .map((q) => (typeof q === 'string' ? q : q.question || ''))
-        .filter(Boolean);
+      const questions = getItemQuestions(item);
       for (const q of questions) {
         if (!questionAnswers[String(item.cartId)]?.[q]?.trim()) {
           toast(`Please answer: "${q}"`, 'warning');
@@ -518,10 +528,7 @@ export default function CheckoutPage() {
               <h2 className="co-card-title">Tour Information</h2>
               <p className="co-card-sub">A few details to prepare your experience</p>
               {itemsWithQ.map((item) => {
-                const tour = getItemTour(item);
-                const qs = (tour?.bookingQuestions || [])
-                  .map((q) => (typeof q === 'string' ? q : q.question || ''))
-                  .filter(Boolean);
+                const qs = getItemQuestions(item);
                 const key = String(item.cartId);
                 return (
                   <div key={key} className="co-bq-block">

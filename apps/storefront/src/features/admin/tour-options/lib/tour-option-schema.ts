@@ -14,6 +14,7 @@ export const meetingOverrideSchema = z
     label: z.string().max(160).optional().nullable(),
     address: z.string().max(500).optional().nullable(),
     instructions: z.string().max(1000).optional().nullable(),
+    pickupOverrideEnabled: z.boolean().optional().nullable(),
     lat: z.number().min(-90).max(90).optional().nullable(),
     lng: z.number().min(-180).max(180).optional().nullable(),
     mapUrl: z.string().url().optional().nullable(),
@@ -26,6 +27,12 @@ export const pricingTierSchema = z.object({
   amount: z.number().min(0),
   kind: z.string().min(1).max(100),
   description: z.string().max(500).optional().nullable(),
+  appliesTo: z.string().max(100).optional().nullable(),
+  appliesToCategories: z.array(z.string().trim().min(1)).max(12).optional().default([]),
+  minPartySize: z.number().int().min(0).max(5000).optional().nullable(),
+  maxPartySize: z.number().int().min(0).max(5000).optional().nullable(),
+  value: z.number().min(0).optional().nullable(),
+  metadata: z.record(z.string(), z.unknown()).optional().nullable(),
 });
 
 export const optionScheduleWindowSchema = z.object({

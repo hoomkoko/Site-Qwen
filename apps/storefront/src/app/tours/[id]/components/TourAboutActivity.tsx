@@ -7,38 +7,51 @@ import { TourSectionShell } from './TourSectionShell';
 interface TourAboutActivityProps {
   duration?: string;
   languages?: string[];
-  isPrivate?: boolean;
-  instantConfirmation?: boolean;
+  confirmationLabel?: string | null;
+  capacityLabel?: string | null;
+  guideLabel?: string | null;
 }
 
 export function TourAboutActivity({
   duration,
   languages,
-  isPrivate,
-  instantConfirmation,
+  confirmationLabel,
+  capacityLabel,
+  guideLabel,
 }: TourAboutActivityProps) {
-  const items: { icon: React.ReactNode; label: string; sub: string }[] = [
-    {
-      icon: <Timer size={20} />,
-      label: `Duration: ${duration || 'See options'}`,
-      sub: 'Check availability to see starting times.',
-    },
-    {
-      icon: <PartyPopper size={20} />,
-      label: 'Live tour guide',
-      sub: languages?.length ? languages.join(', ') : 'English',
-    },
-    {
-      icon: <Zap size={20} />,
-      label: instantConfirmation ? 'Instant confirmation' : 'Confirmation within 24h',
-      sub: "Don't wait—get your tickets right away.",
-    },
-    {
-      icon: <Ship size={20} />,
-      label: isPrivate ? 'Private group' : 'Small group',
-      sub: isPrivate ? 'Only you and your party.' : 'Max group size applies.',
-    },
-  ];
+  const languageLabel = languages?.length ? languages.join(', ') : null;
+  const items = [
+    duration
+      ? {
+          icon: <Timer size={20} />,
+          label: `Duration: ${duration}`,
+          sub: null,
+        }
+      : null,
+    languageLabel
+      ? {
+          icon: <PartyPopper size={20} />,
+          label: guideLabel || 'Guide language',
+          sub: languageLabel,
+        }
+      : null,
+    confirmationLabel
+      ? {
+          icon: <Zap size={20} />,
+          label: confirmationLabel,
+          sub: null,
+        }
+      : null,
+    capacityLabel
+      ? {
+          icon: <Ship size={20} />,
+          label: capacityLabel,
+          sub: null,
+        }
+      : null,
+  ].filter(Boolean) as { icon: React.ReactNode; label: string; sub: string | null }[];
+
+  if (items.length === 0) return null;
 
   return (
     <TourSectionShell id="about" tone="carded" density="tight">
@@ -50,7 +63,7 @@ export function TourAboutActivity({
             </div>
             <div>
               <p className="text-foreground m-0 text-sm font-semibold">{item.label}</p>
-              <p className="text-muted-foreground m-0 text-xs">{item.sub}</p>
+              {item.sub ? <p className="text-muted-foreground m-0 text-xs">{item.sub}</p> : null}
             </div>
           </div>
         ))}

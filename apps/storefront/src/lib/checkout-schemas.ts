@@ -4,7 +4,20 @@ const checkoutOptionSchema = z
   .object({
     id: z.string().optional(),
     label: z.string().min(1),
+    pricingType: z.string().optional(),
+    cancellationHrs: z.number().int().nonnegative().optional().nullable(),
+    scheduleSummary: z.string().optional().nullable(),
+    capacitySummary: z.string().optional().nullable(),
+    logisticsSummary: z.string().optional().nullable(),
+    pickupEnabled: z.boolean().optional(),
+    meetingPoint: z.string().optional().nullable(),
+    languages: z.array(z.string()).optional(),
+    travelerTypePricing: z.array(z.record(z.string(), z.unknown())).optional(),
+    bookingQuestions: z
+      .array(z.object({ question: z.string(), required: z.boolean().optional() }))
+      .optional(),
   })
+  .passthrough()
   .optional()
   .nullable();
 

@@ -2,8 +2,6 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import React from 'react';
 import type { TourPdpViewModel, PdpAddon, TourOptionViewModel } from '../lib/pdp-view-model';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 export interface BookingCounts {
   adult: number;
   child: number;
@@ -147,25 +145,36 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
     if (!vm) return { totalPrice: 0, addonsTotal: 0 };
 
     let addonsSum = 0;
-    vm.addons.forEach((addon: PdpAddon) => {
+    const activeAddons = activeOption?.addons?.length ? activeOption.addons : vm.addons;
+    activeAddons.forEach((addon: PdpAddon) => {
       if (selectedAddons.includes(addon.id)) {
         addonsSum += addon.perPerson ? addon.price * counts.adult : addon.price;
       }
     });
 
     let total = 0;
+    const pricingType = activeOption?.pricingType || vm.pricing.pricingType;
 
-    if (vm.pricing.pricingType === 'PER_HOUR') {
+    if (pricingType === 'PER_HOUR') {
       const baseP = activeOption?.price || vm.pricing.basePrice || 0;
-      const disc = activeOption ? 0 : vm.pricing.basePriceDiscount || 0;
+      const disc =
+        activeOption?.discountPct || (!activeOption ? vm.pricing.basePriceDiscount : 0) || 0;
       total = counts.hours * Math.max(0, baseP * (1 - disc / 100)) + addonsSum;
+    } else if (pricingType === 'PER_GROUP') {
+      const baseP = activeOption?.price || vm.pricing.basePrice || vm.pricing.adultPrice || 0;
+      const disc =
+        activeOption?.discountPct || (!activeOption ? vm.pricing.basePriceDiscount : 0) || 0;
+      total = Math.max(0, baseP * (1 - disc / 100)) + addonsSum;
     } else {
       const adP = activeOption?.price || vm.pricing.adultPrice || 0;
-      const adDisc = activeOption ? 0 : vm.pricing.adultDiscount || 0;
+      const adDisc =
+        activeOption?.discountPct || (!activeOption ? vm.pricing.adultDiscount : 0) || 0;
       const chP = activeOption?.childPrice || vm.pricing.childPrice || 0;
-      const chDisc = activeOption ? 0 : vm.pricing.childDiscount || 0;
-      const inP = vm.pricing.infantPrice || 0;
-      const inDisc = vm.pricing.infantDiscount || 0;
+      const chDisc =
+        activeOption?.discountPct || (!activeOption ? vm.pricing.childDiscount : 0) || 0;
+      const inP = activeOption?.infantPrice ?? vm.pricing.infantPrice ?? 0;
+      const inDisc =
+        activeOption?.discountPct || (!activeOption ? vm.pricing.infantDiscount : 0) || 0;
       total =
         counts.adult * Math.max(0, adP * (1 - adDisc / 100)) +
         counts.child * Math.max(0, chP * (1 - chDisc / 100)) +

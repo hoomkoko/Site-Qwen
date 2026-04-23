@@ -199,11 +199,31 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       }
 
       const option = vm.options[optionIdx];
+      const optionPricingType = option?.pricingType || vm.pricing.pricingType;
+      const optionAddons = option?.addons?.length ? option.addons : vm.addons;
+      const addonsSum = optionAddons.reduce((sum, addon) => {
+        if (!booking.selectedAddons.includes(addon.id)) return sum;
+        return sum + (addon.perPerson ? addon.price * booking.counts.adult : addon.price);
+      }, 0);
+      const optionTotal =
+        optionPricingType === 'PER_HOUR'
+          ? booking.counts.hours * (option?.price || vm.pricing.basePrice || 0) + addonsSum
+          : optionPricingType === 'PER_GROUP'
+            ? (option?.price || vm.pricing.basePrice || vm.pricing.fromPrice || 0) + addonsSum
+            : booking.counts.adult * (option?.price || vm.pricing.adultPrice || 0) +
+              booking.counts.child * (option?.childPrice || vm.pricing.childPrice || 0) +
+              booking.counts.infant * (option?.infantPrice ?? vm.pricing.infantPrice ?? 0) +
+              addonsSum;
       const payload = {
-        ...buildCartPayload(vm, booking),
-        option: option
-          ? { id: option.id || undefined, label: option.title || String(optionIdx + 1) }
-          : undefined,
+        ...buildCartPayload(vm, {
+          ...booking,
+          activeOption: option ?? null,
+          selectedOptionIdx: optionIdx,
+          totalPrice: optionTotal,
+        }),
+        price: option?.price ?? vm.pricing.fromPrice,
+        pricingType: optionPricingType,
+        total: optionTotal,
       };
       const success = await addToCart(payload as any);
       if (success) toast(uiText('added_to_cart', 'Added to cart!'), 'success');
@@ -317,10 +337,9 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           <TourAboutActivity
             duration={vm.summary.durationLabel || ''}
             languages={booking.availableLanguages}
-            isPrivate={vm.pricing.pricingType === 'PER_GROUP'}
-            instantConfirmation={
-              vm.summary.confirmationLabel?.toLowerCase().includes('instant') ?? false
-            }
+            confirmationLabel={vm.summary.confirmationLabel}
+            capacityLabel={booking.activeOption?.capacitySummary}
+            guideLabel={vm.summary.guideLabel ? 'Guide language' : null}
           />
 
           {/* ─── Tour Options (revealed after Check Availability) ─── */}
@@ -452,6 +471,16 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
               meetingInfo={{
                 meetingType: vm.logistics.meetingMode,
                 pickupDetails: vm.logistics.pickupSummary ?? undefined,
+                arrivalGuidance: vm.logistics.arrivalGuidance ?? undefined,
+                pickupTimingNote: vm.logistics.pickupTimingNote ?? undefined,
+                pickupConfirmationNote: vm.logistics.pickupConfirmationNote ?? undefined,
+                dropoffDetails: vm.logistics.dropoffDetails ?? undefined,
+                meetingPointPhotoUrl: vm.logistics.meetingPointPhotoUrl ?? undefined,
+                pickupAreas: vm.logistics.pickupAreas.map((area) => ({
+                  label: area.label,
+                  address: area.address,
+                  note: area.note,
+                })),
                 meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
                   address: mp.address,
                   instructions: mp.instructions ?? undefined,

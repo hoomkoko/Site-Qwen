@@ -169,7 +169,10 @@ export async function POST(req: NextRequest) {
             bookingDate: current.item.date ? new Date(current.item.date) : null,
             bookingTime: current.item.time || null,
             bookingLanguage: current.item.language || null,
-            bookingOption: current.item.option ?? Prisma.JsonNull,
+            bookingOption:
+              current.item.option == null
+                ? Prisma.JsonNull
+                : (current.item.option as Prisma.InputJsonValue),
             bookingAddons: current.item.addons ?? [],
             bookingAnswers: current.item.bookingAnswers ?? {},
             sourceCartItemId: current.item.cartId || null,
@@ -197,6 +200,9 @@ export async function POST(req: NextRequest) {
 
     if (user.email && bookings.length > 0) {
       const primary = bookings[0];
+      const primaryWithTour = primary as typeof primary & {
+        tour: { title: string; slug: string | null };
+      };
       sendBookingConfirmation(
         {
           id: primary.id,
@@ -205,7 +211,7 @@ export async function POST(req: NextRequest) {
           totalPrice: primary.totalPrice,
           createdAt: primary.createdAt,
         },
-        { title: primary.tour.title, slug: primary.tour.slug ?? '' },
+        { title: primaryWithTour.tour.title, slug: primaryWithTour.tour.slug ?? '' },
         { name: user.name ?? '', email: user.email }
       );
     }

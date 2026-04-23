@@ -1,3 +1,5 @@
+'use client';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams } from 'next/navigation';
@@ -17,6 +19,10 @@ import type {
   PdpLogistics,
   PdpGuideInfo,
   PdpAudioGuide,
+  PdpPickupArea,
+  PdpPolicySummary,
+  PdpPricingTier,
+  PdpTravelerPrice,
 } from '../lib/pdp-view-model';
 
 interface UseTourPdpViewModelResult {
@@ -24,6 +30,26 @@ interface UseTourPdpViewModelResult {
   loading: boolean;
   allTours: any[];
 }
+
+const WEEKDAY_NUMBERS: Record<string, number> = {
+  SU: 0,
+  MO: 1,
+  TU: 2,
+  WE: 3,
+  TH: 4,
+  FR: 5,
+  SA: 6,
+};
+
+const WEEKDAY_LABELS: Record<string, string> = {
+  SU: 'Sunday',
+  MO: 'Monday',
+  TU: 'Tuesday',
+  WE: 'Wednesday',
+  TH: 'Thursday',
+  FR: 'Friday',
+  SA: 'Saturday',
+};
 
 export function useTourPdpViewModel(
   t: (key: string) => string,
@@ -44,7 +70,6 @@ export function useTourPdpViewModel(
     [t]
   );
 
-  // Fetch tour data (only if not provided via server props)
   useEffect(() => {
     if (initialTour) return;
     toursApi
@@ -54,7 +79,6 @@ export function useTourPdpViewModel(
       .finally(() => setLoading(false));
   }, [paramId, initialTour]);
 
-  // Fetch similar tours
   useEffect(() => {
     toursApi
       .list({ limit: '20' })
@@ -72,8 +96,6 @@ export function useTourPdpViewModel(
   return { vm, loading, allTours };
 }
 
-// ─── Normalization Helpers ────────────────────────────────────────────────────
-
 function buildViewModel(
   raw: any,
   allTours: any[],
@@ -82,201 +104,301 @@ function buildViewModel(
   uiText: (key: string, fallback: string) => string
 ): TourPdpViewModel {
   const tourOptions = normalizeOptions(raw.options || raw.tourOptions || []);
-  const defaultOption = tourOptions.find((o) => o.isDefault) || tourOptions[0] || null;
-
-  const aboutActivity = {
-    cancellation: String(raw.tourContent?.aboutActivity?.cancellation || 'Free cancellation'),
-    ticketType: String(raw.tourContent?.aboutActivity?.ticketType || 'Mobile ticket'),
-    confirmation: String(raw.tourContent?.aboutActivity?.confirmation || 'Instant confirmation'),
-    pickup: String(
-      raw.tourContent?.aboutActivity?.pickup ||
-        (raw.meetingInfo?.meetingType === 'PICKUP_ONLY' ||
-        raw.meetingInfo?.meetingType === 'MEET_OR_PICKUP'
-          ? 'Pickup available'
-          : 'Meet at starting point')
-    ),
-    accessibility: String(raw.tourContent?.aboutActivity?.accessibility || ''),
-  };
-
+  const defaultOption = tourOptions.find((option) => option.isDefault) || tourOptions[0] || null;
+  const tourContent = asRecord(raw.tourContent);
+  const aboutActivity = asRecord(tourContent?.aboutActivity);
+  const importantRaw = asRecord(tourContent?.important) || {};
+  const logistics = normalizeLogistics(raw.meetingInfo, defaultOption);
   const availableLanguages = defaultOption?.languages?.length
     ? defaultOption.languages
-    : (raw.guideInfo?.supportedLangs || []).map((l: any) => l.language);
+    : normalizeGuideInfo(raw.guideInfo).supportedLangs.map((language) => language.language);
+
+  const cancellationLabel = firstString(
+    aboutActivity?.cancellation,
+    defaultOption?.policySummary.cancellation,
+    formatCancellationHours(defaultOption?.cancellationHrs),
+    formatCancellationHours(asNumber(asRecord(raw.cancellationPolicy)?.freeCancelHours))
+  );
+  const ticketTypeLabel = firstString(aboutActivity?.ticketType);
+  const confirmationLabel = firstString(
+    aboutActivity?.confirmation,
+    defaultOption?.reserveNowPay ? 'Reserve now, pay later' : null
+  );
+  const pickupLabel = firstString(
+    aboutActivity?.pickup,
+    logistics.pickupSummary,
+    logistics.meetingPoints[0]?.address
+  );
+  const accessibilityLabel = firstString(
+    aboutActivity?.accessibility,
+    defaultOption?.accessibilityLabel
+  );
+
+  const durationLabel = firstString(
+    raw.durationText,
+    raw.duration,
+    asRecord(defaultOption?.optionContent?.merchandising)?.durationOverride
+  );
 
   const aboutActivityItems: PdpFactItem[] = [
-    {
-      id: 'duration',
-      icon: Clock,
-      label: uiText('duration', 'Duration'),
-      value: raw.durationText || raw.duration || '',
-    },
-    {
-      id: 'language',
-      icon: Languages,
-      label: uiText('language', 'Language'),
-      value: availableLanguages.join(', '),
-    },
-    {
-      id: 'cancellation',
-      icon: Check,
-      label: uiText('cancellation', 'Cancellation'),
-      value: aboutActivity.cancellation,
-    },
-    {
-      id: 'ticket_type',
-      icon: Ticket,
-      label: uiText('ticket_type', 'Ticket type'),
-      value: aboutActivity.ticketType,
-    },
-    {
-      id: 'confirmation',
-      icon: Check,
-      label: uiText('confirmation', 'Confirmation'),
-      value: aboutActivity.confirmation,
-    },
-    { id: 'pickup', icon: MapPin, label: uiText('pickup', 'Pickup'), value: aboutActivity.pickup },
-    {
-      id: 'accessibility',
-      icon: Users,
-      label: uiText('accessibility', 'Accessibility'),
-      value: aboutActivity.accessibility,
-    },
-  ].filter((item) => item.value && item.value.trim().length > 0);
+    durationLabel
+      ? { id: 'duration', icon: Clock, label: uiText('duration', 'Duration'), value: durationLabel }
+      : null,
+    availableLanguages.length
+      ? {
+          id: 'language',
+          icon: Languages,
+          label: uiText('language', 'Language'),
+          value: availableLanguages.join(', '),
+        }
+      : null,
+    cancellationLabel
+      ? {
+          id: 'cancellation',
+          icon: Check,
+          label: uiText('cancellation', 'Cancellation'),
+          value: cancellationLabel,
+        }
+      : null,
+    ticketTypeLabel
+      ? {
+          id: 'ticket_type',
+          icon: Ticket,
+          label: uiText('ticket_type', 'Ticket type'),
+          value: ticketTypeLabel,
+        }
+      : null,
+    confirmationLabel
+      ? {
+          id: 'confirmation',
+          icon: Check,
+          label: uiText('confirmation', 'Confirmation'),
+          value: confirmationLabel,
+        }
+      : null,
+    pickupLabel
+      ? { id: 'pickup', icon: MapPin, label: uiText('pickup', 'Pickup'), value: pickupLabel }
+      : null,
+    accessibilityLabel
+      ? {
+          id: 'accessibility',
+          icon: Users,
+          label: uiText('accessibility', 'Accessibility'),
+          value: accessibilityLabel,
+        }
+      : null,
+  ].filter((item): item is PdpFactItem => Boolean(item));
 
-  const importantRaw = raw.tourContent?.important || {};
-
-  const fromPrice = defaultOption?.price || raw.adultPrice || raw.price || raw.basePrice || 0;
-  const discountPct = raw.adultDiscount || raw.basePriceDiscount || 0;
+  const pricingType = normalizePricingType(defaultOption?.pricingType ?? raw.pricingType);
+  const fromPrice = defaultOption?.price ?? asNumber(raw.adultPrice) ?? asNumber(raw.price) ?? 0;
+  const childPrice = defaultOption?.childPrice ?? asNumber(raw.childPrice) ?? 0;
+  const infantPrice = defaultOption?.infantPrice ?? asNumber(raw.infantPrice) ?? 0;
+  const discountPct = defaultOption?.discountPct ?? asNumber(raw.adultDiscount) ?? 0;
+  const originalFromPrice = defaultOption?.originalPrice ?? asNumber(raw.originalPrice);
 
   return {
     identity: {
       id: String(raw.id),
-      slug: raw.slug || String(raw.id),
-      title: raw.title || '',
-      subtitle: raw.subtitle || raw.shortDescription || null,
-      categoryName: raw.category?.name || (typeof raw.category === 'string' ? raw.category : null),
-      locationName: raw.location?.name || (typeof raw.location === 'string' ? raw.location : null),
+      slug: asString(raw.slug) ?? String(raw.id),
+      title: asString(raw.title) ?? '',
+      subtitle: firstString(raw.subtitle, raw.shortDescription),
+      categoryName:
+        asString(asRecord(raw.category)?.name) ??
+        (typeof raw.category === 'string' ? raw.category : null),
+      locationName:
+        asString(asRecord(raw.location)?.name) ??
+        (typeof raw.location === 'string' ? raw.location : null),
     },
     trust: {
-      rating: raw.rating || 0,
-      reviewCount: Array.isArray(raw.reviews) ? raw.reviews.length : raw.reviewCount || 0,
+      rating: asNumber(raw.rating) ?? 0,
+      reviewCount: Array.isArray(raw.reviews)
+        ? raw.reviews.length
+        : (asNumber(raw.reviewCount) ?? 0),
       bookingCountLabel: null,
-      badges: [raw.badge, raw.customTag].filter(Boolean),
+      badges: uniqueStrings([asString(raw.badge), asString(raw.customTag)]),
       likelyToSellOut: false,
     },
     pricing: {
       fromPrice,
-      originalFromPrice: discountPct > 0 ? fromPrice : null,
-      otaPrice: raw.otaPrice || null,
+      originalFromPrice,
+      otaPrice: asNumber(raw.otaPrice),
       discountPct,
-      pricingType: (raw.pricingType as 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR') || 'PER_PERSON',
-      isGroupPackage: Boolean(raw.isGroupPackage),
-      customTag: raw.customTag || null,
-      adultPrice: Number(raw.adultPrice || raw.price || 0),
-      childPrice: Number(raw.childPrice || 0),
-      infantPrice: Number(raw.infantPrice || 0),
-      basePrice: Number(raw.basePrice || raw.price || 0),
-      adultDiscount: Number(raw.adultDiscount || 0),
-      childDiscount: Number(raw.childDiscount || 0),
-      infantDiscount: Number(raw.infantDiscount || 0),
-      basePriceDiscount: Number(raw.basePriceDiscount || 0),
+      pricingType,
+      isGroupPackage: pricingType === 'PER_GROUP' || Boolean(raw.isGroupPackage),
+      customTag: asString(raw.customTag),
+      adultPrice: fromPrice,
+      childPrice,
+      infantPrice,
+      basePrice: asNumber(raw.basePrice) ?? fromPrice,
+      adultDiscount: discountPct,
+      childDiscount: defaultOption ? 0 : (asNumber(raw.childDiscount) ?? 0),
+      infantDiscount: defaultOption ? 0 : (asNumber(raw.infantDiscount) ?? 0),
+      basePriceDiscount: defaultOption ? 0 : (asNumber(raw.basePriceDiscount) ?? 0),
     },
     media: {
-      hero: raw.mainImage || raw.image || null,
-      gallery: [raw.mainImage || raw.image, ...(raw.gallery || [])].filter(Boolean),
-      videoUrl: raw.videoUrl || null,
-      verticalVideo: raw.verticalVideo || null,
-      videos: raw.videos || [],
+      hero: firstString(raw.mainImage, raw.image),
+      gallery: uniqueStrings([raw.mainImage || raw.image, ...asStringArray(raw.gallery)]),
+      videoUrl: asString(raw.videoUrl),
+      verticalVideo: asString(raw.verticalVideo),
+      videos: asStringArray(raw.videos),
     },
     summary: {
-      cancellationLabel: aboutActivity.cancellation || null,
+      cancellationLabel,
       reserveNowPayLater: Boolean(defaultOption?.reserveNowPay),
-      durationLabel: raw.durationText || raw.duration || null,
+      durationLabel,
       guideLabel: availableLanguages.length > 0 ? availableLanguages.join(', ') : null,
-      ticketTypeLabel: aboutActivity.ticketType || null,
-      confirmationLabel: aboutActivity.confirmation || null,
-      pickupLabel: aboutActivity.pickup || null,
-      accessibilityLabel: aboutActivity.accessibility || null,
+      ticketTypeLabel,
+      confirmationLabel,
+      pickupLabel,
+      accessibilityLabel,
     },
     options: tourOptions,
     itinerary: normalizeItinerary(raw.itinerary),
     content: {
       aboutActivityItems,
-      highlights: raw.highlights || [],
-      descriptionHtml: raw.fullDesc || raw.description || null,
-      inclusions: raw.inclusions || raw.includes || [],
-      exclusions: raw.exclusions || raw.excludes || [],
+      highlights: asStringArray(raw.highlights),
+      descriptionHtml: firstString(raw.fullDesc, raw.description),
+      inclusions: uniqueStrings([...asStringArray(raw.inclusions), ...asStringArray(raw.includes)]),
+      exclusions: uniqueStrings([...asStringArray(raw.exclusions), ...asStringArray(raw.excludes)]),
       important: {
-        whatToBring: (importantRaw.whatToBring || []).filter((s: string) => s?.trim()),
-        notAllowed: (importantRaw.notAllowed || []).filter((s: string) => s?.trim()),
-        notSuitableFor: (importantRaw.notSuitableFor || []).filter((s: string) => s?.trim()),
-        knowBeforeYouGo: (importantRaw.knowBeforeYouGo || []).filter((s: string) => s?.trim()),
+        whatToBring: asStringArray(importantRaw.whatToBring),
+        notAllowed: asStringArray(importantRaw.notAllowed),
+        notSuitableFor: asStringArray(importantRaw.notSuitableFor),
+        knowBeforeYouGo: asStringArray(importantRaw.knowBeforeYouGo),
       },
     },
-    logistics: normalizeLogistics(raw.meetingInfo),
+    logistics,
     reviews,
     similarTours: normalizeSimilarTours(allTours, currentId),
     guideInfo: normalizeGuideInfo(raw.guideInfo),
-    audioGuide: normalizeAudioGuide(raw.audioGuide || (raw.guideInfo as any)?.audioGuide),
+    audioGuide: normalizeAudioGuide(raw.audioGuide || asRecord(raw.guideInfo)?.audioGuide),
     schedule: {
-      availableDays: raw.schedule?.days || raw.availableDays || [0, 1, 2, 3, 4, 5, 6],
-      slots: raw.schedule?.slots || [],
+      availableDays: deriveAvailableDays(defaultOption, raw),
+      slots: deriveScheduleSlots(defaultOption, raw),
     },
-    addons: normalizeAddons(raw.addons),
-    bookingQuestions: normalizeBookingQuestions(raw.bookingQuestions),
-    policyFaqs: [
-      {
-        q: uiText('faq_cancellation_title', 'What is the cancellation policy?'),
-        a:
-          aboutActivity.cancellation ||
-          uiText(
-            'faq_cancellation_default',
-            'You can cancel up to 24 hours before the experience for a full refund.'
-          ),
-      },
-      {
-        q: uiText('faq_confirmation_title', 'How will I receive my confirmation?'),
-        a:
-          aboutActivity.confirmation ||
-          uiText('faq_confirmation_default', 'Confirmation is sent instantly after booking.'),
-      },
-      {
-        q: uiText('faq_meeting_title', 'Where do we meet?'),
-        a:
-          raw.meetingInfo?.pickupDetails ||
-          uiText('faq_meeting_default', 'Meeting details are shared after booking.'),
-      },
-    ],
+    addons: mergeAddons(defaultOption?.addons ?? [], normalizeAddons(raw.addons)),
+    bookingQuestions: mergeBookingQuestions(
+      defaultOption?.bookingQuestions ?? [],
+      normalizeBookingQuestions(raw.bookingQuestions)
+    ),
+    policyFaqs: buildPolicyFaqs({
+      raw,
+      tourContent,
+      option: defaultOption,
+      logistics,
+      cancellationLabel,
+      confirmationLabel,
+      uiText,
+    }),
   };
 }
 
 function normalizeOptions(raw: any[]): TourOptionViewModel[] {
-  return raw.map((o: any) => ({
-    id: String(o.id || ''),
-    title: o.title || o.label || '',
-    description: o.description || null,
-    price: Number(o.price) || 0,
-    childPrice: o.childPrice != null ? Number(o.childPrice) : null,
-    originalPrice: o.originalPrice != null ? Number(o.originalPrice) : null,
-    discountPct: Number(o.discountPct) || 0,
-    pricingType: o.pricingType || 'PER_PERSON',
-    isPopular: Boolean(o.isPopular),
-    isDefault: Boolean(o.isDefault),
-    languages: o.languages || [],
-    timeSlots: o.timeSlots || [],
-    summaryBullets: o.summaryBullets || [],
-    availabilityNote: o.availabilityNote || null,
-    cancellationHrs: o.cancellationHrs != null ? Number(o.cancellationHrs) : null,
-    reserveNowPay: Boolean(o.reserveNowPay),
-    meetingPoint: o.meetingPoint || null,
-    sortOrder: Number(o.sortOrder) || 0,
-    status: o.status || 'active',
-  }));
+  return (Array.isArray(raw) ? raw : [])
+    .map((option: any): TourOptionViewModel => {
+      const optionContent = asRecord(option.optionContent);
+      const pricing = asRecord(optionContent?.pricing);
+      const operations = asRecord(optionContent?.operations);
+      const logistics = asRecord(operations?.logistics);
+      const guestExperience = asRecord(optionContent?.guestExperience);
+      const meetingOverride = asRecord(option.meetingOverride);
+      const policyOverrides = asRecord(option.policyOverrides);
+      const scheduleRules = asRecord(option.scheduleRules);
+      const capacityRules = asRecord(option.capacityRules);
+      const travelerTypePricing = normalizeTravelerPricing(
+        pricing?.travelerTypePricing,
+        asNumber(option.price) ?? 0,
+        asNumber(option.childPrice)
+      );
+      const infantPrice = travelerTypePricing.find((row) => row.travelerType === 'infant')?.price;
+      const pickupAreas = normalizePickupAreas(logistics?.pickupAreas);
+      const meetingAddresses = normalizeMeetingAddresses(
+        logistics?.meetingAddresses,
+        option.meetingPoint,
+        meetingOverride
+      );
+      const logisticsMode = firstString(operations?.logisticsMode, logistics?.mode);
+      const pickupEnabled =
+        asBoolean(meetingOverride?.pickupOverrideEnabled) === true ||
+        logisticsMode === 'pickup' ||
+        pickupAreas.length > 0;
+      const cancellationHrs =
+        asNumber(option.cancellationHrs) ?? asNumber(policyOverrides?.freeCancelHours);
+
+      return {
+        id: String(option.id || ''),
+        title: firstString(option.title, option.label) ?? '',
+        description: asString(option.description),
+        price: asNumber(option.price) ?? 0,
+        childPrice: asNumber(option.childPrice),
+        infantPrice: infantPrice ?? null,
+        originalPrice: asNumber(option.originalPrice),
+        discountPct: asNumber(option.discountPct) ?? 0,
+        pricingType:
+          asString(option.pricingType) ?? asString(pricing?.pricingBasis) ?? 'PER_PERSON',
+        isPopular: Boolean(option.isPopular),
+        isDefault: Boolean(option.isDefault),
+        languages: uniqueStrings([
+          ...asStringArray(option.languages),
+          asString(option.greetingLang),
+        ]),
+        timeSlots: uniqueStrings([
+          ...asStringArray(option.timeSlots),
+          ...extractWindowStartTimes(scheduleRules),
+        ]),
+        summaryBullets: asStringArray(option.summaryBullets),
+        availabilityNote: asString(option.availabilityNote),
+        cancellationHrs,
+        reserveNowPay: option.reserveNowPay !== false,
+        meetingPoint: asString(option.meetingPoint),
+        meetingOverride,
+        sortOrder: asNumber(option.sortOrder) ?? 0,
+        status: asString(option.status) ?? 'active',
+        travelerTypePricing,
+        pricingTiers: normalizePricingTiers(option.pricingTiers),
+        pricingDateBlocks: asRecordArray(pricing?.pricingDateBlocks),
+        scheduleRules,
+        capacityRules,
+        policyOverrides,
+        optionContent,
+        pickupEnabled,
+        pickupAreas,
+        meetingAddresses,
+        logisticsMode,
+        logisticsSummary: buildOptionLogisticsSummary({
+          pickupEnabled,
+          pickupAreas,
+          meetingAddresses,
+          logistics,
+          meetingOverride,
+        }),
+        scheduleSummary: buildScheduleSummary(scheduleRules, operations),
+        capacitySummary: buildCapacitySummary(capacityRules, logistics),
+        cutoffLabel: buildCutoffLabel(asRecord(operations?.cutoff)),
+        addons: normalizeAddons(guestExperience?.addons),
+        bookingQuestions: mergeBookingQuestions(
+          normalizeBookingQuestions(guestExperience?.requiredQuestions, String(option.id || '')),
+          normalizeBookingQuestions(guestExperience?.conditionalQuestions, String(option.id || ''))
+        ),
+        policySummary: buildPolicySummary(policyOverrides, cancellationHrs),
+        accessibilityLabel: buildAccessibilityLabel(asRecord(guestExperience?.accessibility)),
+        guideMaterials: asRecordArray(guestExperience?.guideMaterials)
+          .map((item) => firstString(item.label, item.name))
+          .filter((label): label is string => Boolean(label)),
+        skipTheLineLabel: buildSkipTheLineLabel(asRecord(guestExperience?.skipTheLine)),
+      };
+    })
+    .sort((a, b) => {
+      if (a.isDefault && !b.isDefault) return -1;
+      if (!a.isDefault && b.isDefault) return 1;
+      if (a.isPopular && !b.isPopular) return -1;
+      if (!a.isPopular && b.isPopular) return 1;
+      return a.sortOrder - b.sortOrder;
+    });
 }
 
 function normalizeItinerary(raw: any[] | undefined): ItineraryStopViewModel[] {
-  if (!raw || raw.length === 0) {
-    return [];
-  }
+  if (!Array.isArray(raw) || raw.length === 0) return [];
   return raw.map((item: any, idx: number) => ({
     title: humanizeLabel(String(item?.title || `Stop ${idx + 1}`)),
     description: String(item?.description || item?.desc || '').trim(),
@@ -289,109 +411,584 @@ function normalizeItinerary(raw: any[] | undefined): ItineraryStopViewModel[] {
 }
 
 function normalizeReviews(raw: any[]): ReviewViewModel[] {
-  return (raw || []).map((r: any) => ({
-    id: String(r.id || ''),
-    userName: r.user?.name || r.userName || 'Guest',
-    overallRating: Number(r.overallRating) || 0,
-    content: r.content || r.text || '',
-    photos: r.images || r.photos?.map((p: any) => (typeof p === 'string' ? p : p.url)) || [],
-    country: r.user?.country || r.country || null,
-    createdAt: r.createdAt || null,
-    adminReply: r.adminReply || null,
-    adminReplyDate: r.adminReplyDate || null,
-    adminName: r.adminName || null,
-    user: r.user || null,
+  return (Array.isArray(raw) ? raw : []).map((review: any) => ({
+    id: String(review.id || ''),
+    userName: review.user?.name || review.userName || 'Guest',
+    overallRating: Number(review.overallRating) || 0,
+    content: review.content || review.text || '',
+    photos:
+      review.images ||
+      review.photos?.map((photo: any) => (typeof photo === 'string' ? photo : photo.url)) ||
+      [],
+    country: review.user?.country || review.country || null,
+    createdAt: review.createdAt || null,
+    adminReply: review.adminReply || null,
+    adminReplyDate: review.adminReplyDate || null,
+    adminName: review.adminName || null,
+    user: review.user || null,
   }));
 }
 
 function normalizeSimilarTours(allTours: any[], currentId: string): SimilarTourViewModel[] {
   return allTours
-    .filter((t: any) => String(t.id) !== currentId)
+    .filter((tour: any) => String(tour.id) !== currentId)
     .slice(0, 6)
-    .map((t: any) => ({
-      id: String(t.id),
-      slug: t.slug || String(t.id),
-      title: t.title || '',
-      mainImage: t.mainImage || t.image || '',
-      price: Number(t.price || t.adultPrice || t.basePrice) || 0,
-      rating: Number(t.rating) || 0,
-      reviewCount: Number(t.reviewCount) || 0,
-      duration: t.durationText || t.duration || '',
-      badge: t.badge || null,
+    .map((tour: any) => ({
+      id: String(tour.id),
+      slug: asString(tour.slug) ?? String(tour.id),
+      title: asString(tour.title) ?? '',
+      mainImage: firstString(tour.mainImage, tour.image) ?? '',
+      price: asNumber(tour.price) ?? asNumber(tour.adultPrice) ?? asNumber(tour.basePrice) ?? 0,
+      rating: asNumber(tour.rating) ?? 0,
+      reviewCount: asNumber(tour.reviewCount) ?? 0,
+      duration: firstString(tour.durationText, tour.duration) ?? '',
+      badge: asString(tour.badge),
     }));
 }
 
-function normalizeLogistics(meetingInfo: any): PdpLogistics {
-  if (!meetingInfo) {
-    return {
-      meetingMode: 'unknown',
-      pickupSummary: null,
-      arrivalGuidance: null,
-      meetingPoints: [],
-    };
+function normalizeLogistics(meetingInfo: any, option?: TourOptionViewModel | null): PdpLogistics {
+  const tourMeetingInfo = asRecord(meetingInfo);
+  const optionLogistics = asRecord(option?.optionContent?.operations);
+  const logisticsDetails = asRecord(optionLogistics?.logistics);
+  const meetingMode = resolveMeetingMode(
+    option?.logisticsMode,
+    asString(tourMeetingInfo?.meetingType)
+  );
+  const meetingPoints = option?.meetingAddresses.length
+    ? option.meetingAddresses
+    : normalizeMeetingAddresses(tourMeetingInfo?.meetingPoints, null, option?.meetingOverride);
+  const pickupAreas = option?.pickupAreas ?? [];
+  const pickupSummary = option?.pickupEnabled
+    ? firstString(
+        logisticsDetails?.pickupDescription,
+        option.logisticsSummary,
+        tourMeetingInfo?.pickupDetails
+      )
+    : asString(tourMeetingInfo?.pickupDetails);
+
+  return {
+    meetingMode,
+    pickupSummary,
+    arrivalGuidance: firstString(logisticsDetails?.arrivalTimingNote),
+    meetingPoints,
+    pickupAreas,
+    meetingPointPhotoUrl: asString(logisticsDetails?.meetingPointPhotoUrl),
+    pickupTimingNote: asString(logisticsDetails?.pickupTimingNote),
+    pickupConfirmationNote: asString(logisticsDetails?.pickupConfirmationNote),
+    dropoffDetails: asString(logisticsDetails?.dropoffDetails),
+  };
+}
+
+function normalizeGuideInfo(raw: any): PdpGuideInfo {
+  const record = asRecord(raw);
+  if (!record) return { hasGuides: false, inPersonType: null, supportedLangs: [] };
+  const supportedLangs = asRecordArray(record.supportedLangs)
+    .map((language) => ({
+      language: asString(language.language) ?? '',
+      inPerson: Boolean(language.inPerson),
+      audio: Boolean(language.audio),
+      written: Boolean(language.written),
+    }))
+    .filter((language) => language.language.length > 0);
+  return {
+    hasGuides: Boolean(record.hasGuides) || supportedLangs.length > 0,
+    inPersonType: asString(record.inPersonType),
+    supportedLangs,
+  };
+}
+
+function normalizeAudioGuide(raw: any): PdpAudioGuide {
+  const record = asRecord(raw);
+  if (!record) return { enabled: false, description: null, languages: [] };
+  return {
+    enabled: Boolean(record.enabled),
+    description: asString(record.description),
+    languages: asStringArray(record.languages),
+  };
+}
+
+function normalizeAddons(raw: unknown): PdpAddon[] {
+  return asRecordArray(raw)
+    .map((addon, idx) => {
+      const label = firstString(addon.label, addon.name);
+      if (!label) return null;
+      const pricingMode = asString(addon.pricingMode);
+      return {
+        id: firstString(addon.id, label, String(idx)) ?? String(idx),
+        label,
+        price: asNumber(addon.price) ?? asNumber(addon.amount) ?? 0,
+        perPerson: asBoolean(addon.perPerson) ?? pricingMode === 'per_person',
+        pricingMode,
+      } satisfies PdpAddon;
+    })
+    .filter(Boolean) as PdpAddon[];
+}
+
+function normalizeBookingQuestions(raw: unknown, optionId?: string): PdpBookingQuestion[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((question) => {
+      if (typeof question === 'string') {
+        return { question: question.trim(), required: true, appliesToOptionId: optionId ?? null };
+      }
+      const record = asRecord(question);
+      if (!record) return null;
+      const text = firstString(record.question, record.label);
+      if (!text) return null;
+      return {
+        question: text,
+        required: asBoolean(record.required) ?? true,
+        appliesToOptionId: optionId ?? null,
+      };
+    })
+    .filter(Boolean) as PdpBookingQuestion[];
+}
+
+function normalizeTravelerPricing(
+  raw: unknown,
+  adultPrice: number,
+  childPrice: number | null
+): PdpTravelerPrice[] {
+  const rows = asRecordArray(raw)
+    .map((row) => {
+      const travelerType = firstString(row.travelerType, row.category, row.type, row.id);
+      if (!travelerType) return null;
+      const price = asNumber(row.price) ?? asNumber(row.amount);
+      return {
+        travelerType,
+        label: firstString(row.label, travelerType) ?? travelerType,
+        price,
+        isFree: asBoolean(row.isFree) ?? price === 0,
+        ageRangeId: firstString(row.ageRangeId, row.id),
+      } satisfies PdpTravelerPrice;
+    })
+    .filter((row): row is PdpTravelerPrice => Boolean(row));
+
+  if (rows.length > 0) return rows;
+
+  const fallbackRows: PdpTravelerPrice[] = [
+    {
+      travelerType: 'adult',
+      label: 'Adult',
+      price: adultPrice,
+      isFree: adultPrice === 0,
+      ageRangeId: 'adult',
+    },
+  ];
+  if (childPrice !== null) {
+    fallbackRows.push({
+      travelerType: 'child',
+      label: 'Child',
+      price: childPrice,
+      isFree: childPrice === 0,
+      ageRangeId: 'child',
+    });
+  }
+  return fallbackRows;
+}
+
+function normalizePricingTiers(raw: unknown): PdpPricingTier[] {
+  return asRecordArray(raw)
+    .map((tier) => {
+      const label = firstString(tier.label, tier.name);
+      if (!label) return null;
+      return {
+        label,
+        amount: asNumber(tier.amount) ?? asNumber(tier.value) ?? 0,
+        kind: firstString(tier.kind, tier.appliesTo) ?? 'tier',
+        description: asString(tier.description),
+        appliesTo: firstString(tier.appliesTo),
+        minPartySize: asNumber(tier.minPartySize),
+        maxPartySize: asNumber(tier.maxPartySize),
+      } satisfies PdpPricingTier;
+    })
+    .filter((tier): tier is PdpPricingTier => Boolean(tier));
+}
+
+function normalizePickupAreas(raw: unknown): PdpPickupArea[] {
+  return asRecordArray(raw)
+    .map((area) => {
+      const label = firstString(area.label, area.name);
+      const address = firstString(area.address);
+      const note = firstString(area.note, area.instructions, area.description);
+      if (!label && !address && !note) return null;
+      return { label, address, note };
+    })
+    .filter((area): area is PdpPickupArea => Boolean(area));
+}
+
+function normalizeMeetingAddresses(
+  raw: unknown,
+  fallbackMeetingPoint?: unknown,
+  meetingOverride?: Record<string, unknown> | null
+): MeetingPointViewModel[] {
+  const rows = Array.isArray(raw) ? raw : [];
+  const points = rows
+    .map((item) => {
+      const record = asRecord(item);
+      if (!record) return null;
+      const address = firstString(record.address, record.label, record.name);
+      if (!address) return null;
+      return {
+        address,
+        instructions: firstString(record.instructions, record.note, record.description),
+        lat: asNumber(record.lat),
+        lng: asNumber(record.lng),
+      } satisfies MeetingPointViewModel;
+    })
+    .filter((point): point is MeetingPointViewModel => Boolean(point));
+
+  const overrideAddress = firstString(meetingOverride?.address, fallbackMeetingPoint);
+  if (points.length === 0 && overrideAddress) {
+    points.push({
+      address: overrideAddress,
+      instructions: firstString(meetingOverride?.instructions, meetingOverride?.label),
+      lat: asNumber(meetingOverride?.lat),
+      lng: asNumber(meetingOverride?.lng),
+    });
   }
 
+  return points;
+}
+
+function buildScheduleSummary(
+  scheduleRules: Record<string, unknown> | null,
+  operations: Record<string, unknown> | null
+) {
+  const recurrence = asRecord(scheduleRules?.recurrence);
+  const windows = asRecordArray(scheduleRules?.operatingWindows);
+  const blackoutDates = asRecordArray(scheduleRules?.blackoutDates);
+  const parts = [
+    firstString(operations?.availabilityType)
+      ? labelize(firstString(operations?.availabilityType)!)
+      : null,
+    formatRecurrence(recurrence),
+    windows.length > 0 ? formatOperatingWindows(windows) : null,
+    blackoutDates.length > 0
+      ? `${blackoutDates.length} blackout date${blackoutDates.length === 1 ? '' : 's'} configured`
+      : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+function buildCapacitySummary(
+  capacityRules: Record<string, unknown> | null,
+  logistics: Record<string, unknown> | null
+) {
+  const maxGuests = asNumber(capacityRules?.maxGuests) ?? asNumber(logistics?.maxGroupSize);
+  const minGuests = asNumber(capacityRules?.minGuests);
+  const perBookingMax = asNumber(capacityRules?.perBookingMax);
+  const mode = firstString(capacityRules?.mode);
+  const parts = [
+    mode && mode !== 'inherits_tour' ? labelize(mode) : null,
+    minGuests !== null ? `Min ${minGuests} guests` : null,
+    maxGuests !== null ? `Max ${maxGuests} guests` : null,
+    perBookingMax !== null ? `Up to ${perBookingMax} per booking` : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+function buildCutoffLabel(cutoff: Record<string, unknown> | null) {
+  const defaultCutoff = firstString(cutoff?.defaultCutoffLabel);
+  const behavior = firstString(cutoff?.lastMinuteBookingBehavior);
+  const parts = [
+    defaultCutoff ? `${labelize(defaultCutoff)} cut-off` : null,
+    behavior ? labelize(behavior) : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+function buildOptionLogisticsSummary(params: {
+  pickupEnabled: boolean;
+  pickupAreas: PdpPickupArea[];
+  meetingAddresses: MeetingPointViewModel[];
+  logistics: Record<string, unknown> | null;
+  meetingOverride: Record<string, unknown> | null;
+}) {
+  if (params.pickupEnabled) {
+    return firstString(
+      params.logistics?.pickupDescription,
+      params.pickupAreas[0]?.label,
+      params.pickupAreas[0]?.address,
+      params.meetingOverride?.label
+    );
+  }
+  return firstString(
+    params.meetingAddresses[0]?.address,
+    params.meetingOverride?.address,
+    params.meetingOverride?.label
+  );
+}
+
+function buildPolicySummary(
+  rules: Record<string, unknown> | null,
+  cancellationHrs: number | null
+): PdpPolicySummary {
+  return {
+    cancellation: formatCancellationHours(asNumber(rules?.freeCancelHours) ?? cancellationHrs),
+    weather: asString(rules?.weatherPolicy),
+    child: asString(rules?.childPolicy),
+    lateArrival: firstString(rules?.lateArrivalPolicy)
+      ? labelize(firstString(rules?.lateArrivalPolicy)!)
+      : null,
+    reschedule: asString(rules?.reschedulePolicy),
+  };
+}
+
+function buildAccessibilityLabel(accessibility: Record<string, unknown> | null) {
+  if (!accessibility) return null;
+  if (asBoolean(accessibility.wheelchairAccessible)) return 'Wheelchair accessible';
+  return firstString(accessibility.label, accessibility.note);
+}
+
+function buildSkipTheLineLabel(skipTheLine: Record<string, unknown> | null) {
+  if (!skipTheLine) return null;
+  const enabled = Object.values(skipTheLine).some((value) => Boolean(value));
+  return enabled ? 'Skip-the-line details configured' : null;
+}
+
+function buildPolicyFaqs(params: {
+  raw: any;
+  tourContent: Record<string, unknown> | null;
+  option: TourOptionViewModel | null;
+  logistics: PdpLogistics;
+  cancellationLabel: string | null;
+  confirmationLabel: string | null;
+  uiText: (key: string, fallback: string) => string;
+}) {
+  const authoredFaqs = normalizeFaqs(params.tourContent?.faqs || params.raw.faqs);
+  const policyFaqs = [
+    params.cancellationLabel
+      ? {
+          q: params.uiText('faq_cancellation_title', 'What is the cancellation policy?'),
+          a: params.cancellationLabel,
+        }
+      : null,
+    params.confirmationLabel
+      ? {
+          q: params.uiText('faq_confirmation_title', 'How will I receive my confirmation?'),
+          a: params.confirmationLabel,
+        }
+      : null,
+    params.logistics.pickupSummary || params.logistics.meetingPoints[0]?.address
+      ? {
+          q: params.uiText('faq_meeting_title', 'Where do we meet?'),
+          a:
+            firstString(
+              params.logistics.pickupSummary,
+              params.logistics.meetingPoints[0]?.address
+            ) ?? '',
+        }
+      : null,
+    params.option?.policySummary.weather
+      ? { q: 'What happens in bad weather?', a: params.option.policySummary.weather }
+      : null,
+    params.option?.policySummary.child
+      ? { q: 'What is the child policy?', a: params.option.policySummary.child }
+      : null,
+    params.option?.policySummary.reschedule
+      ? { q: 'Can I reschedule?', a: params.option.policySummary.reschedule }
+      : null,
+  ].filter((item): item is { q: string; a: string } => Boolean(item && item.a));
+
+  return mergeFaqs(authoredFaqs, policyFaqs);
+}
+
+function normalizeFaqs(raw: unknown): { q: string; a: string }[] {
+  return asRecordArray(raw)
+    .map((faq) => {
+      const q = firstString(faq.q, faq.question, faq.title);
+      const a = firstString(faq.a, faq.answer, faq.content);
+      return q && a ? { q, a } : null;
+    })
+    .filter((faq): faq is { q: string; a: string } => Boolean(faq));
+}
+
+function mergeFaqs(primary: { q: string; a: string }[], secondary: { q: string; a: string }[]) {
+  const seen = new Set<string>();
+  return [...primary, ...secondary].filter((faq) => {
+    const key = faq.q.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function mergeAddons(primary: PdpAddon[], secondary: PdpAddon[]) {
+  const seen = new Set<string>();
+  return [...primary, ...secondary].filter((addon) => {
+    const key = addon.id || addon.label;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function mergeBookingQuestions(primary: PdpBookingQuestion[], secondary: PdpBookingQuestion[]) {
+  const seen = new Set<string>();
+  return [...primary, ...secondary].filter((question) => {
+    const key = question.question.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function deriveAvailableDays(option: TourOptionViewModel | null, raw: any): number[] {
+  const recurrenceDays = asStringArray(asRecord(option?.scheduleRules?.recurrence)?.daysOfWeek);
+  const windowDays = asRecordArray(option?.scheduleRules?.operatingWindows).flatMap((window) =>
+    asStringArray(window.daysOfWeek)
+  );
+  const adminDays = [...recurrenceDays, ...windowDays]
+    .map((day) => WEEKDAY_NUMBERS[day])
+    .filter((day): day is number => typeof day === 'number');
+  if (adminDays.length > 0) return Array.from(new Set(adminDays)).sort();
+  return asNumberArray(raw.schedule?.days || raw.availableDays);
+}
+
+function deriveScheduleSlots(option: TourOptionViewModel | null, raw: any): string[] {
+  const optionSlots = option?.timeSlots ?? [];
+  if (optionSlots.length > 0) return optionSlots;
+  return asStringArray(raw.schedule?.slots);
+}
+
+function extractWindowStartTimes(scheduleRules: Record<string, unknown> | null): string[] {
+  return asRecordArray(scheduleRules?.operatingWindows)
+    .map((window) => firstString(window.startTime))
+    .filter((slot): slot is string => Boolean(slot));
+}
+
+function formatRecurrence(recurrence: Record<string, unknown> | null) {
+  if (!recurrence) return null;
+  const frequency = firstString(recurrence.frequency);
+  const days = asStringArray(recurrence.daysOfWeek).map((day) => WEEKDAY_LABELS[day] ?? day);
+  if (frequency === 'selected_days' && days.length > 0) return days.join(', ');
+  if (frequency && frequency !== 'manual') return labelize(frequency);
+  return days.length > 0 ? days.join(', ') : null;
+}
+
+function formatOperatingWindows(windows: Record<string, unknown>[]) {
+  return windows
+    .map((window) => {
+      const label = firstString(window.label);
+      const start = firstString(window.startTime);
+      const end = firstString(window.endTime);
+      const time = start && end ? `${start}-${end}` : firstString(start, end);
+      return [label, time].filter(Boolean).join(' ');
+    })
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(', ');
+}
+
+function formatCancellationHours(hours: number | null | undefined) {
+  if (hours === null || hours === undefined) return null;
+  if (hours <= 0) return 'Cancellation policy applies at booking';
+  return `Free cancellation until ${hours}h before start`;
+}
+
+function resolveMeetingMode(
+  optionMode?: string | null,
+  tourMode?: string | null
+): PdpLogistics['meetingMode'] {
+  if (optionMode === 'pickup') return 'pickup';
+  if (optionMode === 'meeting-point') return 'meeting_point';
+  if (optionMode === 'none') return 'unknown';
   const modeMap: Record<string, PdpLogistics['meetingMode']> = {
     PICKUP_ONLY: 'pickup',
     MEETING_POINT: 'meeting_point',
     MEET_OR_PICKUP: 'meet_or_pickup',
     PRIVATE_TRANSFER: 'private_transfer',
+    pickup: 'pickup',
+    meeting_point: 'meeting_point',
+    meet_or_pickup: 'meet_or_pickup',
+    private_transfer: 'private_transfer',
   };
-
-  return {
-    meetingMode: modeMap[meetingInfo.meetingType] || 'unknown',
-    pickupSummary: meetingInfo.pickupDetails || null,
-    arrivalGuidance: null,
-    meetingPoints: (meetingInfo.meetingPoints || []).map(
-      (mp: any): MeetingPointViewModel => ({
-        address: mp.address || '',
-        instructions: mp.instructions || null,
-        lat: mp.lat ?? null,
-        lng: mp.lng ?? null,
-      })
-    ),
-  };
+  return modeMap[tourMode ?? ''] || 'unknown';
 }
 
-function normalizeGuideInfo(raw: any): PdpGuideInfo {
-  if (!raw) return { hasGuides: false, inPersonType: null, supportedLangs: [] };
-  return {
-    hasGuides: Boolean(raw.hasGuides),
-    inPersonType: raw.inPersonType || null,
-    supportedLangs: (raw.supportedLangs || []).map((l: any) => ({
-      language: l.language || '',
-      inPerson: Boolean(l.inPerson),
-      audio: Boolean(l.audio),
-      written: Boolean(l.written),
-    })),
-  };
+function normalizePricingType(value: unknown): 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR' {
+  const pricingType = asString(value)?.toUpperCase();
+  if (pricingType === 'PER_GROUP') return 'PER_GROUP';
+  if (pricingType === 'PER_HOUR') return 'PER_HOUR';
+  return 'PER_PERSON';
 }
 
-function normalizeAudioGuide(raw: any): PdpAudioGuide {
-  if (!raw) return { enabled: false, description: null, languages: [] };
-  return {
-    enabled: Boolean(raw.enabled),
-    description: raw.description || null,
-    languages: raw.languages || [],
-  };
+function labelize(value: string) {
+  if (value === '15m') return '15 minutes before start';
+  if (value === '30m') return '30 minutes before start';
+  if (value.endsWith('h') && /^\d+h$/.test(value)) {
+    return `${value.slice(0, -1)} hour${value === '1h' ? '' : 's'} before start`;
+  }
+  return value
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function normalizeAddons(raw: any[] | undefined): PdpAddon[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.map((addon: any, idx: number) => ({
-    id: String(addon?.id || addon?.label || idx),
-    label: String(addon?.label || `Addon ${idx + 1}`),
-    price: Number(addon?.price) || 0,
-    perPerson: Boolean(addon?.perPerson),
-  }));
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
-function normalizeBookingQuestions(raw: any[] | undefined): PdpBookingQuestion[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map((q: any) => {
-      if (typeof q === 'string') return { question: q, required: true };
-      return { question: String(q?.question || '').trim(), required: Boolean(q?.required) };
-    })
-    .filter((q) => q.question.length > 0);
+function asRecordArray(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is Record<string, unknown> => Boolean(asRecord(item)))
+    : [];
+}
+
+function asString(value: unknown): string | null {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+function firstString(...values: unknown[]): string | null {
+  for (const value of values) {
+    const resolved = asString(value);
+    if (resolved) return resolved;
+  }
+  return null;
+}
+
+function asNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function asBoolean(value: unknown): boolean | null {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    if (value === 'true' || value === 'yes' || value === 'on') return true;
+    if (value === 'false' || value === 'no' || value === 'off') return false;
+  }
+  return null;
+}
+
+function asStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((item) => asString(item)).filter((item): item is string => Boolean(item));
+  }
+  const single = asString(value);
+  return single ? [single] : [];
+}
+
+function asNumberArray(value: unknown): number[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => asNumber(item))
+    .filter((item): item is number => typeof item === 'number' && Number.isFinite(item));
+}
+
+function uniqueStrings(values: unknown[]): string[] {
+  return Array.from(new Set(values.map((value) => asString(value)).filter(Boolean) as string[]));
 }

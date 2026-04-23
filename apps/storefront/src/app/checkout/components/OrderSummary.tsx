@@ -51,31 +51,44 @@ export function OrderSummary({
         <p style={{ color: '#94a3b8', fontSize: '0.88rem' }}>Your cart is empty</p>
       ) : (
         <>
-          {cartItems.map((item, i) => (
-            <div key={`${item.id}-${i}`} className={styles.summaryItem}>
-              <div className={styles.summaryItemInfo}>
-                <span className={styles.summaryItemName}>{item.title}</span>
-                <span className={styles.summaryItemPrice}>{formatPrice(item.total)}</span>
+          {cartItems.map((item, i) => {
+            const optionDetails = [
+              item.option?.scheduleSummary,
+              item.option?.logisticsSummary,
+              item.option?.capacitySummary,
+              item.option?.cancellationHrs
+                ? `Free cancellation until ${item.option.cancellationHrs}h before start`
+                : null,
+            ].filter(Boolean);
+            return (
+              <div key={`${item.id}-${i}`} className={styles.summaryItem}>
+                <div className={styles.summaryItemInfo}>
+                  <span className={styles.summaryItemName}>{item.title}</span>
+                  <span className={styles.summaryItemPrice}>{formatPrice(item.total)}</span>
+                </div>
+                <p className={styles.summaryItemMeta}>
+                  {item.date}
+                  {item.time ? ` \u00B7 ${item.time}` : ''}
+                  {' \u00B7 '}
+                  {item.adultCount}A{item.childCount > 0 ? ` ${item.childCount}C` : ''}
+                  {item.option ? ` \u00B7 ${item.option.label}` : ''}
+                  {item.language ? ` \u00B7 ${item.language}` : ''}
+                </p>
+                {optionDetails.length > 0 ? (
+                  <p className={styles.summaryItemMeta}>{optionDetails.join(' | ')}</p>
+                ) : null}
+                {step === 1 && (
+                  <button
+                    type="button"
+                    className={styles.summaryRemoveBtn}
+                    onClick={() => onRemoveItem(item.cartId || item.id)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
               </div>
-              <p className={styles.summaryItemMeta}>
-                {item.date}
-                {item.time ? ` \u00B7 ${item.time}` : ''}
-                {' \u00B7 '}
-                {item.adultCount}A{item.childCount > 0 ? ` ${item.childCount}C` : ''}
-                {item.option ? ` \u00B7 ${item.option.label}` : ''}
-                {item.language ? ` \u00B7 ${item.language}` : ''}
-              </p>
-              {step === 1 && (
-                <button
-                  type="button"
-                  className={styles.summaryRemoveBtn}
-                  onClick={() => onRemoveItem(item.cartId || item.id)}
-                >
-                  <Trash2 size={14} />
-                </button>
-              )}
-            </div>
-          ))}
+            );
+          })}
 
           <hr className={styles.summaryDivider} />
 
@@ -146,7 +159,7 @@ export function OrderSummary({
 
       <div className={styles.summaryTrust}>
         <ShieldCheck size={13} />
-        <span>Secure checkout \u00B7 No hidden fees</span>
+        <span>Secure checkout</span>
       </div>
     </div>
   );

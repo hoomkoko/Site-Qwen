@@ -166,7 +166,10 @@ export default function CartPage() {
                         infants > 0 && `${infants} infant${infants !== 1 ? 's' : ''}`,
                       ]
                         .filter(Boolean)
-                        .join(' · ');
+                        .join(' | ');
+                      const cancellationLabel = item.option?.cancellationHrs
+                        ? `Free cancellation until ${item.option.cancellationHrs}h before start`
+                        : null;
 
                       return (
                         <article key={item.cartId || item.id} className={styles.itemCard}>
@@ -198,10 +201,24 @@ export default function CartPage() {
                                   <span>{guests}</span>
                                 </div>
                               )}
-                              <div className={`${styles.metaRow} ${styles.metaGreen}`}>
-                                <CircleCheck size={14} />
-                                <span>{t('free_cancellation') || 'Free cancellation'}</span>
-                              </div>
+                              {item.option?.scheduleSummary && (
+                                <div className={styles.metaRow}>
+                                  <Clock size={14} />
+                                  <span>{item.option.scheduleSummary}</span>
+                                </div>
+                              )}
+                              {item.option?.logisticsSummary && (
+                                <div className={styles.metaRow}>
+                                  <Sparkles size={14} />
+                                  <span>{item.option.logisticsSummary}</span>
+                                </div>
+                              )}
+                              {cancellationLabel && (
+                                <div className={`${styles.metaRow} ${styles.metaGreen}`}>
+                                  <CircleCheck size={14} />
+                                  <span>{cancellationLabel}</span>
+                                </div>
+                              )}
                             </div>
 
                             <div className={styles.itemFooter}>
@@ -244,6 +261,9 @@ export default function CartPage() {
                     const adults = item.adultCount ?? 0;
                     const children = item.childCount ?? 0;
                     const infants = item.infantCount ?? 0;
+                    const cancellationLabel = item.option?.cancellationHrs
+                      ? `Free cancellation until ${item.option.cancellationHrs}h before start`
+                      : null;
                     return (
                       <div key={`details-${item.cartId || item.id}`} className={styles.detailCard}>
                         <p className={styles.detailTitle}>{item.title}</p>
@@ -264,6 +284,26 @@ export default function CartPage() {
                           <p>
                             <strong>{t('guests') || 'Guests'}:</strong> {adults || 0} /{' '}
                             {children || 0} / {infants || 0}
+                          </p>
+                        )}
+                        {item.option?.scheduleSummary && (
+                          <p>
+                            <strong>Schedule:</strong> {item.option.scheduleSummary}
+                          </p>
+                        )}
+                        {item.option?.logisticsSummary && (
+                          <p>
+                            <strong>Meeting:</strong> {item.option.logisticsSummary}
+                          </p>
+                        )}
+                        {item.option?.capacitySummary && (
+                          <p>
+                            <strong>Capacity:</strong> {item.option.capacitySummary}
+                          </p>
+                        )}
+                        {cancellationLabel && (
+                          <p>
+                            <strong>Cancellation:</strong> {cancellationLabel}
                           </p>
                         )}
                       </div>
@@ -364,10 +404,11 @@ export default function CartPage() {
                   <div className={styles.trustItem}>
                     <ShieldCheck size={15} /> {t('secure_payment') || 'Secure payment'}
                   </div>
-                  <div className={styles.trustItem}>
-                    <CircleCheck size={15} />{' '}
-                    {t('free_cancellation') || 'Free cancellation options'}
-                  </div>
+                  {cartItems.some((item) => item.option?.cancellationHrs) && (
+                    <div className={styles.trustItem}>
+                      <CircleCheck size={15} /> Option cancellation policies preserved
+                    </div>
+                  )}
                   <div className={styles.trustItem}>
                     <MessageCircle size={15} /> {t('support_24_7') || '24/7 support'}
                   </div>

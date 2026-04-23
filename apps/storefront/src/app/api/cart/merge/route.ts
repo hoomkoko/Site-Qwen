@@ -14,7 +14,23 @@ const mergeItemSchema = z.object({
   time: z.string().optional().nullable(),
   language: z.string().optional().nullable(),
   option: z
-    .object({ id: z.string().optional(), label: z.string().min(1) })
+    .object({
+      id: z.string().optional(),
+      label: z.string().min(1),
+      pricingType: z.string().optional(),
+      cancellationHrs: z.number().int().nonnegative().optional().nullable(),
+      scheduleSummary: z.string().optional().nullable(),
+      capacitySummary: z.string().optional().nullable(),
+      logisticsSummary: z.string().optional().nullable(),
+      pickupEnabled: z.boolean().optional(),
+      meetingPoint: z.string().optional().nullable(),
+      languages: z.array(z.string()).optional(),
+      travelerTypePricing: z.array(z.record(z.string(), z.unknown())).optional(),
+      bookingQuestions: z
+        .array(z.object({ question: z.string(), required: z.boolean().optional() }))
+        .optional(),
+    })
+    .passthrough()
     .optional()
     .nullable(),
   addons: z.array(z.string()).optional(),
@@ -98,7 +114,8 @@ export async function POST(req: NextRequest) {
               date: item.date || null,
               time: item.time || null,
               language: item.language || null,
-              option: item.option ?? Prisma.JsonNull,
+              option:
+                item.option == null ? Prisma.JsonNull : (item.option as Prisma.InputJsonValue),
               addons: item.addons ?? [],
               bookingAnswers: item.bookingAnswers ?? {},
             },

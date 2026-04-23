@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 // ─── Normalized PDP View Model ───────────────────────────────────────────────
 // Every section component consumes slices of this model.
 // Raw API data is normalized once in useTourPdpViewModel and never accessed
@@ -70,12 +68,45 @@ export interface PdpFactItem {
   value: string;
 }
 
+export interface PdpTravelerPrice {
+  travelerType: string;
+  label: string;
+  price: number | null;
+  isFree: boolean;
+  ageRangeId: string | null;
+}
+
+export interface PdpPricingTier {
+  label: string;
+  amount: number;
+  kind: string;
+  description: string | null;
+  appliesTo: string | null;
+  minPartySize: number | null;
+  maxPartySize: number | null;
+}
+
+export interface PdpPickupArea {
+  label: string | null;
+  address: string | null;
+  note: string | null;
+}
+
+export interface PdpPolicySummary {
+  cancellation: string | null;
+  weather: string | null;
+  child: string | null;
+  lateArrival: string | null;
+  reschedule: string | null;
+}
+
 export interface TourOptionViewModel {
   id: string;
   title: string;
   description: string | null;
   price: number;
   childPrice: number | null;
+  infantPrice: number | null;
   originalPrice: number | null;
   discountPct: number;
   pricingType: string;
@@ -88,8 +119,30 @@ export interface TourOptionViewModel {
   cancellationHrs: number | null;
   reserveNowPay: boolean;
   meetingPoint: string | null;
+  meetingOverride: Record<string, unknown> | null;
   sortOrder: number;
   status: string;
+  travelerTypePricing: PdpTravelerPrice[];
+  pricingTiers: PdpPricingTier[];
+  pricingDateBlocks: Record<string, unknown>[];
+  scheduleRules: Record<string, unknown> | null;
+  capacityRules: Record<string, unknown> | null;
+  policyOverrides: Record<string, unknown> | null;
+  optionContent: Record<string, unknown> | null;
+  pickupEnabled: boolean;
+  pickupAreas: PdpPickupArea[];
+  meetingAddresses: MeetingPointViewModel[];
+  logisticsMode: string | null;
+  logisticsSummary: string | null;
+  scheduleSummary: string | null;
+  capacitySummary: string | null;
+  cutoffLabel: string | null;
+  addons: PdpAddon[];
+  bookingQuestions: PdpBookingQuestion[];
+  policySummary: PdpPolicySummary;
+  accessibilityLabel: string | null;
+  guideMaterials: string[];
+  skipTheLineLabel: string | null;
 }
 
 export interface ItineraryStopViewModel {
@@ -152,6 +205,11 @@ export interface PdpLogistics {
   pickupSummary: string | null;
   arrivalGuidance: string | null;
   meetingPoints: MeetingPointViewModel[];
+  pickupAreas: PdpPickupArea[];
+  meetingPointPhotoUrl: string | null;
+  pickupTimingNote: string | null;
+  pickupConfirmationNote: string | null;
+  dropoffDetails: string | null;
 }
 
 export interface PdpGuideInfo {
@@ -179,6 +237,7 @@ export interface PdpSchedule {
 export interface PdpBookingQuestion {
   question: string;
   required: boolean;
+  appliesToOptionId?: string | null;
 }
 
 export interface PdpAddon {
@@ -186,6 +245,8 @@ export interface PdpAddon {
   label: string;
   price: number;
   perPerson: boolean;
+  pricingMode?: string | null;
+  appliesToOptionId?: string | null;
 }
 
 // ─── Root View Model ─────────────────────────────────────────────────────────
@@ -240,7 +301,16 @@ export function getSectionPresence(vm: TourPdpViewModel): PdpSectionPresence {
     highlights: vm.content.highlights.length > 0,
     description: Boolean(vm.content.descriptionHtml),
     includesExcludes: vm.content.inclusions.length > 0 || vm.content.exclusions.length > 0,
-    meeting: vm.logistics.meetingPoints.length > 0 || Boolean(vm.logistics.pickupSummary),
+    meeting:
+      vm.logistics.meetingPoints.length > 0 ||
+      vm.logistics.pickupAreas.length > 0 ||
+      Boolean(
+        vm.logistics.pickupSummary ||
+        vm.logistics.arrivalGuidance ||
+        vm.logistics.pickupTimingNote ||
+        vm.logistics.pickupConfirmationNote ||
+        vm.logistics.dropoffDetails
+      ),
     important: Object.values(vm.content.important).some((items) => items.length > 0),
     customerPhotos: vm.reviews.some((r) => r.photos.length > 0),
     reviews: vm.reviews.length > 0,

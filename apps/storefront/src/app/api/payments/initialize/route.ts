@@ -247,7 +247,10 @@ export async function POST(req: NextRequest) {
               bookingDate: current.item.date ? new Date(current.item.date) : null,
               bookingTime: current.item.time || null,
               bookingLanguage: current.item.language || null,
-              bookingOption: current.item.option ?? Prisma.JsonNull,
+              bookingOption:
+                current.item.option == null
+                  ? Prisma.JsonNull
+                  : (current.item.option as Prisma.InputJsonValue),
               bookingAddons: current.item.addons ?? [],
               bookingAnswers: current.item.bookingAnswers ?? {},
               sourceCartItemId: current.item.cartId || null,

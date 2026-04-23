@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -18,7 +17,7 @@ import {
 import { DatePicker } from './DatePicker';
 import { toast } from '@/components/Toast';
 import type { TourPdpViewModel } from '../lib/pdp-view-model';
-import type { UseBookingSelectionResult } from '../hooks/useBookingSelection';
+import type { BookingCounts, UseBookingSelectionResult } from '../hooks/useBookingSelection';
 
 interface TourBookingSidebarProps {
   vm: TourPdpViewModel;
@@ -37,7 +36,6 @@ export function TourBookingSidebar({
   availabilityChecked,
   onAvailabilityCheck,
   onResetAvailability,
-  uiText,
 }: TourBookingSidebarProps) {
   const {
     counts,
@@ -45,7 +43,6 @@ export function TourBookingSidebar({
     bookDate,
     setBookDate,
     activeOption,
-    selectedTime,
     setSelectedTime,
     selectedLang,
     setSelectedLang,
@@ -64,10 +61,31 @@ export function TourBookingSidebar({
     setGuestsOpen,
     setDateOpen,
     setLangOpen,
-    closeAllDropdowns,
   } = booking;
 
   const today = new Date().toISOString().split('T')[0];
+  const effectivePricingType = activeOption?.pricingType || vm.pricing.pricingType;
+  const activeDiscountPct = activeOption?.discountPct || 0;
+  const trustSignals = [
+    vm.summary.cancellationLabel
+      ? { title: 'Cancellation', sub: vm.summary.cancellationLabel }
+      : null,
+    vm.summary.confirmationLabel
+      ? { title: 'Confirmation', sub: vm.summary.confirmationLabel }
+      : null,
+    vm.summary.pickupLabel ? { title: 'Pickup & meeting', sub: vm.summary.pickupLabel } : null,
+    activeOption?.capacitySummary ? { title: 'Capacity', sub: activeOption.capacitySummary } : null,
+  ].filter((item): item is { title: string; sub: string } => Boolean(item));
+  const guestTypes: Array<{
+    type: keyof Pick<BookingCounts, 'adult' | 'child' | 'infant'>;
+    label: string;
+    sub: string;
+    min: number;
+  }> = [
+    { type: 'adult', label: 'Adult', sub: 'Age 13+', min: 1 },
+    { type: 'child', label: 'Child', sub: 'Age 2-12', min: 0 },
+    { type: 'infant', label: 'Infant', sub: 'Under 2', min: 0 },
+  ];
 
   return (
     <>
@@ -89,7 +107,7 @@ export function TourBookingSidebar({
                 ? activeOption.price
                 : vm.pricing.adultPrice || vm.pricing.basePrice || 0;
               const disc = activeOption
-                ? 0
+                ? activeDiscountPct
                 : vm.pricing.adultDiscount || vm.pricing.basePriceDiscount || 0;
               const finalPrice = disc > 0 ? base * (1 - disc / 100) : base;
               const otaP = vm.pricing.otaPrice || 0;
@@ -111,9 +129,9 @@ export function TourBookingSidebar({
                     {formatPrice(finalPrice)}
                   </span>
                   <span className="text-muted-foreground text-sm">
-                    {activeOption?.pricingType === 'PER_GROUP'
+                    {effectivePricingType === 'PER_GROUP'
                       ? '/ group'
-                      : vm.pricing.pricingType === 'PER_HOUR'
+                      : effectivePricingType === 'PER_HOUR'
                         ? '/ hour'
                         : '/ person'}
                   </span>
@@ -160,7 +178,7 @@ export function TourBookingSidebar({
           >
             <Users size={16} className="text-marine" />
             <span className="flex-1 text-left">
-              {vm.pricing.pricingType === 'PER_HOUR'
+              {effectivePricingType === 'PER_HOUR'
                 ? `${counts.hours} hour${counts.hours !== 1 ? 's' : ''}`
                 : `Adult x ${counts.adult}${counts.child > 0 ? `, Child x ${counts.child}` : ''}${counts.infant > 0 ? `, Infant x ${counts.infant}` : ''}`}
             </span>
@@ -181,7 +199,7 @@ export function TourBookingSidebar({
                 />
                 <div style={{ ...guestsPos, zIndex: 100003 }}>
                   <div className="border-border bg-card w-72 rounded-2xl border p-4 shadow-[var(--shadow-card)]">
-                    {vm.pricing.pricingType === 'PER_HOUR' ? (
+                    {effectivePricingType === 'PER_HOUR' ? (
                       <div className="flex items-center justify-between py-2">
                         <div>
                           <span className="text-foreground font-semibold">Hours</span>
@@ -209,11 +227,7 @@ export function TourBookingSidebar({
                         </div>
                       </div>
                     ) : (
-                      [
-                        { type: 'adult', label: 'Adult', sub: 'Age 13+', min: 1 },
-                        { type: 'child', label: 'Child', sub: 'Age 2-12', min: 0 },
-                        { type: 'infant', label: 'Infant', sub: 'Under 2', min: 0 },
-                      ].map(({ type, label, sub, min }) => (
+                      guestTypes.map(({ type, label, sub, min }) => (
                         <div key={type} className="flex items-center justify-between py-2">
                           <div>
                             <span className="text-foreground font-semibold">{label}</span>
@@ -223,14 +237,12 @@ export function TourBookingSidebar({
                             <button
                               type="button"
                               className="border-border text-foreground flex h-8 w-8 items-center justify-center rounded-full border disabled:opacity-40"
-                              disabled={(counts as any)[type] <= min}
+                              disabled={counts[type] <= min}
                               onClick={() => updateCount(type, false)}
                             >
                               <Minus size={13} />
                             </button>
-                            <span className="w-6 text-center font-bold">
-                              {(counts as any)[type]}
-                            </span>
+                            <span className="w-6 text-center font-bold">{counts[type]}</span>
                             <button
                               type="button"
                               className="border-border text-foreground flex h-8 w-8 items-center justify-center rounded-full border"
@@ -334,7 +346,9 @@ export function TourBookingSidebar({
             type="button"
             ref={langPillRef}
             className={`focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${langOpen ? 'border-marine bg-marine/5' : 'border-border hover:border-marine/50 bg-card'}`}
+            disabled={availableLanguages.length === 0}
             onClick={() => {
+              if (availableLanguages.length === 0) return;
               const opening = !langOpen;
               setLangOpen(opening);
               setGuestsOpen(false);
@@ -343,7 +357,7 @@ export function TourBookingSidebar({
           >
             <Languages size={16} className="text-marine" />
             <span className="flex-1 text-left">
-              {selectedLang || availableLanguages[0] || 'English'}
+              {selectedLang || availableLanguages[0] || 'Language not specified'}
             </span>
             <ChevronDown
               size={16}
@@ -403,10 +417,24 @@ export function TourBookingSidebar({
           <div className="mt-4">
             {/* Price breakdown */}
             <div className="bg-muted/30 mb-4 rounded-xl p-4">
-              {activeOption?.pricingType === 'PER_GROUP' ? (
+              {effectivePricingType === 'PER_GROUP' ? (
                 <div className="flex justify-between text-sm">
-                  <span>{activeOption.title}</span>
-                  <span className="font-bold">{formatPrice(activeOption.price)}</span>
+                  <span>{activeOption?.title || vm.identity.title}</span>
+                  <span className="font-bold">
+                    {formatPrice(
+                      activeOption?.price || vm.pricing.basePrice || vm.pricing.fromPrice
+                    )}
+                  </span>
+                </div>
+              ) : effectivePricingType === 'PER_HOUR' ? (
+                <div className="flex justify-between text-sm">
+                  <span>
+                    {counts.hours} hour{counts.hours !== 1 ? 's' : ''} x{' '}
+                    {formatPrice(activeOption?.price || vm.pricing.basePrice || 0)}
+                  </span>
+                  <span>
+                    {formatPrice(counts.hours * (activeOption?.price || vm.pricing.basePrice || 0))}
+                  </span>
                 </div>
               ) : (
                 <>
@@ -441,7 +469,11 @@ export function TourBookingSidebar({
                       <span>
                         {counts.infant} Infant{counts.infant !== 1 ? 's' : ''}
                       </span>
-                      <span className="text-[var(--color-success)]">Free</span>
+                      <span className="text-[var(--color-success)]">
+                        {activeOption?.infantPrice
+                          ? formatPrice(activeOption.infantPrice * counts.infant)
+                          : 'Free'}
+                      </span>
                     </div>
                   )}
                 </>
@@ -463,26 +495,24 @@ export function TourBookingSidebar({
         )}
 
         {/* Trust signals */}
-        <div className="border-border mt-5 flex flex-col gap-2 border-t pt-5">
-          {[
-            { title: 'Free cancellation', sub: 'Up to 24h before - full refund' },
-            { title: 'Instant confirmation', sub: 'Your spot is secured immediately' },
-            { title: 'No hidden fees', sub: 'Price shown is final' },
-          ].map((item) => (
-            <div
-              key={item.title}
-              className="flex items-start gap-3 rounded-xl bg-[var(--bg-success)]/80 p-3"
-            >
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg-success)] text-[var(--color-success)]">
-                <Check size={14} strokeWidth={2.5} />
-              </span>
-              <div>
-                <span className="text-foreground block text-sm font-semibold">{item.title}</span>
-                <span className="text-muted-foreground text-xs">{item.sub}</span>
+        {trustSignals.length > 0 ? (
+          <div className="border-border mt-5 flex flex-col gap-2 border-t pt-5">
+            {trustSignals.map((item) => (
+              <div
+                key={item.title}
+                className="flex items-start gap-3 rounded-xl bg-[var(--bg-success)]/80 p-3"
+              >
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg-success)] text-[var(--color-success)]">
+                  <Check size={14} strokeWidth={2.5} />
+                </span>
+                <div>
+                  <span className="text-foreground block text-sm font-semibold">{item.title}</span>
+                  <span className="text-muted-foreground text-xs">{item.sub}</span>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* Plan your adventure links */}

@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '@/generated/prisma';
 
 type PrismaScope = PrismaClient | Prisma.TransactionClient;
+type WeekdayCode = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU';
 
 export type AvailabilityStatus = 'available' | 'limited' | 'soldout' | 'blocked';
 
@@ -100,7 +101,7 @@ function addDays(value: Date, amount: number) {
   return next;
 }
 
-function normalizeWeekdayCodes(value: unknown) {
+function normalizeWeekdayCodes(value: unknown): WeekdayCode[] {
   const rawValues = Array.isArray(value)
     ? value
     : typeof value === 'string'
@@ -121,13 +122,13 @@ function normalizeWeekdayCodes(value: unknown) {
       if (entry === 'SU' || entry.startsWith('SUN')) return 'SU';
       return null;
     })
-    .filter((entry): entry is string => Boolean(entry));
+    .filter((entry): entry is WeekdayCode => Boolean(entry));
 
   return [...new Set(normalized)];
 }
 
-function weekdayCodeForDate(dateKey: string) {
-  return ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][toUtcDate(dateKey).getUTCDay()]!;
+function weekdayCodeForDate(dateKey: string): WeekdayCode {
+  return ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][toUtcDate(dateKey).getUTCDay()] as WeekdayCode;
 }
 
 function isDateWithinRange(dateKey: string, startDate: string | null, endDate: string | null) {

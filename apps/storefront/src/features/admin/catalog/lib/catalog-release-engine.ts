@@ -206,6 +206,7 @@ function buildOptionCreateData(
     scheduleRules: asJsonValue(snapshot.scheduleRules),
     capacityRules: asJsonValue(snapshot.capacityRules),
     policyOverrides: asJsonValue(snapshot.policyOverrides),
+    optionContent: asJsonValue(snapshot.optionContent),
   } satisfies Prisma.TourOptionUncheckedCreateInput;
 }
 
@@ -241,6 +242,7 @@ function buildOptionUpdateData(snapshot: Record<string, unknown>) {
     scheduleRules: asJsonValue(snapshot.scheduleRules),
     capacityRules: asJsonValue(snapshot.capacityRules),
     policyOverrides: asJsonValue(snapshot.policyOverrides),
+    optionContent: asJsonValue(snapshot.optionContent),
   } satisfies Prisma.TourOptionUncheckedUpdateInput;
 }
 

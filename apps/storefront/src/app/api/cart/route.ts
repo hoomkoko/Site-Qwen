@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
               date: date || null,
               time: time || null,
               language: language || null,
-              option: option ?? Prisma.JsonNull,
+              option: option == null ? Prisma.JsonNull : (option as Prisma.InputJsonValue),
               addons: addons ?? [],
               bookingAnswers: enrichedAnswers,
             },
@@ -245,7 +245,7 @@ export async function POST(req: NextRequest) {
         date: date || null,
         time: time || null,
         language: language || null,
-        option: option ?? Prisma.JsonNull,
+        option: option == null ? Prisma.JsonNull : (option as Prisma.InputJsonValue),
         addons: addons ?? [],
         bookingAnswers: enrichedAnswers,
       },
@@ -343,14 +343,13 @@ export async function PUT(req: NextRequest) {
 
     // Re-validate slot availability if date exists
     if (item.date) {
-      const tourDate = item.date;
       const newAdult = data.adultCount ?? item.adultCount;
       const newChild = data.childCount ?? item.childCount;
       const newInfant = item.infantCount ?? 0;
       const newTotal = newAdult + newChild + newInfant;
       const availabilityCheck = await validateTourOptionSelectionAvailability(prisma, {
         tourId: item.tourId,
-        date: item.date.toISOString().slice(0, 10),
+        date: item.date,
         requestedSlots: newTotal,
         optionId: extractOptionIdFromSelection(item.option),
         excludeCartItemIds: [item.id],

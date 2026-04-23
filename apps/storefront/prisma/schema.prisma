@@ -215,6 +215,7 @@ model TourOption {
   scheduleRules   Json?
   capacityRules   Json?
   policyOverrides Json?
+  optionContent   Json?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   optionAvailabilities TourOptionAvailability[]

@@ -140,6 +140,10 @@ export async function POST(req: NextRequest, { params }: Params) {
             nextData.policyOverrides === undefined
               ? Prisma.DbNull
               : toJsonField(nextData.policyOverrides),
+          optionContent:
+            nextData.optionContent === undefined
+              ? Prisma.DbNull
+              : toJsonField(nextData.optionContent),
         },
       });
 
