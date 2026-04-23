@@ -42,10 +42,9 @@ RUN apk add --no-cache wget
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-COPY --from=builder --chown=nextjs:nodejs /app/apps/super-admin/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/super-admin/.next/standalone/apps/super-admin/ ./
-COPY --from=builder --chown=nextjs:nodejs /app/apps/super-admin/.next/standalone/node_modules ./node_modules
-COPY --from=builder --chown=nextjs:nodejs /app/apps/super-admin/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/apps/super-admin/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/apps/super-admin/public ./apps/super-admin/public
+COPY --from=builder --chown=nextjs:nodejs /app/apps/super-admin/.next/static ./apps/super-admin/.next/static
 COPY apps/super-admin/entrypoint.sh /entrypoint.sh
 
 RUN chmod +x /entrypoint.sh
