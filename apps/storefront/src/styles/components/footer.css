@@ -111,54 +111,57 @@
 }
 
 .public-site-shell .footer-newsletter-col {
-  grid-column: 3 / 5;
-  padding: 1.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 1.75rem;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
-  backdrop-filter: blur(12px);
+  grid-column: auto;
+  max-width: 23rem;
 }
 
 .public-site-shell .footer-newsletter-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .public-site-shell .footer-newsletter-input {
-  min-height: 3rem;
+  min-height: 2.625rem;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--color-text-primary);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
   padding-inline: 1rem;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  outline: none;
 }
 
 .public-site-shell .footer-newsletter-input::placeholder {
-  color: var(--color-text-muted);
+  color: rgba(255, 255, 255, 0.35);
 }
 
 .public-site-shell .footer-newsletter-input:focus {
-  border-color: rgba(77, 124, 138, 0.3);
-  box-shadow: 0 0 0 4px rgba(77, 124, 138, 0.12);
+  border-color: var(--primary);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 3px rgba(77, 124, 138, 0.2);
 }
 
 .public-site-shell .footer-newsletter-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border: 1px solid var(--color-cta);
-  border-radius: 50%;
-  background: var(--color-cta);
+  width: 2.625rem;
+  height: 2.625rem;
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+  background: var(--primary);
   color: #fff;
-  box-shadow: var(--shadow-warm);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .public-site-shell .footer-newsletter-btn:hover {
-  background: var(--color-cta-hover);
-  border-color: var(--color-cta-hover);
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  transform: translateY(-2px);
 }
 
 .public-site-shell .footer-newsletter-msg {
@@ -192,7 +195,7 @@
   }
 
   .public-site-shell .footer-newsletter-col {
-    grid-column: auto;
+    max-width: none;
   }
 }
 
@@ -212,7 +215,7 @@
   }
 
   .public-site-shell .footer-newsletter-form {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .public-site-shell .footer-newsletter-col {
