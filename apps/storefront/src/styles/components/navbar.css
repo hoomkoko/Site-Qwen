@@ -30,7 +30,7 @@
 .public-site-shell .navbar.site-header,
 .public-site-shell .navbar.site-header.scrolled {
   inset: 0 0 auto;
-  border-bottom: 1px solid transparent;
+  border-bottom: 0px solid transparent;
   padding: 0.65rem 0;
 }
 

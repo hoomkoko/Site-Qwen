@@ -28,7 +28,7 @@
 @theme inline {
   /* Typography */
   --font-sans: var(--font-control-sans);
-  --font-serif: var(--font-control-serif);
+  --font-serif: var(--font-control-heading);
 
   /* Surfaces */
   --color-app-bg: var(--app-bg);

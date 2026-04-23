@@ -704,3 +704,187 @@
     position: static;
   }
 }
+
+/* -- Global typography scale -------------------------------------------------- */
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  letter-spacing: 0;
+  font-feature-settings:
+    'cv02' 1,
+    'cv03' 1,
+    'cv04' 1,
+    'cv11' 1;
+}
+
+h1,
+h2,
+h3,
+h4,
+.cp-page-header h1,
+.workspace-header h1,
+.page-header h1,
+.login-poster h1,
+.ts-new-title,
+.login-panel h2,
+.panel-head h2,
+.control-error-card h1,
+.studio-guided-form-header h2,
+.cp-section-header h2,
+.ds-section-header h2,
+.ds-pending-tasks-header h2,
+.ds-needs-attention-header h2,
+.ds-today-header h2,
+.ds-quick-launch-header h2,
+.homepage-block-heading h3,
+.homepage-form-summary-card h3,
+.homepage-block-toolbar h3,
+.hp-preview-rail h3,
+.studio-guided-section-head h3,
+.ds-chart-panel-header h3,
+.cp-alert-block h3,
+.cp-command-palette h3,
+.ts-option-step-cluster-head h4,
+.avail-dialog h4,
+.avail-calendar-inspector-header h4,
+.avail-section-heading h4 {
+  font-family: var(--font-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+h1,
+.cp-page-header h1,
+.workspace-header h1,
+.page-header h1,
+.login-poster h1,
+.ts-new-title,
+.control-error-card h1 {
+  font-size: var(--text-page-title);
+  line-height: var(--leading-page-title);
+  font-weight: 700;
+}
+
+h2,
+.login-panel h2,
+.panel-head h2,
+.studio-guided-form-header h2,
+.cp-section-header h2,
+.ds-section-header h2,
+.ds-pending-tasks-header h2,
+.ds-needs-attention-header h2,
+.ds-today-header h2,
+.ds-quick-launch-header h2 {
+  font-size: var(--text-section-title);
+  line-height: var(--leading-section-title);
+  font-weight: 700;
+}
+
+h3,
+.homepage-block-heading h3,
+.homepage-form-summary-card h3,
+.homepage-block-toolbar h3,
+.hp-preview-rail h3,
+.studio-guided-section-head h3,
+.ds-chart-panel-header h3,
+.cp-alert-block h3,
+.cp-command-palette h3 {
+  font-size: var(--text-panel-title);
+  line-height: var(--leading-panel-title);
+  font-weight: 600;
+}
+
+h4,
+.ts-option-step-cluster-head h4,
+.avail-dialog h4,
+.avail-calendar-inspector-header h4,
+.avail-section-heading h4 {
+  font-size: var(--text-subsection-title);
+  line-height: var(--leading-subsection-title);
+  font-weight: 600;
+}
+
+p,
+li,
+input,
+select,
+textarea,
+.cp-page-description,
+.workspace-copy,
+.inspector-copy {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  letter-spacing: 0;
+}
+
+button,
+.ui-button,
+.control-ghost-button,
+.control-primary-link,
+.control-secondary-link,
+.panel-link,
+.login-submit,
+.login-muted-link,
+.row-action-primary,
+.row-action-item {
+  font-family: var(--font-body);
+  font-size: var(--text-button);
+  line-height: var(--leading-button);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.eyebrow,
+.panel-kicker,
+.control-toolbar-label,
+.poster-badge,
+.cp-eyebrow,
+.cp-metric-label,
+.ds-kpi-label,
+.ds-graph-label,
+.kpi-card-label,
+.cp-filter-label,
+.field-label,
+.field span,
+label span,
+th {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+}
+
+.cp-metric-value,
+.ds-kpi-value,
+.kpi-card-value,
+.metric-tile strong,
+.s2d-kpi-card > strong {
+  font-family: var(--font-heading);
+  font-size: var(--text-metric);
+  line-height: var(--leading-metric);
+  font-weight: 700;
+  letter-spacing: var(--tracking-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table,
+.data-table td,
+.repeater-table,
+.repeater-table td,
+.rv-table,
+.rv-table td,
+.studio-availability-table,
+.studio-availability-table td,
+.avail-calendar-table,
+.avail-calendar-table td,
+.lcm-table,
+.lcm-table td {
+  font-family: var(--font-body);
+  font-size: var(--text-table);
+  line-height: var(--leading-table);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}

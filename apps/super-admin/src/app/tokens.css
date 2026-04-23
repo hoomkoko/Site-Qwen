@@ -1,4 +1,10 @@
 :root {
+  /* Typography families */
+  --font-control-serif: var(--font-control-heading);
+  --font-heading:
+    var(--font-control-heading), 'Plus Jakarta Sans', var(--font-control-sans), sans-serif;
+  --font-body: var(--font-control-sans), Inter, 'Segoe UI', sans-serif;
+
   /* App and surface tokens */
   --app-bg: #f5f7fb;
   --surface-sidebar: #f8fafc;
@@ -82,15 +88,31 @@
   --density-row-comfortable: 56px;
 
   /* Typography scale */
-  --text-page-title: clamp(1.7rem, 2.1vw, 2.4rem);
-  --text-section-title: 1.12rem;
-  --text-panel-title: 0.95rem;
-  --text-metric: 1.5rem;
-  --text-label: 0.74rem;
-  --text-body: 0.9rem;
-  --text-helper: 0.8rem;
-  --text-meta: 0.78rem;
-  --text-table: 0.84rem;
+  --text-page-title: 2.25rem;
+  --text-section-title: 1.5rem;
+  --text-panel-title: 1.25rem;
+  --text-subsection-title: 1rem;
+  --text-metric: 3rem;
+  --text-body-large: 1rem;
+  --text-body: 0.875rem;
+  --text-helper: 0.75rem;
+  --text-meta: 0.75rem;
+  --text-label: 0.75rem;
+  --text-button: 0.875rem;
+  --text-table: 0.875rem;
+  --leading-page-title: 2.75rem;
+  --leading-section-title: 2rem;
+  --leading-panel-title: 1.75rem;
+  --leading-subsection-title: 1.5rem;
+  --leading-metric: 3.5rem;
+  --leading-body-large: 1.5rem;
+  --leading-body: 1.25rem;
+  --leading-helper: 1rem;
+  --leading-label: 1rem;
+  --leading-button: 1.25rem;
+  --leading-table: 1.25rem;
+  --tracking-heading: 0;
+  --tracking-label: 0.01em;
   --table-row-height: var(--density-row-default);
 
   /* Extended shadow */
