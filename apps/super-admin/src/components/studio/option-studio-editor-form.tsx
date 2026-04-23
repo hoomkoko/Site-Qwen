@@ -88,7 +88,7 @@ const AVAILABILITY_SUBSTEPS: Array<{ id: AvailabilitySubstepId; label: string }>
   { id: 'pricing-categories', label: 'Pricing Categories' },
   { id: 'capacity', label: 'Capacity' },
   { id: 'price', label: 'Price' },
-  { id: 'addons', label: 'Add-ons' },
+  { id: 'addons', label: 'Add-ons (optional)' },
 ];
 
 // ─── Data helpers ─────────────────────────────────────────────────────────────
@@ -583,6 +583,53 @@ const meetingAddressColumns: ColumnDef[] = [
   { key: 'note', label: 'Note', type: 'text', placeholder: 'Landmark or cue (optional)' },
 ];
 
+const MEETING_ARRIVAL_OPTIONS = [
+  { value: 'not_relevant', label: 'Not relevant for this activity' },
+  { value: '5_minutes', label: '5 minutes before the activity' },
+  { value: '10_minutes', label: '10 minutes before the activity' },
+  { value: '15_minutes', label: '15 minutes before the activity' },
+  { value: '20_minutes', label: '20 minutes before the activity' },
+  { value: '25_minutes', label: '25 minutes before the activity' },
+  { value: '30_minutes', label: '30 minutes before the activity' },
+] as const;
+
+const PICKUP_WINDOW_OPTIONS = [
+  { value: '0_15_minutes', label: '0 - 15 min before the activity starts' },
+  { value: '0_30_minutes', label: '0 - 30 min before the activity starts' },
+  { value: '0_45_minutes', label: '0 - 45 min before the activity starts' },
+  { value: '0_1_hour', label: '0 - 1 hour before the activity starts' },
+  { value: '0_1_5_hours', label: '0 - 1.5 hours before the activity starts' },
+  { value: '0_2_hours', label: '0 - 2 hours before the activity starts' },
+] as const;
+
+const MEETING_PICKUP_TRANSPORT_OPTIONS = [
+  '2 wheels',
+  'Bike',
+  'Segway',
+  'Electric bike',
+  'Mountain bike',
+  'Motorcycle',
+  'Scooter',
+  'Car',
+  'Limousine',
+  'Jeep / SUV',
+  'Van',
+  'Bus / coach',
+  'Electric car',
+  'Vintage car',
+  'Black cab',
+  'Gondola',
+  'Water taxi',
+  'Other water transport',
+  'Quad ATV',
+  'Pedicab / rickshaw',
+  'Trike',
+  'Tuk tuk/auto',
+  'Motorized tuk tuk/auto',
+  'Golf cart',
+  'On foot',
+] as const;
+
 const PRICING_BASIS_LABELS: Record<string, string> = {
   PER_PERSON: 'Per person',
   PER_GROUP: 'Per group',
@@ -592,6 +639,28 @@ const PRICING_BASIS_LABELS: Record<string, string> = {
   PER_TABLE: 'Per table',
   PER_PACKAGE: 'Per package',
 };
+
+const SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES = [
+  { id: 'student', label: 'Student (with ID)' },
+  { id: 'student_eu', label: 'Student EU Citizens (with ID)' },
+  { id: 'military', label: 'Military (with ID)' },
+  { id: 'eu_citizens', label: 'EU Citizens (with ID)' },
+] as const;
+
+function normalizeLooseLabel(value: string | null | undefined) {
+  return (value ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function findSpecialPricingCategoryId(label: string | null | undefined) {
+  const normalized = normalizeLooseLabel(label);
+  const match = SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.find(
+    (category) => normalizeLooseLabel(category.label) === normalized
+  );
+  return match?.id ?? null;
+}
 
 function getPrimaryPriceLabel(pricingType: string) {
   switch (pricingType) {
@@ -690,9 +759,13 @@ export function OptionStudioEditorForm({
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const [availabilityTypeState, setAvailabilityTypeState] = useState(derivedAvailabilityType);
   const [pricingTypeState, setPricingTypeState] = useState(option.pricingType);
+  const [scheduleHasEndDate, setScheduleHasEndDate] = useState(
+    Boolean(asString(recurrence?.endDate))
+  );
   const [selectedAgeRangeIds, setSelectedAgeRangeIds] = useState<TravelerCategoryId[]>(
     initialTravelerCategoryIds
   );
+  const selectedAgeRangeIdSet = useMemo(() => new Set(selectedAgeRangeIds), [selectedAgeRangeIds]);
   const shouldAutoDefault = isCreate && (optionCount ?? 0) === 0;
   const travelerSpecificPricingDeemphasized = [
     'PER_GROUP',
@@ -707,14 +780,56 @@ export function OptionStudioEditorForm({
   const [logisticsMode, setLogisticsMode] = useState<'none' | 'pickup' | 'meeting-point'>(
     derivedLogisticsMode
   );
+  const logisticsContent = asRecord(operationsContent?.logistics);
   const [pickupAreaRows, setPickupAreaRows] = useState<RowData[]>(() =>
     parsePickupAreas(operationsContent)
   );
   const [meetingAddressRows, setMeetingAddressRows] = useState<RowData[]>(() =>
     parseMeetingAddresses(operationsContent)
   );
+  const [pickupCoverageMode, setPickupCoverageMode] = useState<
+    'service_area' | 'defined_locations'
+  >(() =>
+    asString(logisticsContent?.pickupCoverageMode) === 'defined_locations'
+      ? 'defined_locations'
+      : 'service_area'
+  );
+  const [pickupLeadTimeMode, setPickupLeadTimeMode] = useState<'at_start' | 'before_start'>(() => {
+    const savedMode = asString(logisticsContent?.pickupLeadTimeMode);
+    if (savedMode === 'at_start') return 'at_start';
+    return (asString(logisticsContent?.pickupTimingNote) ?? '').startsWith('0_')
+      ? 'before_start'
+      : 'at_start';
+  });
+  const [dropoffMode, setDropoffMode] = useState<
+    'same_place' | 'different_place' | 'no_dropoff_service'
+  >(() => {
+    const savedMode = asString(logisticsContent?.dropoffMode);
+    if (
+      savedMode === 'same_place' ||
+      savedMode === 'different_place' ||
+      savedMode === 'no_dropoff_service'
+    ) {
+      return savedMode;
+    }
+
+    if (asBoolean(logisticsContent?.dropoffAvailable) === true) {
+      return 'different_place';
+    }
+    return 'no_dropoff_service';
+  });
   const [languageModes, setLanguageModes] = useState<LanguageMode[]>(() =>
     parseLanguageModes(guestExperienceContent?.languageModes, option.languages ?? [])
+  );
+  const [lastMinuteBookingEnabled, setLastMinuteBookingEnabled] = useState(() => {
+    const savedBehavior = asString(asRecord(operationsContent?.cutoff)?.lastMinuteBookingBehavior);
+    return savedBehavior === 'after_first_booking';
+  });
+  const [slotCutoffOverridesEnabled, setSlotCutoffOverridesEnabled] = useState(() =>
+    asBoolean(asRecord(operationsContent?.cutoff)?.slotCutoffOverridesEnabled)
+  );
+  const [skipTheLineEnabled, setSkipTheLineEnabled] = useState(
+    Object.values(asRecord(guestExperienceContent?.skipTheLine) ?? {}).some(Boolean)
   );
   const currentGuideMaterials = joinLines(
     asRecordArray(guestExperienceContent?.guideMaterials).map((row) => asString(row.label) ?? '')
@@ -783,6 +898,59 @@ export function OptionStudioEditorForm({
     )
   );
   const [selectedSlotTemplateId, setSelectedSlotTemplateId] = useState('');
+  const specialPricingCategoryRows = useMemo(() => {
+    const mapped = new Map<string, RowData>();
+    for (const row of pricingTierRows) {
+      const specialCategoryId = findSpecialPricingCategoryId(asString(row.label));
+      if (specialCategoryId) {
+        mapped.set(specialCategoryId, row);
+      }
+    }
+    return mapped;
+  }, [pricingTierRows]);
+
+  const updateSpecialPricingCategory = (
+    categoryId: (typeof SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES)[number]['id'],
+    next: { enabled?: boolean; amount?: string }
+  ) => {
+    const category = SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.find((item) => item.id === categoryId);
+    if (!category) return;
+
+    setPricingTierRows((currentRows) => {
+      const nextRows = [...currentRows];
+      const existingIndex = nextRows.findIndex(
+        (row) => findSpecialPricingCategoryId(asString(row.label)) === categoryId
+      );
+
+      if (next.enabled === false) {
+        if (existingIndex >= 0) nextRows.splice(existingIndex, 1);
+        return nextRows;
+      }
+
+      const existingRow = existingIndex >= 0 ? nextRows[existingIndex] : null;
+      const updatedRow: RowData = {
+        id:
+          asString(existingRow?.id) ||
+          createRowId(`pricing-category-${categoryId}`, currentRows.length),
+        label: category.label,
+        amount: next.amount ?? toInputValue(existingRow?.amount),
+        kind: asString(existingRow?.kind) || 'base',
+        appliesTo: asString(existingRow?.appliesTo),
+        minPartySize: toInputValue(existingRow?.minPartySize),
+        maxPartySize: toInputValue(existingRow?.maxPartySize),
+        description: asString(existingRow?.description),
+      };
+
+      if (existingIndex >= 0) {
+        nextRows[existingIndex] = updatedRow;
+      } else {
+        nextRows.push(updatedRow);
+      }
+
+      return nextRows;
+    });
+    markDirty();
+  };
   useEffect(() => {
     if (state.status === 'success') {
       const submitIntent = submitIntentRef.current;
@@ -937,14 +1105,6 @@ export function OptionStudioEditorForm({
               />
               <input
                 type="hidden"
-                name="durationValidityMode"
-                value={
-                  asString(asRecord(operationsContent?.logistics)?.durationValidityMode) ||
-                  'specific_duration'
-                }
-              />
-              <input
-                type="hidden"
                 name="durationOverride"
                 value={asString(merchandisingContent?.durationOverride) ?? ''}
               />
@@ -1023,56 +1183,46 @@ export function OptionStudioEditorForm({
               <input type="hidden" name="isPopular" value={option.isPopular ? 'on' : ''} />
               <input
                 type="hidden"
-                name="skipTheLineTickets"
-                value={
-                  asBoolean(asRecord(guestExperienceContent?.skipTheLine)?.tickets) ? 'on' : ''
-                }
-              />
-              <input
-                type="hidden"
-                name="skipTheLineEntrance"
-                value={
-                  asBoolean(asRecord(guestExperienceContent?.skipTheLine)?.separateEntrance)
-                    ? 'on'
-                    : ''
-                }
-              />
-              <input
-                type="hidden"
-                name="skipTheLineSecurity"
-                value={
-                  asBoolean(asRecord(guestExperienceContent?.skipTheLine)?.expressSecurity)
-                    ? 'on'
-                    : ''
-                }
-              />
-              <input
-                type="hidden"
-                name="skipTheLineElevator"
-                value={
-                  asBoolean(asRecord(guestExperienceContent?.skipTheLine)?.expressElevators)
-                    ? 'on'
-                    : ''
-                }
-              />
-              <input type="hidden" name="guideMaterials" value={currentGuideMaterials} />
-              <input
-                type="hidden"
-                name="guideMaterialLanguages"
-                value={currentGuideMaterialLanguages}
-              />
-              <input
-                type="hidden"
                 name="guideModeNotes"
                 value={asString(guestExperienceContent?.guideModeNotes) ?? ''}
               />
-              <input type="hidden" name="languageModes" value={JSON.stringify(languageModes)} />
-              <input
-                type="hidden"
-                name="languages"
-                value={languageModes.map((mode) => mode.language).join('\n')}
-              />
               <div className="studio-form-grid">
+                <TaxonomyMultiSelect
+                  name="guideMaterials"
+                  label="Guide materials"
+                  options={GYG_GUIDE_MATERIALS}
+                  defaultValue={currentGuideMaterials}
+                  hint="Choose the guide materials provided for this option."
+                  maxItems={4}
+                  onChange={markDirty}
+                />
+                <label className="field">
+                  <span>Guide material languages</span>
+                  <textarea
+                    name="guideMaterialLanguages"
+                    rows={3}
+                    defaultValue={currentGuideMaterialLanguages}
+                    placeholder="One language per line"
+                  />
+                </label>
+                <label className="field">
+                  <span>Validity</span>
+                  <select
+                    name="durationValidityMode"
+                    defaultValue={
+                      asString(asRecord(operationsContent?.logistics)?.durationValidityMode) ||
+                      'valid_on_date_booked'
+                    }
+                  >
+                    <option value="valid_from_date_booked">
+                      Valid for a period of time from date booked
+                    </option>
+                    <option value="valid_from_first_activation">
+                      Valid for a period of time from first activation
+                    </option>
+                    <option value="valid_on_date_booked">Valid on the date booked</option>
+                  </select>
+                </label>
                 <div className="field field-span-full">
                   <span>Languages &amp; delivery modes</span>
                   <p className="field-hint">
@@ -1178,6 +1328,84 @@ export function OptionStudioEditorForm({
                     </select>
                   </div>
                 </div>
+                <div className="field field-span-full">
+                  <span>Skip-the-line access</span>
+                  <p className="field-hint">
+                    Only show the specific line-skipping benefits this option includes.
+                  </p>
+                  <div className="studio-checkbox-grid">
+                    <label className="studio-checkbox">
+                      <input
+                        type="radio"
+                        name="skipTheLineEnabled"
+                        value="yes"
+                        checked={skipTheLineEnabled}
+                        onChange={() => {
+                          setSkipTheLineEnabled(true);
+                          markDirty();
+                        }}
+                      />
+                      <span>Yes</span>
+                    </label>
+                    <label className="studio-checkbox">
+                      <input
+                        type="radio"
+                        name="skipTheLineEnabled"
+                        value="no"
+                        checked={!skipTheLineEnabled}
+                        onChange={() => {
+                          setSkipTheLineEnabled(false);
+                          markDirty();
+                        }}
+                      />
+                      <span>No</span>
+                    </label>
+                  </div>
+                  {skipTheLineEnabled ? (
+                    <div className="studio-checkbox-grid" style={{ marginTop: 12 }}>
+                      <label className="studio-checkbox">
+                        <input
+                          type="checkbox"
+                          name="skipTheLineTickets"
+                          defaultChecked={asBoolean(
+                            asRecord(guestExperienceContent?.skipTheLine)?.tickets
+                          )}
+                        />
+                        <span>Skip the line to get tickets</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="checkbox"
+                          name="skipTheLineEntrance"
+                          defaultChecked={asBoolean(
+                            asRecord(guestExperienceContent?.skipTheLine)?.separateEntrance
+                          )}
+                        />
+                        <span>Skip the line through a separate entrance</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="checkbox"
+                          name="skipTheLineSecurity"
+                          defaultChecked={asBoolean(
+                            asRecord(guestExperienceContent?.skipTheLine)?.expressSecurity
+                          )}
+                        />
+                        <span>Skip the line through express security check</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="checkbox"
+                          name="skipTheLineElevator"
+                          defaultChecked={asBoolean(
+                            asRecord(guestExperienceContent?.skipTheLine)?.expressElevators
+                          )}
+                        />
+                        <span>Skip the line through express elevators</span>
+                      </label>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             </div>
           </section>
@@ -1220,46 +1448,106 @@ export function OptionStudioEditorForm({
             </div>
             <div className="ts-option-step-cluster-head">
               <h4>Entry screen</h4>
-              <p>
-                Start by defining the availability posture and the pricing structure this option
-                should use.
-              </p>
+              <p>This will apply to all the schedules added to this option.</p>
             </div>
             <div className="studio-form-grid">
-              <label className="field">
-                <span>Pricing basis</span>
-                <select
-                  name="pricingType"
-                  defaultValue={option.pricingType}
-                  onChange={(event) => {
-                    setPricingTypeState(event.target.value);
-                    markDirty();
-                  }}
+              <div className="field field-span-full">
+                <span>How do you set your availability?</span>
+                <div className="studio-checkbox-grid">
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="availabilityType"
+                      value="START_TIME"
+                      checked={availabilityTypeState === 'START_TIME'}
+                      onChange={(event) => {
+                        setAvailabilityTypeState(
+                          event.target.value as 'START_TIME' | 'OPENING_HOURS'
+                        );
+                        markDirty();
+                      }}
+                    />
+                    <span>
+                      Time slots
+                      <small className="field-hint">
+                        Example: walking tour starting at 9:00 AM, 11:00 AM, and 2:00 PM
+                      </small>
+                    </span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="availabilityType"
+                      value="OPENING_HOURS"
+                      checked={availabilityTypeState === 'OPENING_HOURS'}
+                      onChange={(event) => {
+                        setAvailabilityTypeState(
+                          event.target.value as 'START_TIME' | 'OPENING_HOURS'
+                        );
+                        markDirty();
+                      }}
+                    />
+                    <span>
+                      Opening hours
+                      <small className="field-hint">
+                        Example: museum open from Mon to Sat, between 9:00 AM and 7:00 PM
+                      </small>
+                    </span>
+                  </label>
+                </div>
+              </div>
+              <div className="field field-span-full">
+                <span>How do you set your prices?</span>
+                <div className="studio-checkbox-grid">
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="pricingType"
+                      value="PER_PERSON"
+                      checked={pricingTypeState === 'PER_PERSON'}
+                      onChange={(event) => {
+                        setPricingTypeState(event.target.value);
+                        markDirty();
+                      }}
+                    />
+                    <span>
+                      Price per person
+                      <small className="field-hint">
+                        Set different prices for adults, youth, child, etc.
+                      </small>
+                    </span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="pricingType"
+                      value="PER_GROUP"
+                      checked={
+                        pricingTypeState === 'PER_GROUP' || pricingTypeState === 'PER_VEHICLE'
+                      }
+                      onChange={() => {
+                        setPricingTypeState('PER_GROUP');
+                        markDirty();
+                      }}
+                    />
+                    <span>
+                      Price per group/vehicle
+                      <small className="field-hint">
+                        Set different prices based on group size, vehicle type, etc.
+                      </small>
+                    </span>
+                  </label>
+                </div>
+              </div>
+              <div className="field field-span-full">
+                <button
+                  type="button"
+                  className="control-secondary-link"
+                  onClick={() => setAvailabilitySubstep('schedule')}
                 >
-                  <option value="PER_PERSON">Per person</option>
-                  <option value="PER_GROUP">Per group</option>
-                  <option value="PER_HOUR">Per hour</option>
-                  <option value="PER_VEHICLE">Per vehicle</option>
-                  <option value="PER_BOAT">Per boat</option>
-                  <option value="PER_TABLE">Per table</option>
-                  <option value="PER_PACKAGE">Per package</option>
-                </select>
-              </label>
-              <label className="field">
-                <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
-                <input type="number" step="0.01" min="0" name="price" defaultValue={option.price} />
-              </label>
-              <p className="field-hint field-span-full">
-                This option is currently set to{' '}
-                {PRICING_BASIS_LABELS[pricingTypeState] ?? PRICING_BASIS_LABELS.PER_PERSON}. Mixed
-                pricing basis should be modeled as separate options.
-              </p>
-              {travelerSpecificPricingDeemphasized ? (
-                <p className="field-hint field-span-full">
-                  Traveler-specific prices are de-emphasized when the option is sold as a package,
-                  vehicle, boat, table, or grouped unit.
-                </p>
-              ) : null}
+                  Add new schedule
+                </button>
+              </div>
             </div>
           </section>
 
@@ -1285,18 +1573,40 @@ export function OptionStudioEditorForm({
             </div>
             <div className="ts-option-step-cluster-head">
               <h4>Pricing Categories</h4>
-              <p>Select the traveler categories and category-level prices this option sells.</p>
+              <p>
+                Choose the pricing categories this option offers. The availability source uses one
+                base category plus optional traveler and restricted-access categories.
+              </p>
             </div>
             <div className="field field-span-full">
-              <span>Traveler categories</span>
+              <span>Base category</span>
               <p className="field-hint">
-                Select which shared global age bands apply here. Age ranges stay reusable outside
-                this editor, while traveler pricing stays option-owned.
+                Every option keeps one default base category. Its actual amount is set in the
+                <strong> Price</strong> step.
               </p>
-              {activeAgeRanges.length > 0 ? (
+              <div className="studio-checkbox-grid">
+                <label className="studio-checkbox" data-active="true">
+                  <input type="checkbox" checked readOnly />
+                  <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
+                </label>
+              </div>
+              {activeAgeRanges.some((ageRange) => ageRange.id === 'adult') ? (
+                <input type="hidden" name="ageRangeIds" value="adult" />
+              ) : null}
+            </div>
+
+            <div className="field field-span-full">
+              <span>Standard traveler categories</span>
+              <p className="field-hint">
+                Use the shared reusable age bands already configured in the super-admin.
+              </p>
+              {activeAgeRanges.some((ageRange) => ageRange.id !== 'adult') ? (
                 <>
                   <div className="studio-checkbox-grid">
                     {activeAgeRanges.map((ageRange) => {
+                      if (ageRange.id === 'adult') {
+                        return null;
+                      }
                       const isSelected = selectedAgeRangeIds.includes(ageRange.id);
 
                       return (
@@ -1323,7 +1633,7 @@ export function OptionStudioEditorForm({
                             {ageRange.minAge !== null || ageRange.maxAge !== null ? (
                               <small className="field-hint">
                                 {ageRange.minAge ?? 0}
-                                {ageRange.maxAge !== null ? ` to ${ageRange.maxAge}` : '+'}
+                                {ageRange.maxAge !== null ? ` to ${ageRange.maxAge}` : '+'} years
                               </small>
                             ) : null}
                           </span>
@@ -1331,59 +1641,44 @@ export function OptionStudioEditorForm({
                       );
                     })}
                   </div>
-
-                  <div className="studio-form-grid">
-                    <p className="field-hint field-span-full">
-                      Adult pricing uses the base price above. Add traveler-specific prices only
-                      where they differ or where you need them called out explicitly.
-                    </p>
-                    {activeAgeRanges
-                      .filter((ageRange) => ageRange.id !== 'adult')
-                      .map((ageRange) => {
-                        const isSelected = selectedAgeRangeIds.includes(ageRange.id);
-
-                        return (
-                          <label key={`${ageRange.id}-price`} className="field">
-                            <span>{ageRange.label} price</span>
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              name={getTravelerPriceFieldName(ageRange.id)}
-                              defaultValue={travelerPricingDefaults[ageRange.id] ?? ''}
-                              disabled={!isSelected}
-                              data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
-                            />
-                          </label>
-                        );
-                      })}
-                    {activeAgeRanges.some((ageRange) => ageRange.id === 'child') ? (
-                      <div className="field field-span-full">
-                        <label className="studio-checkbox">
-                          <input
-                            type="checkbox"
-                            name="childMustBeWithAdult"
-                            defaultChecked={asBoolean(pricingContent?.childMustBeWithAdult)}
-                            disabled={!selectedAgeRangeIds.includes('child')}
-                          />
-                          <span>Children must be accompanied by an adult</span>
-                        </label>
-                      </div>
-                    ) : null}
-                    <p className="field-hint field-span-full">
-                      Infants can be free. Minimum-age restrictions and slot-level child
-                      restrictions are intentionally out of scope in this pass.
-                    </p>
-                  </div>
                 </>
               ) : (
                 <p className="field-hint">
-                  No global age ranges are configured yet.{' '}
+                  No reusable age ranges are configured yet.{' '}
                   <Link href="/settings/age-ranges" className="control-secondary-link">
                     Manage age ranges
                   </Link>
                 </p>
               )}
+            </div>
+
+            <div className="field field-span-full">
+              <span>Restricted-access categories from source</span>
+              <p className="field-hint">
+                The supplied availability document includes the additional categories below.
+              </p>
+              <div className="studio-form-grid">
+                {SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.map((category) => {
+                  const row = specialPricingCategoryRows.get(category.id);
+
+                  return (
+                    <div key={category.id} className="field field-span-full">
+                      <label className="studio-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(row)}
+                          onChange={(event) =>
+                            updateSpecialPricingCategory(category.id, {
+                              enabled: event.target.checked,
+                            })
+                          }
+                        />
+                        <span>{category.label}</span>
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </section>
 
@@ -1405,95 +1700,113 @@ export function OptionStudioEditorForm({
                 {sectionStatus['availability-pricing']}
               </StatusBadge>
             </div>
-            <p>Build the operating schedule and date coverage for this option.</p>
             <div className="ts-option-step-cluster-head">
               <h4>Schedule</h4>
-              <p>
-                Control when this option operates and which reusable date plans keep it bookable.
-              </p>
+              <p>Build the operating schedule and date coverage for this option.</p>
             </div>
             <div className="studio-form-grid">
-              <label className="field">
-                <span>Availability posture</span>
-                <select
-                  name="availabilityType"
-                  defaultValue={derivedAvailabilityType}
-                  onChange={(event) => {
-                    setAvailabilityTypeState(event.target.value);
-                    markDirty();
-                  }}
-                >
-                  <option value="START_TIME">Start time</option>
-                  <option value="OPENING_HOURS">Opening hours</option>
-                </select>
-              </label>
+              <input type="hidden" name="availabilityType" value={availabilityTypeState} />
               <TimezoneSelect
                 name="scheduleTimezone"
                 label="Schedule timezone"
                 defaultValue={asString(scheduleRules?.timezone)}
                 onChange={markDirty}
               />
-              <label className="field">
-                <span>Schedule pattern</span>
-                <select
-                  name="recurrenceFrequency"
-                  defaultValue={asString(recurrence?.frequency) || 'manual'}
-                >
-                  <option value="manual">Manual only</option>
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="selected_days">Selected days</option>
-                </select>
-              </label>
-              <label className="field">
-                <span>Repeat every</span>
+              <label className="field field-span-full">
+                <span>Name your schedule</span>
                 <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  name="recurrenceInterval"
-                  defaultValue={toInputValue(recurrence?.interval)}
+                  type="text"
+                  name="scheduleDisplayName"
+                  defaultValue={asString(recurrence?.label)}
+                  placeholder="E.g. Summer, Weekends price..."
                 />
               </label>
               <label className="field">
-                <span>Booking cutoff hours</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  name="bookingCutoffHours"
-                  defaultValue={toInputValue(recurrence?.bookingCutoffHours)}
-                />
-              </label>
-              <label className="field">
-                <span>Start date</span>
+                <span>What&apos;s the starting date of your activity?</span>
                 <input
                   type="date"
                   name="recurrenceStartDate"
                   defaultValue={asString(recurrence?.startDate)}
                 />
               </label>
-              <label className="field">
-                <span>End date</span>
-                <input
-                  type="date"
-                  name="recurrenceEndDate"
-                  defaultValue={asString(recurrence?.endDate)}
-                />
-              </label>
+              <div className="field field-span-full">
+                <label className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={scheduleHasEndDate}
+                    onChange={(event) => {
+                      setScheduleHasEndDate(event.target.checked);
+                      markDirty();
+                    }}
+                  />
+                  <span>My activity has an end date</span>
+                </label>
+              </div>
+              {scheduleHasEndDate ? (
+                <label className="field">
+                  <span>End date</span>
+                  <input
+                    type="date"
+                    name="recurrenceEndDate"
+                    defaultValue={asString(recurrence?.endDate)}
+                  />
+                </label>
+              ) : (
+                <input type="hidden" name="recurrenceEndDate" value="" />
+              )}
+              <input
+                type="hidden"
+                name="recurrenceFrequency"
+                value={asString(recurrence?.frequency) || 'weekly'}
+              />
+              <input
+                type="hidden"
+                name="recurrenceInterval"
+                value={toInputValue(recurrence?.interval || 1)}
+              />
+              <input
+                type="hidden"
+                name="bookingCutoffHours"
+                value={toInputValue(recurrence?.bookingCutoffHours)}
+              />
+            </div>
+
+            <div className="field field-span-full">
+              <span>Standard weekly schedule</span>
+              <p className="field-hint">
+                Add recurring opening windows or time slots by weekday. Use the builder below to
+                define the weekly operating pattern.
+              </p>
             </div>
 
             <DayOfWeekSelector
               name="recurrenceDaysOfWeek"
-              label="Recurring days"
+              label="Operating days"
               defaultValue={
                 Array.isArray(recurrence?.daysOfWeek)
                   ? recurrence.daysOfWeek.join(', ')
                   : asString(recurrence?.daysOfWeek)
               }
-              hint="Select which days this option runs."
+              hint="Choose which weekdays this schedule runs."
               onChange={markDirty}
             />
+
+            <div className="field field-span-full">
+              <span>Regular schedule builder</span>
+              <p className="field-hint">
+                {availabilityTypeState === 'START_TIME'
+                  ? 'Create regular time slots for the selected operating days.'
+                  : 'Set the standard opening-hour windows for the selected operating days.'}
+              </p>
+              <OperatingWindowBuilder
+                name="operatingWindows"
+                value={operatingWindows}
+                onChange={(next) => {
+                  setOperatingWindows(next);
+                  markDirty();
+                }}
+              />
+            </div>
 
             <div className="field field-span-full">
               <span>Season plans</span>
@@ -1567,24 +1880,10 @@ export function OptionStudioEditorForm({
             </div>
 
             <div className="field field-span-full">
-              <span>Operating windows</span>
+              <span>Exceptions</span>
               <p className="field-hint">
-                Define when this option can operate within the active dates.
-              </p>
-              <OperatingWindowBuilder
-                name="operatingWindows"
-                value={operatingWindows}
-                onChange={(next) => {
-                  setOperatingWindows(next);
-                  markDirty();
-                }}
-              />
-            </div>
-
-            <div className="field field-span-full">
-              <span>Blackout dates</span>
-              <p className="field-hint">
-                Block specific dates or periods when the option is unavailable.
+                Use this if you want different operating hours on a special day, like Easter or
+                Christmas.
               </p>
               <InlineRepeaterTable
                 name="blackoutDates"
@@ -1594,8 +1893,8 @@ export function OptionStudioEditorForm({
                   markDirty();
                 }}
                 columns={blackoutColumns}
-                addLabel="Add blackout period"
-                emptyMessage="No blackout dates configured."
+                addLabel="Add date"
+                emptyMessage="No schedule exceptions configured."
               />
             </div>
           </section>
@@ -1620,21 +1919,25 @@ export function OptionStudioEditorForm({
             </div>
             <div className="ts-option-step-cluster-head">
               <h4>Capacity</h4>
-              <p>Set passenger limits and per-slot capacity overrides.</p>
+              <p>
+                Set how many customers can be sold into this option, and add slot-level overrides
+                when the regular weekly schedule needs exceptions.
+              </p>
             </div>
             <div className="studio-form-grid">
-              <label className="field">
-                <span>Capacity mode</span>
-                <select name="capacityMode" defaultValue={normalizedCapacityMode}>
-                  <option value="fixed_total">Fixed total</option>
-                  <option value="per_time_slot">Per time slot</option>
-                </select>
-              </label>
+              <input
+                type="hidden"
+                name="capacityMode"
+                value={availabilityTypeState === 'START_TIME' ? 'per_time_slot' : 'fixed_total'}
+              />
               <div className="field field-span-full">
-                <span className="field-hint">Passenger restrictions</span>
+                <span>Capacity limits</span>
+                <p className="field-hint">
+                  These limits apply to the option unless a time-slot override is added below.
+                </p>
               </div>
               <label className="field">
-                <span>Min guests</span>
+                <span>Minimum travelers to run</span>
                 <input
                   type="number"
                   min="0"
@@ -1644,7 +1947,11 @@ export function OptionStudioEditorForm({
                 />
               </label>
               <label className="field">
-                <span>Max guests</span>
+                <span>
+                  {pricingTypeState === 'PER_GROUP' || pricingTypeState === 'PER_VEHICLE'
+                    ? 'Maximum group / vehicle capacity'
+                    : 'Maximum capacity'}
+                </span>
                 <input
                   type="number"
                   min="0"
@@ -1654,7 +1961,7 @@ export function OptionStudioEditorForm({
                 />
               </label>
               <label className="field">
-                <span>Max per booking</span>
+                <span>Maximum customers per booking</span>
                 <input
                   type="number"
                   min="0"
@@ -1664,10 +1971,6 @@ export function OptionStudioEditorForm({
                 />
               </label>
             </div>
-            <p className="field-hint">
-              V1 keeps capacity passenger-count based per option. Shared pools and oversell controls
-              are intentionally out of scope.
-            </p>
 
             <label className="field field-span-full">
               <span>Availability note</span>
@@ -1695,8 +1998,8 @@ export function OptionStudioEditorForm({
             <div className="ts-option-step-cluster-head">
               <h4>Capacity &amp; schedule slots</h4>
               <p>
-                Define departures, reusable templates, and slot-level capacity overrides for this
-                option.
+                Keep the detailed schedule data aligned with the weekly plan above, then add slot
+                capacity overrides only where this option needs exceptions.
               </p>
             </div>
             {availabilityTypeState !== 'OPENING_HOURS' ? (
@@ -1830,45 +2133,122 @@ export function OptionStudioEditorForm({
             <div className="ts-option-step-cluster-head">
               <h4>Price</h4>
               <p>
-                Refine how the option is priced across traveler categories, schedules, and date
-                blocks.
+                Set the actual selling prices for the categories selected earlier, then add any
+                custom rules or date-based overrides.
               </p>
             </div>
             <div className="studio-form-grid">
               <label className="field">
-                <span>Original price</span>
+                <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
-                  name="originalPrice"
-                  defaultValue={option.originalPrice ?? ''}
+                  name="price"
+                  defaultValue={option.price ?? ''}
                 />
               </label>
-              <label className="field">
-                <span>Discount %</span>
-                <input
-                  type="number"
-                  step="1"
-                  min="0"
-                  max="100"
-                  name="discountPct"
-                  defaultValue={option.discountPct ?? ''}
-                />
-              </label>
-              <p className="field-hint field-span-full">
-                Date plans above decide when the option is sellable. Pricing tiers below decide how
-                each traveler or package is priced on those dates.
-              </p>
+              <input
+                type="hidden"
+                name="originalPrice"
+                value={toInputValue(option.originalPrice)}
+              />
+              <input type="hidden" name="discountPct" value={toInputValue(option.discountPct)} />
             </div>
 
+            {pricingTypeState === 'PER_PERSON' ? (
+              <div className="field field-span-full">
+                <span>Traveler category prices</span>
+                <p className="field-hint">
+                  Only the categories selected in <strong>Pricing Categories</strong> are shown
+                  here.
+                </p>
+                <div className="studio-form-grid">
+                  {activeAgeRanges
+                    .filter(
+                      (ageRange) =>
+                        ageRange.id !== 'adult' && selectedAgeRangeIdSet.has(ageRange.id)
+                    )
+                    .map((ageRange) => (
+                      <label key={`${ageRange.id}-price`} className="field">
+                        <span>{ageRange.label} price</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          name={getTravelerPriceFieldName(ageRange.id)}
+                          defaultValue={travelerPricingDefaults[ageRange.id] ?? ''}
+                          data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
+                        />
+                      </label>
+                    ))}
+                  {activeAgeRanges.some((ageRange) => ageRange.id === 'child') &&
+                  selectedAgeRangeIdSet.has('child') ? (
+                    <div className="field field-span-full">
+                      <label className="studio-checkbox">
+                        <input
+                          type="checkbox"
+                          name="childMustBeWithAdult"
+                          defaultChecked={asBoolean(pricingContent?.childMustBeWithAdult)}
+                        />
+                        <span>Children must be accompanied by an adult</span>
+                      </label>
+                    </div>
+                  ) : (
+                    <input type="hidden" name="childMustBeWithAdult" value="" />
+                  )}
+                  {SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.filter((category) =>
+                    specialPricingCategoryRows.has(category.id)
+                  ).map((category) => {
+                    const row = specialPricingCategoryRows.get(category.id);
+                    return (
+                      <label key={`${category.id}-price`} className="field">
+                        <span>{category.label} price</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={toInputValue(row?.amount)}
+                          onChange={(event) =>
+                            updateSpecialPricingCategory(category.id, {
+                              enabled: true,
+                              amount: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <>
+                <input type="hidden" name="childPrice" value="" />
+                <input type="hidden" name="infantPrice" value="" />
+                <input type="hidden" name="seniorPrice" value="" />
+                <input type="hidden" name="youthPrice" value="" />
+                <input type="hidden" name="childMustBeWithAdult" value="" />
+              </>
+            )}
+
+            {!selectedAgeRangeIdSet.has('child') ? (
+              <input type="hidden" name="childPrice" value="" />
+            ) : null}
+            {!selectedAgeRangeIdSet.has('infant') ? (
+              <input type="hidden" name="infantPrice" value="" />
+            ) : null}
+            {!selectedAgeRangeIdSet.has('senior') ? (
+              <input type="hidden" name="seniorPrice" value="" />
+            ) : null}
+            {!selectedAgeRangeIdSet.has('youth') ? (
+              <input type="hidden" name="youthPrice" value="" />
+            ) : null}
+
             <div className="field field-span-full">
-              <span>Pricing tiers</span>
+              <span>Custom pricing rules</span>
               <p className="field-hint">
-                Adult, child, infant, senior, youth, and grouped tiers can all be modeled here. For
-                group-size discounts set Kind to &quot;Group size&quot; and fill Min/Max pax. Use
-                &quot;Applies to&quot; to restrict a tier to specific categories (comma-separated,
-                e.g. adult,child).
+                Use this for party-size pricing, private upgrades, or any extra categories that do
+                not fit the base traveler fields above.
               </p>
               <InlineRepeaterTable
                 name="pricingTiers"
@@ -1878,17 +2258,16 @@ export function OptionStudioEditorForm({
                   markDirty();
                 }}
                 columns={pricingTierColumns}
-                addLabel="Add pricing tier"
-                emptyMessage="No pricing tiers configured."
+                addLabel="Add pricing rule"
+                emptyMessage="No custom pricing rules configured."
               />
             </div>
 
             <div className="field field-span-full">
-              <span>Date-block pricing</span>
+              <span>Date-based pricing</span>
               <p className="field-hint">
-                Override or adjust prices for specific date ranges. When a date block is active its
-                price applies; when none match, the standard traveler pricing applies. Use
-                &quot;Applies to&quot; to limit a block to certain traveler categories.
+                Override prices for specific date ranges. When a date block matches, it takes
+                precedence over the standard category price.
               </p>
               <input
                 type="hidden"
@@ -2085,10 +2464,7 @@ export function OptionStudioEditorForm({
             </p>
             <div className="studio-form-grid">
               <div className="field field-span-full">
-                <span>Logistics mode</span>
-                <p className="field-hint">
-                  Choose how guests reach the tour. Meeting point and pickup are mutually exclusive.
-                </p>
+                <span>How do customers get to the activity?</span>
                 <div className="studio-radio-group">
                   {(['meeting-point', 'pickup'] as const).map((mode) => (
                     <label key={mode} className="studio-checkbox">
@@ -2104,8 +2480,8 @@ export function OptionStudioEditorForm({
                       />
                       <span>
                         {mode === 'meeting-point'
-                          ? 'Customer goes to the starting point'
-                          : 'Customer gets picked up'}
+                          ? 'They go to the starting point of the activity by themselves (e.g. meeting point, entrance)'
+                          : 'They get picked up (by bus, car, etc.)'}
                       </span>
                     </label>
                   ))}
@@ -2114,24 +2490,32 @@ export function OptionStudioEditorForm({
 
               {logisticsMode === 'meeting-point' ? (
                 <>
+                  <div className="field field-span-full">
+                    <span>Meeting point</span>
+                    <p className="field-hint">
+                      Add the main starting location and any alternate addresses guests may need.
+                    </p>
+                  </div>
                   <label className="field field-span-full">
-                    <span>Meeting summary</span>
+                    <span>Meeting point summary</span>
                     <input
                       type="text"
                       name="meetingPoint"
+                      placeholder="e.g. Main departure point"
                       defaultValue={option.meetingPoint ?? ''}
                     />
                   </label>
                   <label className="field">
-                    <span>Meeting label</span>
+                    <span>Meeting point label</span>
                     <input
                       type="text"
                       name="meetingOverrideLabel"
+                      placeholder="e.g. Galataport main gate"
                       defaultValue={asString(meetingOverride?.label)}
                     />
                   </label>
                   <label className="field">
-                    <span>Meeting address</span>
+                    <span>Meeting point address</span>
                     <p className="field-hint">
                       Enter the full meeting address. Verify the location in Google Maps before
                       saving.
@@ -2143,6 +2527,29 @@ export function OptionStudioEditorForm({
                       defaultValue={asString(meetingOverride?.address)}
                     />
                   </label>
+                  <div className="field field-span-full">
+                    <span>When do customers need to arrive?</span>
+                    <p className="field-hint">
+                      Do customers need to arrive early to be ready for their activity - for
+                      example, to pick up tickets, paperwork, or equipment?
+                    </p>
+                    <div className="studio-checkbox-grid">
+                      {MEETING_ARRIVAL_OPTIONS.map((option) => (
+                        <label key={option.value} className="studio-checkbox">
+                          <input
+                            type="radio"
+                            name="arrivalTimingNote"
+                            value={option.value}
+                            defaultChecked={
+                              (asString(logisticsContent?.arrivalTimingNote) ?? '15_minutes') ===
+                              option.value
+                            }
+                          />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                   <label className="field field-span-full">
                     <span>Meeting instructions</span>
                     <textarea
@@ -2175,42 +2582,78 @@ export function OptionStudioEditorForm({
                       maxRows={24}
                     />
                   </div>
-                  <label className="field">
-                    <span>Meeting point picture URL</span>
-                    <input
-                      type="text"
-                      inputMode="url"
-                      name="meetingPointPhotoUrl"
-                      defaultValue={asString(
-                        asRecord(operationsContent?.logistics)?.meetingPointPhotoUrl
-                      )}
-                    />
-                  </label>
-                  <label className="field">
-                    <span>Arrival timing</span>
-                    <select
-                      name="arrivalTimingNote"
-                      defaultValue={
-                        asString(asRecord(operationsContent?.logistics)?.arrivalTimingNote) ??
-                        '15_minutes'
-                      }
-                    >
-                      <option value="at_start_time">Arrive at start time</option>
-                      <option value="10_minutes">Arrive 10 minutes before</option>
-                      <option value="15_minutes">Arrive 15 minutes before</option>
-                      <option value="30_minutes">Arrive 30 minutes before</option>
-                    </select>
-                  </label>
+                  <input
+                    type="hidden"
+                    name="meetingPointPhotoUrl"
+                    value={asString(logisticsContent?.meetingPointPhotoUrl) ?? ''}
+                  />
+                  <input type="hidden" name="pickupAreas" value={JSON.stringify(pickupAreaRows)} />
+                  <input
+                    type="hidden"
+                    name="pickupTimingNote"
+                    value={asString(logisticsContent?.pickupTimingNote) ?? ''}
+                  />
+                  <input
+                    type="hidden"
+                    name="pickupConfirmationNote"
+                    value={asString(logisticsContent?.pickupConfirmationNote) ?? ''}
+                  />
+                  <input
+                    type="hidden"
+                    name="pickupDescription"
+                    value={asString(logisticsContent?.pickupDescription) ?? ''}
+                  />
                 </>
               ) : null}
 
               {logisticsMode === 'pickup' ? (
                 <>
                   <div className="field field-span-full">
-                    <span>Pickup locations</span>
+                    <span>Pickup service</span>
+                  </div>
+                  <div className="field field-span-full">
+                    <span>Where will you pick up your customers?</span>
+                    <div className="studio-checkbox-grid">
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="pickupCoverageMode"
+                          value="service_area"
+                          checked={pickupCoverageMode === 'service_area'}
+                          onChange={() => {
+                            setPickupCoverageMode('service_area');
+                            markDirty();
+                          }}
+                        />
+                        <span>From any address within a specific area</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="pickupCoverageMode"
+                          value="defined_locations"
+                          checked={pickupCoverageMode === 'defined_locations'}
+                          onChange={() => {
+                            setPickupCoverageMode('defined_locations');
+                            markDirty();
+                          }}
+                        />
+                        <span>
+                          From a defined list of pickup locations (hotels, airports, etc.)
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                  <div className="field field-span-full">
+                    <span>
+                      {pickupCoverageMode === 'service_area'
+                        ? 'Add the area you offer your pickup service'
+                        : 'Add the pickup locations'}
+                    </span>
                     <p className="field-hint">
-                      Add one or more pickup locations or service areas directly in this option.
-                      This is the primary GYG-style pickup coverage model.
+                      {pickupCoverageMode === 'service_area'
+                        ? 'Describe the service area or neighborhood coverage offered for pickup.'
+                        : 'Add the concrete pickup points available for this option.'}
                     </p>
                     <input
                       type="hidden"
@@ -2225,104 +2668,229 @@ export function OptionStudioEditorForm({
                         setPickupAreaRows(next);
                         markDirty();
                       }}
-                      addLabel="Add pickup location"
-                      emptyMessage="No pickup locations configured yet."
+                      addLabel={
+                        pickupCoverageMode === 'service_area' ? 'Add area' : 'Add pickup location'
+                      }
+                      emptyMessage={
+                        pickupCoverageMode === 'service_area'
+                          ? 'No pickup service areas configured yet.'
+                          : 'No pickup locations configured yet.'
+                      }
                       maxRows={24}
                     />
                   </div>
-                  <label className="field">
-                    <span>Pickup timing mode</span>
-                    <select
-                      name="pickupTimingNote"
-                      defaultValue={
-                        asString(asRecord(operationsContent?.logistics)?.pickupTimingNote) ??
-                        'shared_window'
-                      }
-                    >
-                      <option value="shared_window">Shared time window</option>
-                      <option value="specific_time">Specific pickup time</option>
-                      <option value="provided_later">Provided after booking</option>
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>Pickup confirmation timing</span>
-                    <select
-                      name="pickupConfirmationNote"
-                      defaultValue={
-                        asString(asRecord(operationsContent?.logistics)?.pickupConfirmationNote) ??
-                        'day_before'
-                      }
-                    >
-                      <option value="instant">Instantly after booking</option>
-                      <option value="day_before">The day before the activity</option>
-                      <option value="same_day">On the day of the activity</option>
-                    </select>
-                  </label>
+                  <div className="field field-span-full">
+                    <span>When do you pick up your customers?</span>
+                    <div className="studio-checkbox-grid">
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="pickupLeadTimeMode"
+                          value="at_start"
+                          checked={pickupLeadTimeMode === 'at_start'}
+                          onChange={() => {
+                            setPickupLeadTimeMode('at_start');
+                            markDirty();
+                          }}
+                        />
+                        <span>At the activity start time</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="pickupLeadTimeMode"
+                          value="before_start"
+                          checked={pickupLeadTimeMode === 'before_start'}
+                          onChange={() => {
+                            setPickupLeadTimeMode('before_start');
+                            markDirty();
+                          }}
+                        />
+                        <span>Before the activity starts</span>
+                      </label>
+                    </div>
+                    {pickupLeadTimeMode === 'before_start' ? (
+                      <label className="field" style={{ marginTop: 12 }}>
+                        <span>When do you usually pick up your customers?</span>
+                        <p className="field-hint">
+                          Note that you&apos;ll still need to communicate the exact pickup time for
+                          every booking.
+                        </p>
+                        <select
+                          name="pickupTimingNote"
+                          defaultValue={
+                            asString(logisticsContent?.pickupTimingNote) ?? '0_30_minutes'
+                          }
+                        >
+                          {PICKUP_WINDOW_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : (
+                      <input type="hidden" name="pickupTimingNote" value="at_activity_start_time" />
+                    )}
+                  </div>
+                  <div className="field field-span-full">
+                    <span>When can the customer expect your final pickup confirmation?</span>
+                    <p className="field-hint">
+                      We&apos;ll inform the customer about your suggested pickup details but
+                      you&apos;re responsible to confirm the exact pickup details to each customer
+                      individually.
+                    </p>
+                    <div className="studio-checkbox-grid">
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="pickupConfirmationNote"
+                          value="day_before"
+                          defaultChecked={
+                            (asString(logisticsContent?.pickupConfirmationNote) ?? 'day_before') ===
+                            'day_before'
+                          }
+                        />
+                        <span>The day before the activity takes place</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="pickupConfirmationNote"
+                          value="after_location_selected"
+                          defaultChecked={
+                            asString(logisticsContent?.pickupConfirmationNote) ===
+                            'after_location_selected'
+                          }
+                        />
+                        <span>Directly after customer selects pickup location</span>
+                      </label>
+                    </div>
+                  </div>
                   <label className="field field-span-full">
-                    <span>Pickup description</span>
+                    <span>Describe your pickup</span>
+                    <p className="field-hint">
+                      What should customers look for when waiting for their vehicle? Where should
+                      they wait? If your pickup areas/places are very specific, describe them in
+                      more detail.
+                    </p>
                     <textarea
                       name="pickupDescription"
                       rows={3}
-                      defaultValue={asString(
-                        asRecord(operationsContent?.logistics)?.pickupDescription
-                      )}
+                      defaultValue={asString(logisticsContent?.pickupDescription)}
                     />
                   </label>
+                  <input type="hidden" name="meetingPoint" value={option.meetingPoint ?? ''} />
+                  <input
+                    type="hidden"
+                    name="meetingOverrideLabel"
+                    value={asString(meetingOverride?.label) ?? ''}
+                  />
+                  <input
+                    type="hidden"
+                    name="meetingOverrideAddress"
+                    value={asString(meetingOverride?.address) ?? ''}
+                  />
+                  <input
+                    type="hidden"
+                    name="meetingOverrideInstructions"
+                    value={asString(meetingOverride?.instructions) ?? ''}
+                  />
+                  <input
+                    type="hidden"
+                    name="meetingAddresses"
+                    value={serializeMeetingAddressRows(meetingAddressRows)}
+                  />
+                  <input
+                    type="hidden"
+                    name="meetingPointPhotoUrl"
+                    value={asString(logisticsContent?.meetingPointPhotoUrl) ?? ''}
+                  />
+                  <input
+                    type="hidden"
+                    name="arrivalTimingNote"
+                    value={asString(logisticsContent?.arrivalTimingNote) ?? ''}
+                  />
                 </>
               ) : null}
 
               {logisticsMode === 'meeting-point' || logisticsMode === 'pickup' ? (
                 <>
-                  <label className="field">
-                    <span>Drop-off choice</span>
-                    <div className="studio-radio-group">
+                  <div className="field field-span-full">
+                    <span>Drop-off</span>
+                    <p className="field-hint">
+                      Where will you drop off the customer at the end of the activity?
+                    </p>
+                    <div className="studio-checkbox-grid">
                       <label className="studio-checkbox">
                         <input
                           type="radio"
-                          name="dropoffAvailable"
-                          value="no"
-                          defaultChecked={
-                            !asBoolean(asRecord(operationsContent?.logistics)?.dropoffAvailable)
-                          }
+                          name="dropoffMode"
+                          value="same_place"
+                          checked={dropoffMode === 'same_place'}
+                          onChange={() => {
+                            setDropoffMode('same_place');
+                            markDirty();
+                          }}
                         />
-                        <span>No drop-off</span>
+                        <span>At the same place you picked them up</span>
                       </label>
                       <label className="studio-checkbox">
                         <input
                           type="radio"
-                          name="dropoffAvailable"
-                          value="yes"
-                          defaultChecked={asBoolean(
-                            asRecord(operationsContent?.logistics)?.dropoffAvailable
-                          )}
+                          name="dropoffMode"
+                          value="different_place"
+                          checked={dropoffMode === 'different_place'}
+                          onChange={() => {
+                            setDropoffMode('different_place');
+                            markDirty();
+                          }}
                         />
-                        <span>Drop-off is included</span>
+                        <span>At a different place</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="dropoffMode"
+                          value="no_dropoff_service"
+                          checked={dropoffMode === 'no_dropoff_service'}
+                          onChange={() => {
+                            setDropoffMode('no_dropoff_service');
+                            markDirty();
+                          }}
+                        />
+                        <span>
+                          No drop-off service, the customer stays at the site or destination
+                        </span>
                       </label>
                     </div>
-                  </label>
-                  <label className="field field-span-full">
-                    <span>Drop-off details</span>
-                    <textarea
-                      name="dropoffDetails"
-                      rows={3}
-                      defaultValue={asString(
-                        asRecord(operationsContent?.logistics)?.dropoffDetails
-                      )}
+                    <input
+                      type="hidden"
+                      name="dropoffAvailable"
+                      value={dropoffMode === 'no_dropoff_service' ? 'no' : 'yes'}
                     />
+                    <input type="hidden" name="dropoffDetails" value={dropoffMode} />
+                  </div>
+                  <label className="field field-span-full">
+                    <span>Transportation</span>
+                    <p className="field-hint">
+                      What&apos;s the transportation used for pickup and drop-off?
+                    </p>
+                    <select
+                      name="transportationTypes"
+                      defaultValue={
+                        asString(asRecordArray(logisticsContent?.transportationTypes)[0]?.label) ??
+                        ''
+                      }
+                    >
+                      <option value="">Select a transportation type</option>
+                      {MEETING_PICKUP_TRANSPORT_OPTIONS.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
                   </label>
-                  <TaxonomyMultiSelect
-                    name="transportationTypes"
-                    label="Transportation types"
-                    options={GYG_TRANSPORTATION_TYPES}
-                    defaultValue={joinLines(
-                      asRecordArray(
-                        asRecord(operationsContent?.logistics)?.transportationTypes
-                      ).map((row) => asString(row.label) ?? '')
-                    )}
-                    hint="Use the controlled transportation taxonomy from the GYG-style model."
-                    maxItems={24}
-                    onChange={markDirty}
-                  />
                 </>
               ) : null}
             </div>
@@ -2377,64 +2945,106 @@ export function OptionStudioEditorForm({
               <h3>Cut-off</h3>
               <StatusBadge tone={sectionStatus.cutoff}>{sectionStatus.cutoff}</StatusBadge>
             </div>
-            <p>Set the booking cut-off posture for this option.</p>
+            <div className="ts-option-step-cluster-head">
+              <h4>Set your cut-off time</h4>
+              <p>
+                The cut-off time is the very latest you accept new bookings before the start time or
+                end of opening hours.
+              </p>
+            </div>
             <div className="studio-form-grid">
-              <label className="field">
-                <span>Default cut-off</span>
+              <label className="field field-span-full">
+                <span>
+                  How far in advance do you stop accepting new bookings? This is your default
+                  cut-off time.
+                </span>
                 <select
                   name="defaultCutoffLabel"
                   defaultValue={
                     asString(asRecord(operationsContent?.cutoff)?.defaultCutoffLabel) || ''
                   }
                 >
-                  <option value="">Select default cut-off</option>
+                  <option value="">Select a cut-off time</option>
+                  <option value="15m">15 minutes before start</option>
+                  <option value="30m">30 minutes before start</option>
                   <option value="1h">1 hour before start</option>
                   <option value="2h">2 hours before start</option>
                   <option value="4h">4 hours before start</option>
                   <option value="12h">12 hours before start</option>
                   <option value="24h">24 hours before start</option>
-                  <option value="custom">Custom / see notes</option>
                 </select>
               </label>
-              <label className="field">
-                <span>Last-minute booking behavior</span>
-                <select
+
+              <div className="field field-span-full">
+                <label className="studio-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={lastMinuteBookingEnabled}
+                    onChange={(event) => {
+                      setLastMinuteBookingEnabled(event.target.checked);
+                      markDirty();
+                    }}
+                  />
+                  <span>Enable last-minute bookings after the first booking (optional)</span>
+                </label>
+                <p className="field-hint">
+                  After the first booking is made for a time slot, the cut-off time is removed,
+                  allowing more bookings until the start time or end of opening hours for that time
+                  slot.
+                </p>
+                <input
+                  type="hidden"
                   name="lastMinuteBookingBehavior"
-                  defaultValue={
-                    asString(asRecord(operationsContent?.cutoff)?.lastMinuteBookingBehavior) || ''
-                  }
-                >
-                  <option value="">Select behavior</option>
-                  <option value="allow">Allow if capacity exists</option>
-                  <option value="manual_review">Manual review required</option>
-                  <option value="block">Do not allow</option>
-                </select>
-              </label>
-              <label className="field field-span-full">
-                <span>Time-slot cut-off overrides</span>
-                <select
-                  name="slotCutoffOverridesEnabled"
-                  defaultValue={
-                    asBoolean(asRecord(operationsContent?.cutoff)?.slotCutoffOverridesEnabled)
-                      ? 'yes'
-                      : 'no'
-                  }
-                >
-                  <option value="no">Use one default cut-off</option>
-                  <option value="yes">Allow per-slot cut-off overrides</option>
-                </select>
-              </label>
-              <label className="field field-span-full">
-                <span>Cut-off override notes</span>
-                <textarea
-                  name="slotCutoffOverrideNotes"
-                  rows={3}
-                  defaultValue={asString(
-                    asRecord(operationsContent?.cutoff)?.slotCutoffOverrideNotes
-                  )}
-                  placeholder="Explain how slot-level overrides should work operationally."
+                  value={lastMinuteBookingEnabled ? 'after_first_booking' : ''}
                 />
-              </label>
+              </div>
+
+              <div className="field field-span-full">
+                <span>Do you want your time slots to have different cut-off times?</span>
+                <p className="field-hint">
+                  You can override the default cut-off time with a different value for each time
+                  slot.
+                </p>
+                <div className="studio-checkbox-grid">
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="_slotCutoffOverridesEnabledUi"
+                      value="no"
+                      checked={!slotCutoffOverridesEnabled}
+                      onChange={() => {
+                        setSlotCutoffOverridesEnabled(false);
+                        markDirty();
+                      }}
+                    />
+                    <span>No</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="_slotCutoffOverridesEnabledUi"
+                      value="yes"
+                      checked={slotCutoffOverridesEnabled}
+                      onChange={() => {
+                        setSlotCutoffOverridesEnabled(true);
+                        markDirty();
+                      }}
+                    />
+                    <span>Yes</span>
+                  </label>
+                </div>
+                <input
+                  type="hidden"
+                  name="slotCutoffOverridesEnabled"
+                  value={slotCutoffOverridesEnabled ? 'yes' : 'no'}
+                />
+              </div>
+
+              <input
+                type="hidden"
+                name="slotCutoffOverrideNotes"
+                value={asString(asRecord(operationsContent?.cutoff)?.slotCutoffOverrideNotes) ?? ''}
+              />
             </div>
           </section>
         </div>
