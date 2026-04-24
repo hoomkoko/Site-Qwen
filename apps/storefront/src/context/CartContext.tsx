@@ -12,7 +12,7 @@ import React, {
 import { wishlistApi, cartApi, ApiCartItem, ApiWishlistItem } from '@/lib/api-client';
 import { useAuth } from './AuthContext';
 import { CheckoutCartItem, CheckoutCartItemInput, normalizeCheckoutCartItem } from '@/lib/checkout';
-import { calculateBookingPrice } from '@/lib/pricing';
+import { calculateCheckoutItemSubtotal } from '@/lib/pricing';
 import { toast } from '@/components/Toast';
 
 const CART_KEY = 'sealand_cart';
@@ -45,7 +45,41 @@ function saveLocalCart(cart: CheckoutCartItem[]) {
 }
 
 function mapDbCartItem(item: ApiCartItem): CheckoutCartItem {
-  const tour = item.tour ?? { id: item.tourId, title: '', price: 0 };
+  const tour = item.tour ?? {
+    id: item.tourId,
+    title: '',
+    price: 0,
+    pricingType: 'PER_PERSON',
+    adultPrice: null,
+    childPrice: null,
+  };
+  const pricingType =
+    item.option?.pricingType ??
+    item.bookingAnswers?.__pricingType__ ??
+    tour.pricingType ??
+    'PER_PERSON';
+  const hours = Number(item.bookingAnswers?.__hours__ ?? 0) || 0;
+  const pricingTour = {
+    price: Number(tour.price ?? 0),
+    pricingType: tour.pricingType ?? null,
+    adultPrice: tour.adultPrice ?? null,
+    adultDiscount: tour.adultDiscount ?? null,
+    childPrice: tour.childPrice ?? null,
+    childDiscount: tour.childDiscount ?? null,
+    infantPrice: tour.infantPrice ?? null,
+    infantDiscount: tour.infantDiscount ?? null,
+    basePriceDiscount: tour.basePriceDiscount ?? null,
+  };
+  const total = calculateCheckoutItemSubtotal(pricingTour, {
+    adultCount: Number(item.adultCount || 1),
+    childCount: Number(item.childCount || 0),
+    infantCount: Number(item.infantCount || 0),
+    hours,
+    pricingType,
+    option: item.option ?? null,
+    bookingAnswers: item.bookingAnswers ?? {},
+  });
+
   return normalizeCheckoutCartItem(
     {
       id: item.id,
@@ -54,23 +88,16 @@ function mapDbCartItem(item: ApiCartItem): CheckoutCartItem {
       title: tour.title ?? '',
       image: tour.mainImage ?? '',
       slug: typeof tour.slug === 'string' ? tour.slug : undefined,
-      price: Number(tour.price ?? 0),
-      total: calculateBookingPrice(
-        {
-          price: Number(tour.price ?? 0),
-          pricingType: tour.pricingType ?? 'PER_PERSON',
-          adultPrice: tour.adultPrice ?? null,
-          childPrice: tour.childPrice ?? null,
-        },
-        Number(item.adultCount || 1),
-        Number(item.childCount || 0)
-      ),
+      price: Number(item.option?.price ?? pricingTour.price),
+      total,
       date: item.date ?? '',
       time: item.time ?? undefined,
       language: item.language ?? undefined,
       option: item.option ?? undefined,
       addons: item.addons ?? [],
       bookingAnswers: item.bookingAnswers ?? {},
+      pricingType,
+      hours,
       adultCount: Number(item.adultCount || 1),
       childCount: Number(item.childCount || 0),
       infantCount: Number(item.infantCount || 0),
@@ -119,6 +146,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 option: local.option ?? null,
                 addons: local.addons,
                 bookingAnswers: local.bookingAnswers,
+                pricingType: local.pricingType,
+                hours: local.hours,
               }))
             );
             dbItems = mergeResult.items || dbItems;
@@ -163,8 +192,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
             adultCount: normalized.adultCount,
             childCount: normalized.childCount,
             infantCount: normalized.infantCount,
-            hours: (item as { hours?: number }).hours ?? 0,
-            pricingType: (item as { pricingType?: string }).pricingType ?? 'PER_PERSON',
+            hours: normalized.hours,
+            pricingType: normalized.pricingType,
             date: normalized.date,
             time: normalized.time,
             language: normalized.language,

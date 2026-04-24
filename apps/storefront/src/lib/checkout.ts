@@ -5,6 +5,10 @@ export type CheckoutOption =
       id?: string;
       label: string;
       pricingType?: string;
+      price?: number;
+      childPrice?: number | null;
+      infantPrice?: number | null;
+      discountPct?: number | null;
       cancellationHrs?: number | null;
       scheduleSummary?: string | null;
       capacitySummary?: string | null;
@@ -62,6 +66,8 @@ export interface CheckoutCartItem {
   option?: CheckoutOption;
   addons: string[];
   bookingAnswers: Record<string, string>;
+  pricingType: string;
+  hours: number;
   adultCount: number;
   childCount: number;
   infantCount: number;
@@ -117,6 +123,22 @@ export function normalizeCheckoutOption(option?: CheckoutCartItemInput['option']
   const id = option.id?.trim();
   if (id) normalized.id = id;
   if (option.pricingType) normalized.pricingType = option.pricingType;
+  if (Number.isFinite(option.price)) normalized.price = Number(option.price);
+  if (option.childPrice === null) {
+    normalized.childPrice = null;
+  } else if (Number.isFinite(option.childPrice)) {
+    normalized.childPrice = Number(option.childPrice);
+  }
+  if (option.infantPrice === null) {
+    normalized.infantPrice = null;
+  } else if (Number.isFinite(option.infantPrice)) {
+    normalized.infantPrice = Number(option.infantPrice);
+  }
+  if (option.discountPct === null) {
+    normalized.discountPct = null;
+  } else if (Number.isFinite(option.discountPct)) {
+    normalized.discountPct = Number(option.discountPct);
+  }
   if (option.cancellationHrs !== undefined) normalized.cancellationHrs = option.cancellationHrs;
   if (option.scheduleSummary !== undefined) normalized.scheduleSummary = option.scheduleSummary;
   if (option.capacitySummary !== undefined) normalized.capacitySummary = option.capacitySummary;
@@ -142,6 +164,15 @@ export function normalizeCheckoutCartItem(
   const adultCount = Math.max(0, Number(item.adultCount ?? 1) || 0);
   const childCount = Math.max(0, Number(item.childCount ?? 0) || 0);
   const infantCount = Math.max(0, Number(item.infantCount ?? 0) || 0);
+  const option = normalizeCheckoutOption(item.option);
+  const bookingAnswers = item.bookingAnswers ?? {};
+  const pricingType =
+    item.pricingType ?? option?.pricingType ?? bookingAnswers.__pricingType__ ?? 'PER_PERSON';
+  const answerHours = Number(bookingAnswers.__hours__);
+  const hours = Math.max(
+    0,
+    Number(item.hours ?? (Number.isFinite(answerHours) ? answerHours : 0)) || 0
+  );
   const total =
     Number.isFinite(item.total) && typeof item.total === 'number'
       ? item.total
@@ -159,9 +190,11 @@ export function normalizeCheckoutCartItem(
     date: item.date ?? '',
     time: item.time ?? undefined,
     language: item.language ?? undefined,
-    option: normalizeCheckoutOption(item.option),
+    option,
     addons: Array.isArray(item.addons) ? item.addons.filter(Boolean) : [],
-    bookingAnswers: item.bookingAnswers ?? {},
+    bookingAnswers,
+    pricingType,
+    hours,
     adultCount,
     childCount,
     infantCount,

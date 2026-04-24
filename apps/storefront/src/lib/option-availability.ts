@@ -302,86 +302,6 @@ function optionDateKey(optionId: string, dateKey: string) {
   return `${optionId}:${dateKey}`;
 }
 
-function stableAvailabilityStringify(value: unknown): string {
-  if (value === undefined) {
-    return 'undefined';
-  }
-
-  if (Array.isArray(value)) {
-    return `[${value.map(stableAvailabilityStringify).join(',')}]`;
-  }
-
-  if (value && typeof value === 'object') {
-    return `{${Object.entries(value as Record<string, unknown>)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, entry]) => `${JSON.stringify(key)}:${stableAvailabilityStringify(entry)}`)
-      .join(',')}}`;
-  }
-
-  return JSON.stringify(value) ?? 'undefined';
-}
-
-function optionScheduleDaysKey(scheduleRules: Record<string, unknown> | null) {
-  const recurrenceDays = normalizeWeekdayCodes(asRecord(scheduleRules?.recurrence)?.daysOfWeek);
-  const windowDays = asRecordArray(scheduleRules?.operatingWindows).flatMap((window) =>
-    normalizeWeekdayCodes(window.daysOfWeek)
-  );
-
-  return [...new Set([...recurrenceDays, ...windowDays])].sort().join(',');
-}
-
-function optionAvailabilityDedupeKey(option: OptionAvailabilitySource) {
-  const scheduleRules = asRecord(option.scheduleRules);
-  const normalizedTitle = option.title.trim().toLowerCase().replace(/\s+/g, ' ');
-  const windowStartTimes = asRecordArray(scheduleRules?.operatingWindows)
-    .map((window) => asString(window.startTime))
-    .filter((slot): slot is string => Boolean(slot));
-  const normalizedSlots = [
-    ...new Set(
-      [...option.timeSlots, ...windowStartTimes].map((slot) => slot.trim()).filter(Boolean)
-    ),
-  ]
-    .sort()
-    .join(',');
-
-  return [
-    normalizedTitle,
-    normalizedSlots,
-    optionScheduleDaysKey(scheduleRules),
-    stableAvailabilityStringify(option.capacityRules),
-  ].join('|');
-}
-
-function optionPriority(option: OptionAvailabilitySource) {
-  return (
-    (option.status.toLowerCase() === 'active' ? 100 : 0) +
-    (option.isDefault ? 20 : 0) +
-    (option.isPopular ? 10 : 0) -
-    (option.sortOrder ?? 0) / 1000
-  );
-}
-
-function dedupeAvailabilityOptions(options: OptionAvailabilitySource[]) {
-  const byKey = new Map<string, OptionAvailabilitySource>();
-
-  for (const option of options) {
-    const key = optionAvailabilityDedupeKey(option);
-    const existing = byKey.get(key);
-
-    if (!existing || optionPriority(option) > optionPriority(existing)) {
-      byKey.set(key, option);
-    }
-  }
-
-  return [...byKey.values()].sort((left, right) => {
-    if (left.isDefault && !right.isDefault) return -1;
-    if (!left.isDefault && right.isDefault) return 1;
-    if (left.isPopular && !right.isPopular) return -1;
-    if (!left.isPopular && right.isPopular) return 1;
-    return (left.sortOrder ?? 0) - (right.sortOrder ?? 0);
-  });
-}
-
 async function loadAvailabilityData(
   tx: PrismaScope,
   args: {
@@ -452,10 +372,7 @@ async function loadAvailabilityData(
   ]);
 
   return {
-    tour: {
-      ...tour,
-      tourOptions: dedupeAvailabilityOptions(tour.tourOptions),
-    },
+    tour,
     tourAvailability,
     optionAvailability,
     reservations,

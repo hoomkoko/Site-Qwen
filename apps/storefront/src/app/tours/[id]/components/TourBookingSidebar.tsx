@@ -18,6 +18,7 @@ import { DatePicker } from './DatePicker';
 import { toast } from '@/components/Toast';
 import type { TourPdpViewModel } from '../lib/pdp-view-model';
 import type { BookingCounts, UseBookingSelectionResult } from '../hooks/useBookingSelection';
+import { resolvePdpOptionPricing } from '../lib/pdp-booking';
 
 interface TourBookingSidebarProps {
   vm: TourPdpViewModel;
@@ -69,8 +70,8 @@ export function TourBookingSidebar({
     dateBlackouts,
   } = booking;
 
-  const effectivePricingType = activeOption?.pricingType || vm.pricing.pricingType;
-  const activeDiscountPct = activeOption?.discountPct || 0;
+  const pricing = resolvePdpOptionPricing(vm, activeOption);
+  const effectivePricingType = pricing.pricingType;
   const trustSignals = [
     vm.summary.cancellationLabel
       ? { title: 'Cancellation', sub: vm.summary.cancellationLabel }
@@ -108,30 +109,23 @@ export function TourBookingSidebar({
           <div className="flex flex-wrap items-end gap-2">
             <span className="text-muted-foreground text-sm">From</span>
             {(() => {
-              const base = activeOption
-                ? activeOption.price
-                : vm.pricing.adultPrice || vm.pricing.basePrice || 0;
-              const disc = activeOption
-                ? activeDiscountPct
-                : vm.pricing.adultDiscount || vm.pricing.basePriceDiscount || 0;
-              const finalPrice = disc > 0 ? base * (1 - disc / 100) : base;
               const otaP = vm.pricing.otaPrice || 0;
               return (
                 <>
-                  {otaP > 0 && otaP > finalPrice && (
+                  {otaP > 0 && otaP > pricing.primaryPrice && (
                     <span className="text-muted-foreground text-sm line-through">
                       {formatPrice(otaP)} <span className="text-xs">on GYG</span>
                     </span>
                   )}
-                  {disc > 0 && !otaP && (
+                  {pricing.primaryDiscountPct > 0 && !otaP && (
                     <span className="text-muted-foreground text-sm line-through">
-                      {formatPrice(base)}
+                      {formatPrice(pricing.primaryBasePrice)}
                     </span>
                   )}
                   <span
                     className={`text-4xl font-black ${vm.pricing.isGroupPackage ? 'text-coral' : 'text-foreground'}`}
                   >
-                    {formatPrice(finalPrice)}
+                    {formatPrice(pricing.primaryPrice)}
                   </span>
                   <span className="text-muted-foreground text-sm">
                     {effectivePricingType === 'PER_GROUP'
@@ -148,14 +142,14 @@ export function TourBookingSidebar({
                                 ? '/ hour'
                                 : '/ person'}
                   </span>
-                  {otaP > 0 && otaP > finalPrice && (
+                  {otaP > 0 && otaP > pricing.primaryPrice && (
                     <span className="ml-auto rounded-full bg-[var(--bg-success)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-success)]">
-                      Save {Math.round((1 - finalPrice / otaP) * 100)}% direct
+                      Save {Math.round((1 - pricing.primaryPrice / otaP) * 100)}% direct
                     </span>
                   )}
-                  {disc > 0 && !otaP && (
+                  {pricing.primaryDiscountPct > 0 && !otaP && (
                     <span className="ml-auto rounded-full bg-[var(--bg-success)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-success)]">
-                      SAVE {disc}%
+                      SAVE {pricing.primaryDiscountPct}%
                     </span>
                   )}
                 </>
@@ -164,8 +158,7 @@ export function TourBookingSidebar({
           </div>
           {/* Loyalty points */}
           {(() => {
-            const base = activeOption ? activeOption.price : vm.pricing.adultPrice || 0;
-            const pts = Math.floor(base * counts.adult * 10);
+            const pts = Math.floor(pricing.primaryPrice * counts.adult * 10);
             if (pts <= 0) return null;
             return (
               <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-[var(--bg-warning)] px-3 py-1.5 text-xs font-semibold text-[var(--color-warning)]">
@@ -436,21 +429,15 @@ export function TourBookingSidebar({
               {effectivePricingType === 'PER_GROUP' ? (
                 <div className="flex justify-between text-sm">
                   <span>{activeOption?.title || vm.identity.title}</span>
-                  <span className="font-bold">
-                    {formatPrice(
-                      activeOption?.price || vm.pricing.basePrice || vm.pricing.fromPrice
-                    )}
-                  </span>
+                  <span className="font-bold">{formatPrice(pricing.unitPrice)}</span>
                 </div>
               ) : effectivePricingType === 'PER_HOUR' ? (
                 <div className="flex justify-between text-sm">
                   <span>
                     {counts.hours} hour{counts.hours !== 1 ? 's' : ''} x{' '}
-                    {formatPrice(activeOption?.price || vm.pricing.basePrice || 0)}
+                    {formatPrice(pricing.unitPrice)}
                   </span>
-                  <span>
-                    {formatPrice(counts.hours * (activeOption?.price || vm.pricing.basePrice || 0))}
-                  </span>
+                  <span>{formatPrice(counts.hours * pricing.unitPrice)}</span>
                 </div>
               ) : (
                 <>
@@ -458,26 +445,18 @@ export function TourBookingSidebar({
                     <div className="flex justify-between text-sm">
                       <span>
                         {counts.adult} Adult{counts.adult !== 1 ? 's' : ''} x{' '}
-                        {formatPrice(activeOption?.price || vm.pricing.adultPrice || 0)}
+                        {formatPrice(pricing.adultPrice)}
                       </span>
-                      <span>
-                        {formatPrice(
-                          counts.adult * (activeOption?.price || vm.pricing.adultPrice || 0)
-                        )}
-                      </span>
+                      <span>{formatPrice(counts.adult * pricing.adultPrice)}</span>
                     </div>
                   )}
                   {counts.child > 0 && (
                     <div className="flex justify-between text-sm">
                       <span>
                         {counts.child} Child{counts.child !== 1 ? 'ren' : ''} x{' '}
-                        {formatPrice(activeOption?.childPrice || vm.pricing.childPrice || 0)}
+                        {pricing.childPrice === 0 ? 'Free' : formatPrice(pricing.childPrice)}
                       </span>
-                      <span>
-                        {formatPrice(
-                          counts.child * (activeOption?.childPrice || vm.pricing.childPrice || 0)
-                        )}
-                      </span>
+                      <span>{formatPrice(counts.child * pricing.childPrice)}</span>
                     </div>
                   )}
                   {counts.infant > 0 && (
@@ -486,8 +465,8 @@ export function TourBookingSidebar({
                         {counts.infant} Infant{counts.infant !== 1 ? 's' : ''}
                       </span>
                       <span className="text-[var(--color-success)]">
-                        {activeOption?.infantPrice
-                          ? formatPrice(activeOption.infantPrice * counts.infant)
+                        {pricing.infantPrice
+                          ? formatPrice(pricing.infantPrice * counts.infant)
                           : 'Free'}
                       </span>
                     </div>
@@ -502,9 +481,7 @@ export function TourBookingSidebar({
               )}
               <div className="border-border text-foreground mt-3 flex justify-between border-t pt-3 text-base font-black">
                 <span>Total</span>
-                <span>
-                  {formatPrice(totalPrice || vm.pricing.adultPrice || vm.pricing.basePrice || 0)}
-                </span>
+                <span>{formatPrice(totalPrice)}</span>
               </div>
             </div>
           </div>

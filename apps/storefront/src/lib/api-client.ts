@@ -355,10 +355,24 @@ export interface ApiCartTour {
   mainImage?: string | null;
   pricingType?: string | null;
   adultPrice?: number | null;
+  adultDiscount?: number | null;
   childPrice?: number | null;
+  childDiscount?: number | null;
   infantPrice?: number | null;
+  infantDiscount?: number | null;
+  basePriceDiscount?: number | null;
   durationText?: string | null;
   currency?: string | null;
+}
+
+export interface ApiCartOption {
+  id?: string;
+  label: string;
+  pricingType?: string;
+  price?: number;
+  childPrice?: number | null;
+  infantPrice?: number | null;
+  discountPct?: number | null;
 }
 
 export interface ApiCartItem {
@@ -372,7 +386,7 @@ export interface ApiCartItem {
   date?: string | null;
   time?: string | null;
   language?: string | null;
-  option?: { id?: string; label: string } | null;
+  option?: ApiCartOption | null;
   addons?: string[];
   bookingAnswers?: Record<string, string>;
 }
@@ -1131,7 +1145,7 @@ export const bookingsApi = {
       date?: string | null;
       time?: string | null;
       language?: string | null;
-      option?: { id?: string; label: string } | null;
+      option?: ApiCartOption | null;
       addons?: string[];
       bookingAnswers?: Record<string, string>;
       adultCount?: number;
@@ -1273,7 +1287,7 @@ export const cartApi = {
     date?: string;
     time?: string;
     language?: string;
-    option?: { id?: string; label: string } | null;
+    option?: ApiCartOption | null;
     addons?: string[];
     bookingAnswers?: Record<string, string>;
   }) => request<CartItemResponse>('/api/cart', { method: 'POST', body: JSON.stringify(data) }),
@@ -1295,10 +1309,12 @@ export const cartApi = {
       adultCount?: number;
       childCount?: number;
       infantCount?: number;
+      hours?: number;
+      pricingType?: string;
       date?: string;
       time?: string;
       language?: string;
-      option?: { id?: string; label: string } | null;
+      option?: ApiCartOption | null;
       addons?: string[];
       bookingAnswers?: Record<string, string>;
     }>

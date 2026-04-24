@@ -19,7 +19,7 @@ export function TourStickyMobileBar({
       <div>
         <div className="text-muted-foreground text-xs">From</div>
         <div className="text-foreground text-lg font-black">
-          {formatPrice(totalPrice || fallbackPrice)}
+          {formatPrice(Number.isFinite(totalPrice) ? totalPrice : fallbackPrice)}
         </div>
       </div>
       <Button

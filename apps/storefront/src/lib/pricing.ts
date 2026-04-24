@@ -7,7 +7,30 @@ interface TourPricing {
   price: number;
   pricingType: string | null;
   adultPrice: number | null;
+  adultDiscount?: number | null;
   childPrice: number | null;
+  childDiscount?: number | null;
+  infantPrice?: number | null;
+  infantDiscount?: number | null;
+  basePriceDiscount?: number | null;
+}
+
+interface CheckoutPricingOption {
+  price?: number | null;
+  childPrice?: number | null;
+  infantPrice?: number | null;
+  discountPct?: number | null;
+  pricingType?: string | null;
+}
+
+interface CheckoutPricingItem {
+  adultCount?: number | null;
+  childCount?: number | null;
+  infantCount?: number | null;
+  hours?: number | null;
+  pricingType?: string | null;
+  option?: CheckoutPricingOption | null;
+  bookingAnswers?: Record<string, string> | null;
 }
 
 export const BOOKING_TAX_RATE = 0.08;
@@ -35,6 +58,68 @@ export function calculateBookingPrice(
     return adultUnitPrice * adultCount + childUnitPrice * childCount;
   }
   return tour.price;
+}
+
+export function applyBookingDiscount(
+  price: number,
+  discountPct: number | null | undefined
+): number {
+  const safeDiscount = Math.max(0, Math.min(100, discountPct ?? 0));
+  return roundCurrency(Math.max(0, price * (1 - safeDiscount / 100)));
+}
+
+export function calculateCheckoutItemSubtotal(
+  tour: TourPricing,
+  item: CheckoutPricingItem
+): number {
+  const pricingType =
+    item.option?.pricingType ??
+    item.pricingType ??
+    item.bookingAnswers?.__pricingType__ ??
+    tour.pricingType ??
+    'PER_PERSON';
+  const adultCount = Math.max(0, item.adultCount ?? 1);
+  const childCount = Math.max(0, item.childCount ?? 0);
+  const infantCount = Math.max(0, item.infantCount ?? 0);
+  const answerHours = Number(item.bookingAnswers?.__hours__);
+  const hours = Math.max(1, item.hours ?? (Number.isFinite(answerHours) ? answerHours : 1));
+  const optionDiscount = item.option?.discountPct;
+
+  const unitBasePrice = item.option?.price ?? tour.price ?? tour.adultPrice ?? 0;
+  const adultBasePrice = item.option?.price ?? tour.adultPrice ?? tour.price ?? 0;
+  const childBasePrice = item.option?.childPrice ?? tour.childPrice ?? tour.price * 0.5;
+  const infantBasePrice = item.option?.infantPrice ?? tour.infantPrice ?? 0;
+
+  if (isFixedUnitPricing(pricingType)) {
+    return applyBookingDiscount(unitBasePrice, optionDiscount ?? tour.basePriceDiscount);
+  }
+
+  if (pricingType === 'PER_HOUR') {
+    return roundCurrency(
+      hours * applyBookingDiscount(unitBasePrice, optionDiscount ?? tour.basePriceDiscount)
+    );
+  }
+
+  const adultUnitPrice = applyBookingDiscount(adultBasePrice, optionDiscount ?? tour.adultDiscount);
+  const childUnitPrice = applyBookingDiscount(childBasePrice, optionDiscount ?? tour.childDiscount);
+  const infantUnitPrice = applyBookingDiscount(
+    infantBasePrice,
+    optionDiscount ?? tour.infantDiscount
+  );
+
+  return roundCurrency(
+    adultCount * adultUnitPrice + childCount * childUnitPrice + infantCount * infantUnitPrice
+  );
+}
+
+function isFixedUnitPricing(pricingType: string | null | undefined) {
+  return (
+    pricingType === 'PER_GROUP' ||
+    pricingType === 'PER_VEHICLE' ||
+    pricingType === 'PER_BOAT' ||
+    pricingType === 'PER_TABLE' ||
+    pricingType === 'PER_PACKAGE'
+  );
 }
 
 export function calculatePromoDiscount(

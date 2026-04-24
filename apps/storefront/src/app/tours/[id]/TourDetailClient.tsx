@@ -39,7 +39,12 @@ import { humanizeLabel } from './components/pdpUtils';
 import { ReviewLightbox } from './components/ReviewLightbox';
 import { ShareModal } from './components/ShareModal';
 import { getSectionPresence } from './lib/pdp-view-model';
-import { calculatePdpBookingTotal, validateBooking, buildCartPayload } from './lib/pdp-booking';
+import {
+  calculatePdpBookingTotal,
+  validateBooking,
+  buildCartPayload,
+  resolvePdpOptionPricing,
+} from './lib/pdp-booking';
 
 // ─── Hooks ──────────────────────────────────────────────────────────────────
 import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
@@ -298,6 +303,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       }
 
       const optionPricingType = option?.pricingType || vm.pricing.pricingType;
+      const optionPricing = resolvePdpOptionPricing(vm, option ?? null);
       const { totalPrice: optionTotal } = calculatePdpBookingTotal({
         vm,
         option: option ?? null,
@@ -311,7 +317,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           selectedOptionIdx: optionIdx,
           totalPrice: optionTotal,
         }),
-        price: option?.price ?? vm.pricing.fromPrice,
+        price: optionPricing.primaryPrice,
         pricingType: optionPricingType,
         total: optionTotal,
       };

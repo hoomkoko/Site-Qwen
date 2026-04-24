@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, Check, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { TourOptionViewModel } from '../lib/pdp-view-model';
+import { applyPdpDiscount } from '../lib/pdp-booking';
 
 interface Props {
   options: TourOptionViewModel[];
@@ -69,6 +70,11 @@ export function TourOptionsSection({
           const availability = optionAvailability[option.id] ?? null;
           const unavailable = availability ? isOptionUnavailable(availability) : false;
           const availabilityLabel = getAvailabilityLabel(availability);
+          const displayPrice = applyPdpDiscount(option.price, option.discountPct);
+          const childDisplayPrice =
+            option.childPrice !== null
+              ? applyPdpDiscount(option.childPrice, option.discountPct)
+              : null;
           const firstConfiguredTime = option.timeSlots[0] ?? null;
           const hasConfiguredStart = Boolean(option.availableFrom || firstConfiguredTime);
           return (
@@ -113,7 +119,12 @@ export function TourOptionsSection({
                 </h3>
                 {!isExpanded ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-marine font-bold">{formatPrice(option.price)}</span>
+                    {option.discountPct > 0 ? (
+                      <span className="text-muted-foreground text-sm line-through">
+                        {formatPrice(option.price)}
+                      </span>
+                    ) : null}
+                    <span className="text-marine font-bold">{formatPrice(displayPrice)}</span>
                     <ChevronDown size={20} className="text-muted-foreground" />
                   </div>
                 ) : (
@@ -340,11 +351,11 @@ export function TourOptionsSection({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-marine text-xl font-bold">
-                          {formatPrice(option.price)}
+                          {formatPrice(displayPrice)}
                         </span>
-                        {option.originalPrice ? (
+                        {option.originalPrice || option.discountPct > 0 ? (
                           <span className="text-muted-foreground text-sm line-through">
-                            {formatPrice(option.originalPrice)}
+                            {formatPrice(option.originalPrice ?? option.price)}
                           </span>
                         ) : null}
                         {option.discountPct ? (
@@ -354,11 +365,12 @@ export function TourOptionsSection({
                         ) : null}
                       </div>
                       <p className="text-muted-foreground mt-0.5 text-xs">
-                        1 Adult x {formatPrice(option.price)}
+                        1 Adult x {formatPrice(displayPrice)}
                       </p>
-                      {option.childPrice ? (
+                      {childDisplayPrice !== null ? (
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                          Child price: {formatPrice(option.childPrice)}
+                          Child price:{' '}
+                          {childDisplayPrice === 0 ? 'Free' : formatPrice(childDisplayPrice)}
                         </p>
                       ) : null}
                     </div>

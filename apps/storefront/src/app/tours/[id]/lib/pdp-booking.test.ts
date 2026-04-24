@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { calculatePdpBookingTotal } from './pdp-booking';
+import { calculatePdpBookingTotal, resolvePdpOptionPricing } from './pdp-booking';
 import type { TourOptionViewModel, TourPdpViewModel } from './pdp-view-model';
 
 const vm = {
@@ -27,7 +27,7 @@ describe('PDP booking pricing', () => {
       discountPct: 10,
       pricingType: 'PER_PERSON',
       addons: [{ id: 'lunch', label: 'Lunch', price: 20, perPerson: true }],
-    } as TourOptionViewModel;
+    } as unknown as TourOptionViewModel;
 
     const total = calculatePdpBookingTotal({
       vm,
@@ -47,7 +47,7 @@ describe('PDP booking pricing', () => {
       discountPct: 0,
       pricingType: 'PER_PACKAGE',
       addons: [{ id: 'photo', label: 'Photo package', price: 25, perPerson: false }],
-    } as TourOptionViewModel;
+    } as unknown as TourOptionViewModel;
 
     const total = calculatePdpBookingTotal({
       vm,
@@ -57,5 +57,46 @@ describe('PDP booking pricing', () => {
     });
 
     expect(total).toEqual({ totalPrice: 325, addonsTotal: 25 });
+  });
+
+  it('keeps explicit free child pricing instead of falling back to the tour child price', () => {
+    const option = {
+      price: 100,
+      childPrice: 0,
+      infantPrice: 0,
+      discountPct: 0,
+      pricingType: 'PER_PERSON',
+      addons: [],
+    } as unknown as TourOptionViewModel;
+
+    const total = calculatePdpBookingTotal({
+      vm,
+      option,
+      counts: { adult: 1, child: 2, infant: 0, hours: 1 },
+      selectedAddons: [],
+    });
+
+    expect(total).toEqual({ totalPrice: 100, addonsTotal: 0 });
+  });
+
+  it('resolves the same discounted option price used by PDP cards and totals', () => {
+    const option = {
+      price: 200,
+      childPrice: 80,
+      infantPrice: 0,
+      discountPct: 25,
+      pricingType: 'PER_PERSON',
+      addons: [],
+    } as unknown as TourOptionViewModel;
+
+    const pricing = resolvePdpOptionPricing(vm, option);
+
+    expect(pricing).toMatchObject({
+      primaryBasePrice: 200,
+      primaryPrice: 150,
+      adultPrice: 150,
+      childPrice: 60,
+      infantPrice: 0,
+    });
   });
 });

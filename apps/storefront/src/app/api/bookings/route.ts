@@ -20,7 +20,7 @@ import { log } from '@/lib/logger';
 import { resolveCheckoutUser, validatePickupAnswersForCheckoutItems } from '@/lib/checkout-server';
 import {
   allocateQuoteAcrossItems,
-  calculateBookingPrice,
+  calculateCheckoutItemSubtotal,
   calculateCheckoutQuote,
   PromoCalculationInput,
 } from '@/lib/pricing';
@@ -115,7 +115,12 @@ export async function POST(req: NextRequest) {
         adultCount,
         childCount,
         infantCount,
-        subtotal: calculateBookingPrice(tour, adultCount, childCount),
+        subtotal: calculateCheckoutItemSubtotal(tour, {
+          ...item,
+          adultCount,
+          childCount,
+          infantCount,
+        }),
       };
     });
 

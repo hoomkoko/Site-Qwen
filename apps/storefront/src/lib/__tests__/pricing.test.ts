@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculateBookingPrice,
+  calculateCheckoutItemSubtotal,
   calculatePromoDiscount,
   calculateCheckoutQuote,
   allocateQuoteAcrossItems,
-  BOOKING_TAX_RATE,
 } from '@/lib/pricing';
 
 // ─── calculateBookingPrice ────────────────────────────────────────────────────
@@ -43,6 +43,50 @@ describe('calculateBookingPrice', () => {
 
   it('handles zero adults and zero children', () => {
     expect(calculateBookingPrice(tourPerPerson, 0, 0)).toBe(0);
+  });
+});
+
+describe('calculateCheckoutItemSubtotal', () => {
+  it('uses selected option prices and discounts for checkout/cart totals', () => {
+    const tour = {
+      price: 100,
+      pricingType: 'PER_PERSON',
+      adultPrice: 100,
+      childPrice: 50,
+    };
+
+    expect(
+      calculateCheckoutItemSubtotal(tour, {
+        adultCount: 2,
+        childCount: 1,
+        option: {
+          pricingType: 'PER_PERSON',
+          price: 200,
+          childPrice: 0,
+          discountPct: 25,
+        },
+      })
+    ).toBe(300);
+  });
+
+  it('uses persisted hours for hourly option pricing', () => {
+    const tour = {
+      price: 100,
+      pricingType: 'PER_PERSON',
+      adultPrice: 100,
+      childPrice: 50,
+    };
+
+    expect(
+      calculateCheckoutItemSubtotal(tour, {
+        hours: 3,
+        option: {
+          pricingType: 'PER_HOUR',
+          price: 80,
+          discountPct: 10,
+        },
+      })
+    ).toBe(216);
   });
 });
 
@@ -85,8 +129,6 @@ describe('calculatePromoDiscount', () => {
 // ─── calculateCheckoutQuote ───────────────────────────────────────────────────
 
 describe('calculateCheckoutQuote', () => {
-  const TAX = BOOKING_TAX_RATE; // 0.08
-
   it('calculates totals with no promo', () => {
     const quote = calculateCheckoutQuote(100);
     expect(quote.subtotal).toBe(100);
