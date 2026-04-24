@@ -465,6 +465,7 @@ export const adminUpdateUserSchema = z.object({
 
 export const createGallerySchema = z.object({
   url: z.string().min(1, 'URL is required'),
+  mediaType: z.enum(['IMAGE', 'VIDEO', 'YOUTUBE_LINK']).default('IMAGE'),
   alt: z.string().optional().nullable(),
   category: z.string().optional().nullable(),
   orderIndex: z.number().int().nonnegative().default(0),

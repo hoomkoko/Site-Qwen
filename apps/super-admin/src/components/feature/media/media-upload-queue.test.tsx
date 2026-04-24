@@ -53,8 +53,11 @@ describe('MediaUploadQueue', () => {
     const trigger = container.querySelector('.muq-file-trigger');
     const fileInput = container.querySelector('input[type="file"][name="files"]');
 
+    expect(container.textContent).toContain('Add Image');
+    expect(container.textContent).toContain('Add Video');
     expect(trigger?.textContent).toContain('Choose files to upload');
     expect(fileInput?.className).toContain('mpf-upload-input');
+    expect(fileInput?.getAttribute('accept')).toBe('image/*');
 
     Object.defineProperty(fileInput as HTMLInputElement, 'files', {
       configurable: true,
@@ -71,5 +74,21 @@ describe('MediaUploadQueue', () => {
     expect(trigger?.textContent).toContain('2 files staged');
     expect(container.textContent).toContain('hero.jpg');
     expect(container.textContent).toContain('gallery.jpg');
+
+    const videoModeButton = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Add Video')
+    );
+
+    await act(async () => {
+      videoModeButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const videoInput = container.querySelector('input[type="file"][name="files"]');
+    const mediaTypeInput = container.querySelector('input[type="hidden"][name="mediaType"]');
+
+    expect(videoInput?.getAttribute('accept')).toBe('video/*');
+    expect((mediaTypeInput as HTMLInputElement | null)?.value).toBe('video');
+    expect(container.textContent).toContain('Batch video ingestion');
+    expect(container.textContent).not.toContain('hero.jpg');
   });
 });

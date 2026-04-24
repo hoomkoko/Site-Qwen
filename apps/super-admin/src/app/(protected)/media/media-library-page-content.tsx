@@ -40,6 +40,7 @@ type MediaDensity = 'comfortable' | 'compact' | 'grid-only' | 'list';
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatAssetMeta(image: MediaLibraryImage) {
+  const mediaType = image.mediaType === 'VIDEO' ? 'Video' : 'Image';
   const dimensions =
     typeof image.width === 'number' && typeof image.height === 'number'
       ? `${image.width}×${image.height}`
@@ -50,7 +51,57 @@ function formatAssetMeta(image: MediaLibraryImage) {
       : 'Weight unknown';
   const category = image.category?.trim() || 'Uncategorized';
   const aspect = image.aspectLabel?.trim() || image.dominantOrientation?.trim() || 'Unclassified';
-  return `${dimensions} | ${sizeLabel} | ${category} | ${aspect}`;
+  return `${mediaType} | ${dimensions} | ${sizeLabel} | ${category} | ${aspect}`;
+}
+
+function isVideoLibraryAsset(asset: {
+  mediaType?: string | null;
+  mimeType?: string | null;
+  url: string;
+}) {
+  return (
+    asset.mediaType === 'VIDEO' ||
+    asset.mimeType?.toLowerCase().startsWith('video/') ||
+    /\.(mp4|mov|webm|ogg|ogv|m4v)(\?.*)?$/i.test(asset.url)
+  );
+}
+
+function LibraryAssetPreview({
+  asset,
+  className,
+  sizes,
+  ariaHidden,
+}: {
+  asset: Pick<MediaLibraryImage, 'url' | 'alt' | 'width' | 'height' | 'mediaType' | 'mimeType'>;
+  className?: string;
+  sizes?: string;
+  ariaHidden?: boolean;
+}) {
+  if (isVideoLibraryAsset(asset)) {
+    return (
+      <video
+        src={asset.url}
+        className={className}
+        muted
+        playsInline
+        preload="metadata"
+        controls={!ariaHidden}
+        aria-hidden={ariaHidden || undefined}
+      />
+    );
+  }
+
+  return (
+    <MediaImage
+      src={asset.url}
+      alt={asset.alt?.trim() || 'Media asset'}
+      width={asset.width}
+      height={asset.height}
+      className={className}
+      sizes={sizes}
+      ariaHidden={ariaHidden}
+    />
+  );
 }
 
 function toneForReviewStatus(image: MediaLibraryImage) {
@@ -160,13 +211,7 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
     <div className="cp-media-inspector-stack">
       {/* Main thumbnail */}
       <div className="media-library-thumb">
-        <MediaImage
-          src={asset.url}
-          alt={asset.alt?.trim() || 'Selected asset'}
-          width={asset.width}
-          height={asset.height}
-          sizes="(max-width: 1024px) 100vw, 420px"
-        />
+        <LibraryAssetPreview asset={asset} sizes="(max-width: 1024px) 100vw, 420px" />
       </div>
 
       {/* Crop previews (P3-04): hero 16:9, card 4:3, vertical 9:16 */}
@@ -174,40 +219,19 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">16:9 hero</span>
           <div className="ml-crop-preview" data-ratio="16-9">
-            <MediaImage
-              src={asset.url}
-              alt=""
-              width={asset.width}
-              height={asset.height}
-              ariaHidden
-              sizes="140px"
-            />
+            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" />
           </div>
         </div>
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">4:3 card</span>
           <div className="ml-crop-preview" data-ratio="4-3">
-            <MediaImage
-              src={asset.url}
-              alt=""
-              width={asset.width}
-              height={asset.height}
-              ariaHidden
-              sizes="140px"
-            />
+            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" />
           </div>
         </div>
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">9:16 vertical</span>
           <div className="ml-crop-preview" data-ratio="9-16">
-            <MediaImage
-              src={asset.url}
-              alt=""
-              width={asset.width}
-              height={asset.height}
-              ariaHidden
-              sizes="140px"
-            />
+            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" />
           </div>
         </div>
       </div>
@@ -309,8 +333,8 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
           <form action={replaceMediaAssetFileAction} className="studio-form-grid">
             <input type="hidden" name="imageId" value={asset.id} />
             <label className="field field-span-full">
-              <span>Replacement image</span>
-              <input type="file" name="file" accept="image/*" />
+              <span>Replacement file</span>
+              <input type="file" name="file" accept="image/*,video/*" />
             </label>
             <div className="field-span-full inspector-actions">
               <FormSubmitButton className="control-secondary-link" pendingLabel="Replacing...">
@@ -386,11 +410,8 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
         return (
           <div key={left.id} className="ml-dup-pair">
             <div className="ml-dup-card">
-              <MediaImage
-                src={left.url}
-                alt={left.alt?.trim() || 'Asset A'}
-                width={left.width}
-                height={left.height}
+              <LibraryAssetPreview
+                asset={left}
                 className="ml-dup-thumb"
                 sizes="(max-width: 1024px) 50vw, 220px"
               />
@@ -453,11 +474,8 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
 
             {!isSolo && (
               <div className="ml-dup-card">
-                <MediaImage
-                  src={right.url}
-                  alt={right.alt?.trim() || 'Asset B'}
-                  width={right.width}
-                  height={right.height}
+                <LibraryAssetPreview
+                  asset={right}
                   className="ml-dup-thumb"
                   sizes="(max-width: 1024px) 50vw, 220px"
                 />
@@ -715,11 +733,8 @@ export default async function MediaLibraryPageContent({
                       data-selected={inspectorAsset?.id === image.id ? 'true' : 'false'}
                     >
                       <div className="cp-media-asset-thumb">
-                        <MediaImage
-                          src={image.url}
-                          alt={image.alt?.trim() || 'Media asset'}
-                          width={image.width}
-                          height={image.height}
+                        <LibraryAssetPreview
+                          asset={image}
                           sizes="(max-width: 1024px) 50vw, 220px"
                         />
                       </div>
@@ -811,6 +826,8 @@ export default async function MediaLibraryPageContent({
             assets={reviewQueue.map((image) => ({
               id: image.id,
               url: image.url,
+              mediaType: image.mediaType,
+              mimeType: image.mimeType,
               alt: image.alt,
               category: image.category,
               author: image.author,

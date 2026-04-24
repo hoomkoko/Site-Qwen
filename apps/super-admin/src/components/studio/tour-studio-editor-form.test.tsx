@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/app/(protected)/tours/actions', () => ({
+  deleteTourVerticalVideoAction: vi.fn(async () => ({ status: 'success', message: 'Deleted' })),
   updateTourStudioAction: vi.fn(async () => ({ status: 'idle', message: '' })),
 }));
 

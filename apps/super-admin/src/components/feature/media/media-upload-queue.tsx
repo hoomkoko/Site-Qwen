@@ -16,6 +16,37 @@ const initialState: MediaUploadQueueState = {
   items: [],
 };
 
+type MediaUploadMode = 'image' | 'video';
+
+const uploadModeConfig: Record<
+  MediaUploadMode,
+  {
+    eyebrow: string;
+    title: string;
+    accept: string;
+    emptyCopy: string;
+    readyCopy: string;
+    categoryPlaceholder: string;
+  }
+> = {
+  image: {
+    eyebrow: 'Image upload',
+    title: 'Batch image ingestion',
+    accept: 'image/*',
+    emptyCopy: 'Images only. Multiple selection supported.',
+    readyCopy: 'Select more images to extend this batch.',
+    categoryPlaceholder: 'homepage-hero, pdp-gallery...',
+  },
+  video: {
+    eyebrow: 'Video upload',
+    title: 'Batch video ingestion',
+    accept: 'video/*',
+    emptyCopy: 'Videos only. MP4, WebM, MOV, M4V, and OGG supported.',
+    readyCopy: 'Select more videos to extend this batch.',
+    categoryPlaceholder: 'tour-vertical-video, tour-horizontal-video...',
+  },
+};
+
 function fileSignature(file: File) {
   return `${file.name}::${file.size}::${file.lastModified}`;
 }
@@ -38,10 +69,11 @@ function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
   }
 }
 
-export function MediaUploadQueue() {
+function MediaUploadQueueForm({ mediaType }: { mediaType: MediaUploadMode }) {
   const [state, formAction] = useActionState(uploadMediaQueueAction, initialState);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const config = uploadModeConfig[mediaType];
   const uploadedSignatures = useMemo(
     () =>
       new Set(
@@ -88,12 +120,13 @@ export function MediaUploadQueue() {
     <form action={formAction} className="studio-form">
       <div className="panel-head">
         <div>
-          <span className="panel-kicker">Upload queue</span>
-          <h2>Batch media ingestion</h2>
+          <span className="panel-kicker">{config.eyebrow}</span>
+          <h2>{config.title}</h2>
         </div>
       </div>
 
       <div className="studio-form-grid">
+        <input type="hidden" name="mediaType" value={mediaType} />
         <label className="field field-span-full">
           <span>Files</span>
           <div className="muq-upload-field">
@@ -101,7 +134,7 @@ export function MediaUploadQueue() {
               ref={fileInputRef}
               type="file"
               name="files"
-              accept="image/*"
+              accept={config.accept}
               multiple
               className="mpf-upload-input"
               onChange={(event) => queueFiles(event.currentTarget.files)}
@@ -132,14 +165,14 @@ export function MediaUploadQueue() {
                 <span>
                   {queueSummary.total > 0
                     ? `${formatFileSize(queueSummary.bytes)} ready for the queue`
-                    : 'Images only. Multiple selection supported.'}
+                    : config.emptyCopy}
                 </span>
               </span>
             </button>
             <div className="muq-upload-meta">
               <span>
                 {queueSummary.total > 0
-                  ? 'Select more files to extend this batch.'
+                  ? config.readyCopy
                   : 'The native file picker stays hidden behind this trigger.'}
               </span>
             </div>
@@ -148,7 +181,7 @@ export function MediaUploadQueue() {
 
         <label className="field">
           <span>Category</span>
-          <input type="text" name="category" placeholder="homepage-hero, pdp-gallery..." />
+          <input type="text" name="category" placeholder={config.categoryPlaceholder} />
         </label>
 
         <label className="field">
@@ -197,7 +230,9 @@ export function MediaUploadQueue() {
           <div className="stack-row">
             <div className="stack-row-copy">
               <strong>No files queued</strong>
-              <span>Select images to stage the upload queue.</span>
+              <span>
+                Select {mediaType === 'video' ? 'videos' : 'images'} to stage the upload queue.
+              </span>
             </div>
           </div>
         )}
@@ -243,5 +278,34 @@ export function MediaUploadQueue() {
         </button>
       </div>
     </form>
+  );
+}
+
+export function MediaUploadQueue() {
+  const [mediaType, setMediaType] = useState<MediaUploadMode>('image');
+
+  return (
+    <div className="muq-shell">
+      <div className="muq-mode-switch" role="group" aria-label="Choose media upload type">
+        <button
+          type="button"
+          className="muq-mode-button"
+          data-active={mediaType === 'image' ? 'true' : 'false'}
+          onClick={() => setMediaType('image')}
+        >
+          Add Image
+        </button>
+        <button
+          type="button"
+          className="muq-mode-button"
+          data-active={mediaType === 'video' ? 'true' : 'false'}
+          onClick={() => setMediaType('video')}
+        >
+          Add Video
+        </button>
+      </div>
+
+      <MediaUploadQueueForm key={mediaType} mediaType={mediaType} />
+    </div>
   );
 }

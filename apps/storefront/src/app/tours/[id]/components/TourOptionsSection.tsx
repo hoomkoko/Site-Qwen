@@ -393,7 +393,7 @@ export function TourOptionsSection({
                           onAddToCart(option.id);
                         }}
                       >
-                        {unavailable ? availabilityLabel : 'Add to Cart'}
+                        Add to Cart
                       </Button>
                       <Button
                         className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-2.5 font-bold text-white shadow-md"
@@ -404,11 +404,36 @@ export function TourOptionsSection({
                           onBookNow(option.id);
                         }}
                       >
-                        {unavailable ? 'Unavailable' : 'Book Now'}
+                        Book Now
                       </Button>
                     </div>
                   </div>
                 </>
+              ) : null}
+              {!isExpanded && unavailable ? (
+                <div className="border-border mt-4 flex items-center justify-between border-t pt-4">
+                  <div className="text-sm">
+                    <p className="text-foreground font-semibold">{formatPrice(displayPrice)}</p>
+                    <p className="text-muted-foreground mt-0.5">{availabilityLabel}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="border-border text-muted-foreground rounded-xl border-2 px-4 py-2.5 text-sm font-bold"
+                      disabled
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      Add to Cart
+                    </Button>
+                    <Button
+                      className="rounded-xl px-4 py-2.5 font-bold shadow-none"
+                      disabled
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      Book Now
+                    </Button>
+                  </div>
+                </div>
               ) : null}
             </div>
           );

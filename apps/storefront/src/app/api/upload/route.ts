@@ -10,14 +10,44 @@ import {
 } from '@/lib/api-utils';
 import { log } from '@/lib/logger';
 import { randomBytes } from 'crypto';
+import { extname } from 'path';
 import sharp from 'sharp';
 
 import { analyzeImageAutomation } from '@/lib/media-automation';
 import { writeUploadFile } from '@/lib/upload-storage';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
-const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'];
+const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_VIDEO_FILE_SIZE = 250 * 1024 * 1024; // 250MB
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
+const ALLOWED_VIDEO_TYPES = [
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/x-m4v',
+  'video/ogg',
+];
+const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'];
+const ALLOWED_VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.m4v', '.ogg', '.ogv'];
+
+type UploadMediaType = 'IMAGE' | 'VIDEO';
+
+function parseRequestedMediaType(formData: FormData, file: File): UploadMediaType {
+  const requested = formData.get('mediaType');
+
+  if (typeof requested === 'string' && requested.trim().toLowerCase() === 'video') {
+    return 'VIDEO';
+  }
+
+  if (file.type.toLowerCase().startsWith('video/')) {
+    return 'VIDEO';
+  }
+
+  return 'IMAGE';
+}
+
+function normalizeUploadExtension(fileName: string) {
+  return extname(fileName || '').toLowerCase();
+}
 
 // POST /api/upload — admin: upload image file
 export async function POST(req: NextRequest) {
@@ -39,8 +69,23 @@ export async function POST(req: NextRequest) {
       return withTraceHeaders(response, trace);
     }
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      const response = errorResponse('Invalid file type. Allowed: JPEG, PNG, WebP, AVIF, GIF', 400);
+    const mediaType = parseRequestedMediaType(formData, file);
+    const extension = normalizeUploadExtension(file.name);
+    const allowedTypes = mediaType === 'VIDEO' ? ALLOWED_VIDEO_TYPES : ALLOWED_IMAGE_TYPES;
+    const allowedExtensions =
+      mediaType === 'VIDEO' ? ALLOWED_VIDEO_EXTENSIONS : ALLOWED_IMAGE_EXTENSIONS;
+    const maxFileSize = mediaType === 'VIDEO' ? MAX_VIDEO_FILE_SIZE : MAX_IMAGE_FILE_SIZE;
+    const allowedTypeMessage =
+      mediaType === 'VIDEO'
+        ? 'Invalid file type. Allowed videos: MP4, WebM, MOV, M4V, OGG'
+        : 'Invalid file type. Allowed images: JPEG, PNG, WebP, AVIF, GIF';
+    const allowedExtensionMessage =
+      mediaType === 'VIDEO'
+        ? 'Invalid file extension. Allowed: mp4, webm, mov, m4v, ogg, ogv'
+        : 'Invalid file extension. Allowed: jpg, jpeg, png, webp, avif, gif';
+
+    if (!allowedTypes.includes(file.type)) {
+      const response = errorResponse(allowedTypeMessage, 400);
       logApiTrace(trace, {
         event: 'UPLOAD_ERROR',
         statusCode: 400,
@@ -50,13 +95,8 @@ export async function POST(req: NextRequest) {
       return withTraceHeaders(response, trace);
     }
 
-    // Validate file extension alongside MIME type
-    const ext = (file.name || '').toLowerCase().split('.').pop();
-    if (!ext || !ALLOWED_EXTENSIONS.includes(`.${ext}`)) {
-      const response = errorResponse(
-        'Invalid file extension. Allowed: jpg, jpeg, png, webp, avif, gif',
-        400
-      );
+    if (!extension || !allowedExtensions.includes(extension)) {
+      const response = errorResponse(allowedExtensionMessage, 400);
       logApiTrace(trace, {
         event: 'UPLOAD_ERROR',
         statusCode: 400,
@@ -66,8 +106,13 @@ export async function POST(req: NextRequest) {
       return withTraceHeaders(response, trace);
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      const response = errorResponse('File too large. Maximum 10MB allowed', 400);
+    if (file.size > maxFileSize) {
+      const response = errorResponse(
+        mediaType === 'VIDEO'
+          ? 'File too large. Maximum 250MB allowed for videos'
+          : 'File too large. Maximum 10MB allowed for images',
+        400
+      );
       logApiTrace(trace, {
         event: 'UPLOAD_ERROR',
         statusCode: 400,
@@ -81,6 +126,48 @@ export async function POST(req: NextRequest) {
 
     // Generate unique filename with hash
     const hash = randomBytes(16).toString('hex');
+
+    if (mediaType === 'VIDEO') {
+      const outputFilename = `${hash}${extension}`;
+      await writeUploadFile(outputFilename, buffer);
+
+      const response = successResponse(
+        {
+          url: `/uploads/${outputFilename}`,
+          filename: outputFilename,
+          mediaType,
+          width: null,
+          height: null,
+          fileSize: buffer.length,
+          mimeType: file.type,
+          uploadSource: 'admin-video-upload',
+          aspectRatio: null,
+          aspectLabel: null,
+          dominantOrientation: null,
+          contentHash: null,
+          perceptualHash: null,
+          automation: {
+            analyzedAt: new Date().toISOString(),
+            analysisVersion: 'video-upload-v1',
+            mediaType,
+            warnings: [],
+          },
+        },
+        201
+      );
+      logApiTrace(trace, {
+        event: 'UPLOAD_SUCCESS',
+        statusCode: 201,
+        details: {
+          fileName: file.name,
+          outputFilename,
+          mediaType,
+          fileSize: buffer.length,
+        },
+      });
+      return withTraceHeaders(response, trace);
+    }
+
     const outputFilename = `${hash}.webp`;
 
     // Optimize with sharp: resize if too large, convert to WebP
@@ -118,6 +205,7 @@ export async function POST(req: NextRequest) {
       {
         url,
         filename: outputFilename,
+        mediaType,
         width: optimizedMetadata.width,
         height: optimizedMetadata.height,
         fileSize: optimized.length,
@@ -138,6 +226,7 @@ export async function POST(req: NextRequest) {
       details: {
         fileName: file.name,
         outputFilename,
+        mediaType,
         width: optimizedMetadata.width,
         height: optimizedMetadata.height,
       },

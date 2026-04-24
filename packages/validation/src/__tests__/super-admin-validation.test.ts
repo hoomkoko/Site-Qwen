@@ -31,6 +31,20 @@ test('super-admin tour schema accepts relative media asset paths for legacy draf
   assert.equal(parsed.success, true);
 });
 
+test('super-admin tour schema accepts YouTube and Instagram vertical video URLs', async () => {
+  const { superAdminTourStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminTourStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    title: 'Social Video Tour',
+    status: 'draft',
+    videoUrl: 'https://www.youtube.com/watch?v=abc123xyz',
+    verticalVideo: 'https://www.instagram.com/reel/CxYz123abc/',
+  });
+
+  assert.equal(parsed.success, true);
+});
+
 test('super-admin quick action schema rejects unsupported actions', async () => {
   const { superAdminTourQuickActionSchema } = require('../index.ts');
 

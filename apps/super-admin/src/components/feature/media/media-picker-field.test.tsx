@@ -147,9 +147,78 @@ describe('media picker inline upload', () => {
     expect(previewFrame?.getAttribute('data-aspect')).toBe('vertical');
     expect(container.textContent).toContain('Vertical video');
     expect(container.textContent).toContain('YouTube');
-    expect(container.textContent).toContain('YouTube link');
+    expect(container.textContent).toContain('YouTube or Instagram link');
     expect(browseButton).toBeTruthy();
     expect(uploadButton).toBeUndefined();
+  });
+
+  it('accepts Instagram video URLs and renders an embed preview', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <MediaPickerField
+          name="verticalVideo"
+          mediaKind="video"
+          videoOrientation="vertical"
+          allowUpload={false}
+          defaultValue="https://www.instagram.com/reel/CxYz123abc/"
+        />
+      );
+    });
+
+    const preview = container.querySelector('.mpf-preview-frame') as HTMLIFrameElement | null;
+    const hiddenInput = container.querySelector('input[type="hidden"][name="verticalVideo"]');
+
+    expect(preview?.getAttribute('src')).toBe('https://www.instagram.com/reel/CxYz123abc/embed');
+    expect((hiddenInput as HTMLInputElement | null)?.value).toBe(
+      'https://www.instagram.com/reel/CxYz123abc/'
+    );
+    expect(container.textContent).toContain('Instagram');
+    expect(container.textContent).not.toContain('Use a YouTube, Instagram');
+  });
+
+  it('clears vertical video immediately and calls the delete action', async () => {
+    const deleteAction = vi.fn(async () => ({
+      status: 'success' as const,
+      message: 'Vertical video URL deleted.',
+    }));
+
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <MediaPickerField
+          name="verticalVideo"
+          mediaKind="video"
+          videoOrientation="vertical"
+          allowUpload={false}
+          defaultValue="https://www.instagram.com/reel/CxYz123abc/"
+          deleteAction={deleteAction}
+          deleteActionFields={{ tourId: 'tour-1' }}
+        />
+      );
+    });
+
+    const deleteButton = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Delete'
+    );
+    const hiddenInput = container.querySelector('input[type="hidden"][name="verticalVideo"]');
+
+    await act(async () => {
+      deleteButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await flushUpdates();
+    });
+
+    expect((hiddenInput as HTMLInputElement | null)?.value).toBe('');
+    expect(deleteAction).toHaveBeenCalledTimes(1);
+    const payload = deleteAction.mock.calls[0]?.[0] as FormData;
+    expect(payload.get('tourId')).toBe('tour-1');
+    expect(payload.get('previousUrl')).toBe('https://www.instagram.com/reel/CxYz123abc/');
   });
 
   it('appends uploaded assets in the multi-value picker', async () => {

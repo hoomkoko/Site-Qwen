@@ -1434,6 +1434,32 @@ export async function updateTourStudioAction(
   }
 }
 
+export async function deleteTourVerticalVideoAction(
+  formData: FormData
+): Promise<{ status: 'success' | 'error'; message: string }> {
+  await requireToursSurfaceAccess();
+
+  const tourId = parseOptionalText(formData.get('tourId'));
+
+  if (!tourId) {
+    return { status: 'error', message: 'Tour id is required to delete the vertical video.' };
+  }
+
+  try {
+    await fetchAdminGateway(`/api/admin/tours/${tourId}/vertical-video`, {
+      method: 'DELETE',
+    });
+    revalidateCatalogPaths(tourId);
+    return { status: 'success', message: 'Vertical video URL deleted.' };
+  } catch (error) {
+    const message =
+      error instanceof AdminGatewayError
+        ? error.message
+        : 'Vertical video URL could not be deleted right now.';
+    return { status: 'error', message };
+  }
+}
+
 export async function createOptionStudioAction(
   _previousState: StudioMutationState,
   formData: FormData

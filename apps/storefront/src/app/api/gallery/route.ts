@@ -221,7 +221,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/gallery — admin: add image
+// POST /api/gallery — admin: add shared media asset
 export async function POST(req: NextRequest) {
   try {
     const admin = await requireAdminCapability('gallery:manage');
@@ -231,6 +231,7 @@ export async function POST(req: NextRequest) {
     if (!validation.success) return validation.response;
     const {
       url,
+      mediaType,
       alt,
       category,
       orderIndex,
@@ -257,6 +258,7 @@ export async function POST(req: NextRequest) {
       const created = await tx.galleryImage.create({
         data: {
           url,
+          mediaType,
           alt: alt || null,
           category: category || null,
           orderIndex,

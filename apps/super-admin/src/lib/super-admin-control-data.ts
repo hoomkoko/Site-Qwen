@@ -76,6 +76,7 @@ interface DestinationsResponse {
 interface GalleryImageRecord {
   id: string;
   url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
   alt?: string | null;
   category?: string | null;
   author?: string | null;

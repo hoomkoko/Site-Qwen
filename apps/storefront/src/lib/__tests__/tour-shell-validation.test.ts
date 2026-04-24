@@ -32,4 +32,16 @@ describe('createTourSchema', () => {
 
     expect(parsed.success).toBe(true);
   });
+
+  it('accepts YouTube and Instagram URLs for tour video fields', () => {
+    const parsed = createTourSchema.safeParse({
+      title: 'Bosphorus Draft Shell',
+      price: 0,
+      status: 'draft',
+      videoUrl: 'https://www.youtube.com/watch?v=abc123xyz',
+      verticalVideo: 'https://www.instagram.com/reel/CxYz123abc/',
+    });
+
+    expect(parsed.success).toBe(true);
+  });
 });

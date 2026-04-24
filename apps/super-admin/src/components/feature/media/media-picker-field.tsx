@@ -12,6 +12,8 @@ import {
 export interface MediaPickerAsset {
   id: string;
   url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
+  mimeType?: string | null;
   alt?: string | null;
   category?: string | null;
   heroReady: boolean;
@@ -33,6 +35,8 @@ interface MediaPickerFieldProps {
   mediaKind?: 'image' | 'video';
   videoOrientation?: 'horizontal' | 'vertical';
   allowUpload?: boolean;
+  deleteAction?: (formData: FormData) => Promise<{ status: 'success' | 'error'; message: string }>;
+  deleteActionFields?: Record<string, string>;
   onChange?: () => void;
   onValueChange?: (value: string) => void;
 }
@@ -132,9 +136,52 @@ function getYouTubeThumbnailUrl(value: string) {
   return videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null;
 }
 
+function getVideoUrlPlatform(value: string) {
+  try {
+    const parsed = new URL(value.trim());
+    const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+
+    if (
+      host === 'youtu.be' ||
+      host.endsWith('youtube.com') ||
+      host.endsWith('youtube-nocookie.com')
+    ) {
+      return getYouTubeVideoId(value) ? ('youtube' as const) : null;
+    }
+
+    if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
+      return /\/(reel|p|tv)\//i.test(parsed.pathname) ? ('instagram' as const) : null;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function getInstagramEmbedUrl(value: string) {
+  try {
+    const parsed = new URL(value.trim());
+    const match = parsed.pathname.match(/\/(reel|p|tv)\/([^/?#]+)/i);
+
+    if (!match) {
+      return null;
+    }
+
+    return `https://www.instagram.com/${match[1]}/${match[2]}/embed`;
+  } catch {
+    return null;
+  }
+}
+
 function isVideoAsset(asset: MediaPickerAsset) {
   const category = asset.category?.toLowerCase() ?? '';
-  return isVideoUrl(asset.url) || category.includes('video');
+  return (
+    asset.mediaType === 'VIDEO' ||
+    asset.mimeType?.toLowerCase().startsWith('video/') ||
+    isVideoUrl(asset.url) ||
+    category.includes('video')
+  );
 }
 
 function matchesMediaKind(asset: MediaPickerAsset, mediaKind: 'image' | 'video') {
@@ -167,10 +214,15 @@ function filterAssets(
   });
 }
 
-function buildInlineUploadPayload(files: FileList | null, uploadCategory?: string) {
+function buildInlineUploadPayload(
+  files: FileList | null,
+  uploadCategory?: string,
+  mediaKind: 'image' | 'video' = 'image'
+) {
   const payload = new FormData();
   payload.set('category', uploadCategory ?? '');
   payload.set('author', 'Tour studio');
+  payload.set('mediaType', mediaKind);
 
   Array.from(files ?? []).forEach((file) => {
     if (file.size > 0) {
@@ -330,6 +382,8 @@ export function MediaPickerField({
   mediaKind = 'image',
   videoOrientation = 'horizontal',
   allowUpload = true,
+  deleteAction,
+  deleteActionFields,
   onChange,
   onValueChange,
 }: MediaPickerFieldProps) {
@@ -341,6 +395,11 @@ export function MediaPickerField({
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [uploadState, setUploadState] = useState(initialUploadState);
   const [isUploading, startUpload] = useTransition();
+  const [deleteState, setDeleteState] = useState<{
+    status: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [isDeleting, startDelete] = useTransition();
   const uploadedAssets = useMemo(
     () =>
       uploadState.items
@@ -361,7 +420,24 @@ export function MediaPickerField({
     [libraryAssets, filter, query]
   );
   const selectedAsset = libraryAssets.find((asset) => asset.url === url) ?? null;
+  const videoPlatform = mediaKind === 'video' ? getVideoUrlPlatform(url) : null;
   const youtubeThumbnailUrl = mediaKind === 'video' ? getYouTubeThumbnailUrl(url) : null;
+  const instagramEmbedUrl =
+    mediaKind === 'video' && videoPlatform === 'instagram' ? getInstagramEmbedUrl(url) : null;
+  const hasSupportedVideoUrl =
+    mediaKind !== 'video' ||
+    !url.trim() ||
+    Boolean(selectedAsset) ||
+    Boolean(videoPlatform) ||
+    isVideoUrl(url);
+  const videoSourceLabel =
+    videoPlatform === 'youtube'
+      ? 'YouTube'
+      : videoPlatform === 'instagram'
+        ? 'Instagram'
+        : selectedAsset
+          ? 'Library video'
+          : 'Video URL';
   const previewLabel =
     mediaKind === 'video'
       ? videoOrientation === 'vertical'
@@ -383,7 +459,8 @@ export function MediaPickerField({
       value={url}
       placeholder={placeholder}
       autoComplete="off"
-      aria-label={mediaKind === 'video' ? `${label} YouTube link` : label}
+      aria-label={mediaKind === 'video' ? `${label} YouTube or Instagram link` : label}
+      aria-invalid={!hasSupportedVideoUrl || undefined}
       onChange={(event) => handleUrlChange(event.target.value)}
     />
   );
@@ -430,7 +507,7 @@ export function MediaPickerField({
   function submitInlineUpload(files: FileList | null) {
     if (!files?.length) return;
 
-    const uploadForm = buildInlineUploadPayload(files, uploadCategory);
+    const uploadForm = buildInlineUploadPayload(files, uploadCategory, mediaKind);
 
     startUpload(async () => {
       try {
@@ -446,6 +523,39 @@ export function MediaPickerField({
           status: 'error',
           message: 'Upload failed. Please try again.',
         });
+      }
+    });
+  }
+
+  function runDeleteAction() {
+    if (!url) return;
+
+    const previousUrl = url;
+    handleUrlChange('');
+    setDeleteState(null);
+
+    if (!deleteAction) {
+      return;
+    }
+
+    startDelete(async () => {
+      const payload = new FormData();
+      Object.entries(deleteActionFields ?? {}).forEach(([key, value]) => payload.set(key, value));
+      payload.set('field', name);
+      payload.set('previousUrl', previousUrl);
+
+      try {
+        const result = await deleteAction(payload);
+        setDeleteState(result);
+        if (result.status === 'error') {
+          handleUrlChange(previousUrl);
+        }
+      } catch {
+        setDeleteState({
+          status: 'error',
+          message: 'Video URL could not be deleted. Please try again.',
+        });
+        handleUrlChange(previousUrl);
       }
     });
   }
@@ -478,7 +588,15 @@ export function MediaPickerField({
               width={720}
               height={videoOrientation === 'vertical' ? 1280 : 405}
             />
-          ) : mediaKind === 'video' || isVideoUrl(url) ? (
+          ) : mediaKind === 'video' && instagramEmbedUrl ? (
+            <iframe
+              src={instagramEmbedUrl}
+              className="mpf-preview-frame"
+              title={`${previewLabel} Instagram preview`}
+              loading="lazy"
+              allow="autoplay; encrypted-media; picture-in-picture; web-share"
+            />
+          ) : mediaKind === 'video' && (selectedAsset || isVideoUrl(url)) ? (
             <video
               src={url}
               className="mpf-preview-video"
@@ -486,6 +604,11 @@ export function MediaPickerField({
               playsInline
               preload="metadata"
             />
+          ) : mediaKind === 'video' ? (
+            <div className="mpf-preview-external">
+              <strong>{videoSourceLabel}</strong>
+              <span>Paste a supported video URL to preview it here.</span>
+            </div>
           ) : (
             <Image
               src={url}
@@ -501,17 +624,18 @@ export function MediaPickerField({
             <div className="mpf-preview-badges">
               <span className="mpf-preview-badge">{previewLabel}</span>
               <span className="mpf-preview-badge" data-tone="neutral">
-                {youtubeThumbnailUrl ? 'YouTube' : selectedAsset ? 'Library video' : 'Video URL'}
+                {videoSourceLabel}
               </span>
             </div>
           ) : null}
           <button
             type="button"
             className="mpf-clear-btn"
-            onClick={() => handleUrlChange('')}
-            aria-label={`Clear selected ${mediaKind}`}
+            onClick={deleteAction ? runDeleteAction : () => handleUrlChange('')}
+            aria-label={`${deleteAction ? 'Delete' : 'Clear'} selected ${mediaKind}`}
+            disabled={isDeleting}
           >
-            Clear
+            {deleteAction ? 'Delete' : 'Clear'}
           </button>
         </div>
       ) : (
@@ -541,7 +665,9 @@ export function MediaPickerField({
             <strong>
               {mediaKind === 'video' && youtubeThumbnailUrl
                 ? 'Custom YouTube link selected'
-                : 'Custom URL selected'}
+                : mediaKind === 'video' && videoPlatform === 'instagram'
+                  ? 'Custom Instagram link selected'
+                  : 'Custom URL selected'}
             </strong>
             <span>
               {mediaKind === 'video'
@@ -555,12 +681,22 @@ export function MediaPickerField({
       <div className="mpf-input-row" data-media-kind={mediaKind}>
         {mediaKind === 'video' ? (
           <label className="mpf-video-url-option">
-            <span>YouTube link</span>
+            <span>YouTube or Instagram link</span>
             {urlInput}
           </label>
         ) : (
           urlInput
         )}
+        {mediaKind === 'video' && deleteAction ? (
+          <button
+            type="button"
+            className="mpf-delete-btn"
+            onClick={runDeleteAction}
+            disabled={!url || isDeleting}
+          >
+            {isDeleting ? 'Deleting...' : 'Delete'}
+          </button>
+        ) : null}
         <button type="button" className="mpf-browse-btn" onClick={() => setModalOpen(true)}>
           Browse Library
         </button>
@@ -588,8 +724,16 @@ export function MediaPickerField({
           </div>
         ) : null}
       </div>
+      {!hasSupportedVideoUrl ? (
+        <p className="form-alert form-alert-error">
+          Use a YouTube, Instagram, or shared library video URL.
+        </p>
+      ) : null}
       {uploadState.status !== 'idle' && uploadState.message ? (
         <p className={`form-alert form-alert-${uploadState.status}`}>{uploadState.message}</p>
+      ) : null}
+      {deleteState ? (
+        <p className={`form-alert form-alert-${deleteState.status}`}>{deleteState.message}</p>
       ) : null}
 
       <dialog
@@ -728,8 +872,11 @@ export function MediaPickerMultiField({
   );
 
   const libraryAssets = useMemo(
-    () => dedupeAssets([...(assets ?? []), ...uploadedAssets]),
-    [assets, uploadedAssets]
+    () =>
+      dedupeAssets([...(assets ?? []), ...uploadedAssets]).filter((asset) =>
+        matchesMediaKind(asset, mediaKind)
+      ),
+    [assets, mediaKind, uploadedAssets]
   );
   const visible = useMemo(
     () => filterAssets(libraryAssets, filter, query),
@@ -798,7 +945,7 @@ export function MediaPickerMultiField({
   function submitInlineUpload(files: FileList | null) {
     if (!files?.length) return;
 
-    const uploadForm = buildInlineUploadPayload(files, uploadCategory);
+    const uploadForm = buildInlineUploadPayload(files, uploadCategory, mediaKind);
 
     startUpload(async () => {
       try {
@@ -889,7 +1036,7 @@ export function MediaPickerMultiField({
                           >
                             <DragHandleIcon />
                           </button>
-                          {isVideoUrl(url) ? (
+                          {(asset ? isVideoAsset(asset) : isVideoUrl(url)) ? (
                             <video
                               src={url}
                               className="mpf-chip-video"
@@ -1079,7 +1226,7 @@ export function MediaPickerMultiField({
                       onClick={() => toggleAsset(asset)}
                       title={asset.alt ?? asset.id}
                     >
-                      {isVideoUrl(asset.url) ? (
+                      {isVideoAsset(asset) ? (
                         <video
                           src={asset.url}
                           className="mpf-asset-video"

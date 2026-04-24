@@ -31,6 +31,7 @@ function getDefaultAltText(file: File) {
 
 type UploadApiResponse = {
   url?: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
   width?: number;
   height?: number;
   fileSize?: number;
@@ -43,7 +44,7 @@ export function AdminUploadQueue({
   defaultCategory = 'uploads',
   defaultAuthor = 'Admin upload',
   title = 'Upload media',
-  description = 'Drop files here or choose images to add them to the shared media library.',
+  description = 'Drop files here or choose images/videos to add them to the shared media library.',
   className,
   onUploaded,
 }: {
@@ -125,6 +126,8 @@ export function AdminUploadQueue({
 
         const uploadedImage = await galleryApi.create({
           url: uploadResult.url,
+          mediaType:
+            uploadResult.mediaType ?? (item.file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE'),
           alt: getDefaultAltText(item.file),
           category: defaultCategory,
           author: defaultAuthor,
@@ -187,7 +190,7 @@ export function AdminUploadQueue({
 
   const addFiles = useCallback((files: FileList | File[]) => {
     const nextItems = Array.from(files)
-      .filter((file) => file.type.startsWith('image/'))
+      .filter((file) => file.type.startsWith('image/') || file.type.startsWith('video/'))
       .map<UploadQueueItem>((file) => ({
         id: `${file.name}-${file.size}-${file.lastModified}-${crypto.randomUUID()}`,
         file,
@@ -230,7 +233,7 @@ export function AdminUploadQueue({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/*,video/*"
           multiple
           className="hidden"
           onChange={(event) => {
@@ -278,13 +281,15 @@ export function AdminUploadQueue({
               <UploadCloud className="size-5" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium text-slate-900">Drop images here or choose files</p>
+              <p className="text-sm font-medium text-slate-900">
+                Drop images/videos here or choose files
+              </p>
               <p className="text-xs text-slate-500">
                 Files are uploaded one by one with progress, retry, and metadata capture.
               </p>
             </div>
             <Button type="button" variant="outline" size="sm">
-              Choose images
+              Choose media
             </Button>
           </div>
         </div>

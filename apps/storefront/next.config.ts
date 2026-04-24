@@ -28,7 +28,7 @@ const securityHeaders = [
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://flagcdn.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleusercontent.com https://img.youtube.com https://i.ytimg.com",
       "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://*.sentry.io https://*.ingest.sentry.io https://maps.googleapis.com",
       "worker-src 'self' blob:",
-      'frame-src https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://www.youtube.com https://www.youtube-nocookie.com',
+      'frame-src https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://www.youtube.com https://www.youtube-nocookie.com https://www.instagram.com https://*.instagram.com',
       "frame-ancestors 'none'",
     ].join('; '),
   },

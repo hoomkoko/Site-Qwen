@@ -21,7 +21,9 @@ import { StatusBadge } from '@/components/shell/status-badge';
 export interface MediaWorkspaceAsset {
   id: string;
   url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
   alt?: string | null;
+  mimeType?: string | null;
   category?: string | null;
   author?: string | null;
   width?: number | null;

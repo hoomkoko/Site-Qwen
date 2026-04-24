@@ -11,6 +11,12 @@ const MIME_TYPES: Record<string, string> = {
   '.gif': 'image/gif',
   '.avif': 'image/avif',
   '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.m4v': 'video/x-m4v',
+  '.ogg': 'video/ogg',
+  '.ogv': 'video/ogg',
 };
 
 // GET /api/serve-upload/[...path] — serve uploaded files from disk

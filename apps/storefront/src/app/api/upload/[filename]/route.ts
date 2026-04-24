@@ -14,7 +14,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     const { filename } = await params;
 
     const safe = sanitizeUploadFilename(filename);
-    if (safe !== filename || !safe.match(/^[0-9a-f]{32}\.webp$/i)) {
+    if (safe !== filename || !safe.match(/^[0-9a-f]{32}\.(webp|mp4|webm|mov|m4v|ogg|ogv)$/i)) {
       return errorResponse('Invalid filename', 400);
     }
 

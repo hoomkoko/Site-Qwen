@@ -2,7 +2,11 @@
 
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { type StudioMutationState, updateTourStudioAction } from '@/app/(protected)/tours/actions';
+import {
+  deleteTourVerticalVideoAction,
+  type StudioMutationState,
+  updateTourStudioAction,
+} from '@/app/(protected)/tours/actions';
 import { useUnsavedChanges } from '@/lib/use-unsaved-changes';
 import { StatusBadge } from '@/components/shell/status-badge';
 import { UnsavedChangesBar } from '@/components/ui/control-plane-primitives';
@@ -611,8 +615,10 @@ export function TourStudioEditorForm({
                     mediaKind="video"
                     videoOrientation="vertical"
                     allowUpload={false}
-                    hint="Shown in the fixed left-side video rail on desktop. Add a YouTube link or browse the shared video library."
-                    placeholder="Paste YouTube link"
+                    deleteAction={deleteTourVerticalVideoAction}
+                    deleteActionFields={{ tourId: studio.tour.id }}
+                    hint="Shown in the fixed left-side video rail on desktop. Add a YouTube or Instagram link, or browse the shared video library."
+                    placeholder="Paste YouTube or Instagram link"
                     onChange={markDirty}
                   />
                 </div>
@@ -626,8 +632,8 @@ export function TourStudioEditorForm({
                     mediaKind="video"
                     videoOrientation="horizontal"
                     allowUpload={false}
-                    hint="Shows as the Watch Video action at the top of the PDP. Add a YouTube link or browse the shared video library."
-                    placeholder="Paste YouTube link"
+                    hint="Shows as the Watch Video action at the top of the PDP. Add a YouTube or Instagram link, or browse the shared video library."
+                    placeholder="Paste YouTube or Instagram link"
                     onChange={markDirty}
                   />
                 </div>

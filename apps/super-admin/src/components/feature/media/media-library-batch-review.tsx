@@ -16,6 +16,8 @@ import { MediaImage } from '@/components/ui';
 interface ReviewAsset {
   id: string;
   url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
+  mimeType?: string | null;
   alt?: string | null;
   category?: string | null;
   author?: string | null;
@@ -34,6 +36,14 @@ interface ReviewAsset {
   automationSummary: string;
   statusLabel: string;
   statusTone: string;
+}
+
+function isVideoAsset(asset: ReviewAsset) {
+  return (
+    asset.mediaType === 'VIDEO' ||
+    asset.mimeType?.toLowerCase().startsWith('video/') ||
+    /\.(mp4|mov|webm|ogg|ogv|m4v)(\?.*)?$/i.test(asset.url)
+  );
 }
 
 interface MediaLibraryBatchReviewProps {
@@ -205,11 +215,15 @@ export function MediaLibraryBatchReview({ assets }: MediaLibraryBatchReviewProps
 
                 {/* Thumbnail */}
                 <div className="mlbr-thumb">
-                  <MediaImage
-                    src={asset.url}
-                    alt={asset.alt?.trim() || 'Media asset'}
-                    sizes="(max-width: 1024px) 50vw, 280px"
-                  />
+                  {isVideoAsset(asset) ? (
+                    <video src={asset.url} muted playsInline preload="metadata" />
+                  ) : (
+                    <MediaImage
+                      src={asset.url}
+                      alt={asset.alt?.trim() || 'Media asset'}
+                      sizes="(max-width: 1024px) 50vw, 280px"
+                    />
+                  )}
                   <div className="mlbr-quick-actions">
                     <form action={quickApproveMediaAction}>
                       <input type="hidden" name="imageId" value={asset.id} />

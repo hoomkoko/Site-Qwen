@@ -473,6 +473,7 @@ export type BookingMutationResponse =
 export interface ApiGalleryImage {
   id: string;
   url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
   alt?: string | null;
   category?: string | null;
   orderIndex?: number;
@@ -1392,6 +1393,7 @@ export const galleryApi = {
 
   create: (data: {
     url: string;
+    mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
     alt?: string;
     category?: string;
     orderIndex?: number;
@@ -1757,12 +1759,13 @@ export const imagesApi = {
 // ─── UPLOAD ─────────────────────────────────────────────────
 
 export const uploadApi = {
-  /** Upload an image file, returns its optimized storage metadata */
+  /** Upload an image or video file, returns its storage metadata */
   upload: async (
     file: File
   ): Promise<{
     url: string;
     filename: string;
+    mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
     width?: number;
     height?: number;
     fileSize?: number;

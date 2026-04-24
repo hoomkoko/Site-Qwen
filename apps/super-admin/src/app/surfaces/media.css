@@ -82,6 +82,18 @@
   object-fit: cover;
 }
 
+.cp-media-asset-thumb video,
+.media-library-thumb video,
+.ml-crop-preview video,
+.ml-dup-thumb,
+.media-reorder-thumb video,
+.mlbr-thumb video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
 .cp-media-asset-copy strong {
   display: block;
   font-size: 0.82rem;
@@ -133,6 +145,39 @@
 .muq-upload-field {
   display: grid;
   gap: var(--space-3);
+}
+
+.muq-shell {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.muq-mode-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(128px, 1fr));
+  gap: 4px;
+  width: min(100%, 340px);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-frost);
+}
+
+.muq-mode-button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-helper);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.muq-mode-button[data-active='true'] {
+  background: #fff;
+  color: var(--text-primary);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
 }
 
 .muq-file-trigger {
@@ -1103,6 +1148,34 @@
   background: #000;
 }
 
+.mpf-preview-frame {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  background: #0f172a;
+}
+
+.mpf-preview-external {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  gap: 4px;
+  padding: var(--space-4);
+  text-align: center;
+  background: linear-gradient(180deg, #111827, #020617);
+  color: #fff;
+}
+
+.mpf-preview-external strong {
+  font-size: 0.82rem;
+}
+
+.mpf-preview-external span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--text-helper);
+}
+
 .mpf-preview-badges {
   position: absolute;
   left: var(--space-2);
@@ -1272,6 +1345,29 @@
   border-color: var(--color-accent);
   color: var(--color-accent);
   transform: translateY(-1px);
+}
+
+.mpf-delete-btn {
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 8%, #fff);
+  color: var(--danger);
+  font-size: var(--text-helper);
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mpf-delete-btn:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, #fff);
+}
+
+.mpf-delete-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .mpf-browse-btn-multi {

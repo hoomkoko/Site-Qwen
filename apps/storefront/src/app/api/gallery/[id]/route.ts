@@ -165,6 +165,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
         where: { id },
         data: {
           url: data.url ?? existing.url,
+          mediaType: data.mediaType !== undefined ? data.mediaType : existing.mediaType,
           alt: data.alt !== undefined ? data.alt : existing.alt,
           category: data.category !== undefined ? data.category : existing.category,
           orderIndex: data.orderIndex ?? existing.orderIndex,

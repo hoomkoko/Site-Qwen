@@ -25,6 +25,8 @@ export interface MediaUploadQueueState {
     asset?: {
       id: string;
       url: string;
+      mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
+      mimeType?: string | null;
       alt?: string | null;
       category?: string | null;
       heroReady: boolean;
@@ -47,6 +49,7 @@ const initialState: MediaUploadQueueState = {
 
 interface UploadResponse {
   url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
   width?: number;
   height?: number;
   fileSize?: number;
@@ -63,6 +66,7 @@ interface UploadResponse {
 interface GalleryImageResponse {
   id: string;
   url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
   alt?: string | null;
   category?: string | null;
   author?: string | null;
@@ -126,6 +130,22 @@ function revalidateMediaLibraryPaths() {
 function deriveAltFromFilename(filename: string) {
   const withoutExt = filename.replace(/\.[^/.]+$/, '');
   return withoutExt.replace(/[-_]+/g, ' ').trim();
+}
+
+function isVideoFile(file: File) {
+  return (
+    file.type.toLowerCase().startsWith('video/') || /\.(mp4|mov|webm|ogg|ogv|m4v)$/i.test(file.name)
+  );
+}
+
+function parseUploadMediaType(value: FormDataEntryValue | null, files: File[]) {
+  if (typeof value === 'string') {
+    const normalized = value.trim().toUpperCase();
+    if (normalized === 'VIDEO') return 'VIDEO' as const;
+    if (normalized === 'IMAGE') return 'IMAGE' as const;
+  }
+
+  return files.some(isVideoFile) ? ('VIDEO' as const) : ('IMAGE' as const);
 }
 
 /** Splits an array into sequential chunks of the given size. */
@@ -233,6 +253,8 @@ function toPickerAsset(asset: GalleryImageResponse) {
   return {
     id: asset.id,
     url: resolveStorefrontAssetUrl(asset.url),
+    mediaType: asset.mediaType ?? 'IMAGE',
+    mimeType: asset.mimeType ?? null,
     alt: asset.alt ?? null,
     category: asset.category ?? null,
     heroReady: hasHeroAutomation(asset, asset.automation),
@@ -251,6 +273,7 @@ function toPickerAsset(asset: GalleryImageResponse) {
 
 async function uploadAndRegisterMediaFiles(input: {
   files: File[];
+  mediaType: 'IMAGE' | 'VIDEO';
   category: string | null;
   author: string | null;
   uploadSource: string;
@@ -259,6 +282,7 @@ async function uploadAndRegisterMediaFiles(input: {
     input.files.map(async (file) => {
       const uploadForm = new FormData();
       uploadForm.set('file', file);
+      uploadForm.set('mediaType', input.mediaType.toLowerCase());
 
       const upload = await fetchAdminGateway<UploadResponse>('/api/upload', {
         method: 'POST',
@@ -269,6 +293,7 @@ async function uploadAndRegisterMediaFiles(input: {
         method: 'POST',
         body: JSON.stringify({
           url: upload.url,
+          mediaType: upload.mediaType ?? input.mediaType,
           alt: deriveAltFromFilename(file.name),
           category: input.category,
           orderIndex: 0,
@@ -344,12 +369,14 @@ export async function uploadMediaQueueAction(
 
   const categoryRaw = formData.get('category');
   const authorRaw = formData.get('author');
+  const mediaType = parseUploadMediaType(formData.get('mediaType'), files);
   const category =
     typeof categoryRaw === 'string' && categoryRaw.trim().length > 0 ? categoryRaw.trim() : null;
   const author =
     typeof authorRaw === 'string' && authorRaw.trim().length > 0 ? authorRaw.trim() : null;
   const { processed, failed, items } = await uploadAndRegisterMediaFiles({
     files,
+    mediaType,
     category,
     author,
     uploadSource: 'super-admin-upload-queue',
@@ -394,8 +421,10 @@ export async function uploadMediaInlineAction(
 
   const category = parseOptionalText(formData.get('category'));
   const author = parseOptionalText(formData.get('author'));
+  const mediaType = parseUploadMediaType(formData.get('mediaType'), files);
   const { processed, failed, items } = await uploadAndRegisterMediaFiles({
     files,
+    mediaType,
     category,
     author,
     uploadSource: 'super-admin-inline-picker',
@@ -552,6 +581,7 @@ export async function replaceMediaAssetFileAction(formData: FormData) {
       method: 'PUT',
       body: JSON.stringify({
         url: upload.url,
+        mediaType: upload.mediaType ?? 'IMAGE',
         width: upload.width ?? null,
         height: upload.height ?? null,
         fileSize: upload.fileSize ?? null,

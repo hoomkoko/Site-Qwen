@@ -97,7 +97,7 @@ export function getEmbedUrl(
       }
     }
     if (platform === 'instagram') {
-      const match = url.match(/\/(reel|p)\/([^/?]+)/);
+      const match = url.match(/\/(reel|p|tv)\/([^/?]+)/);
       if (match) {
         return appendEmbedParams(`https://www.instagram.com/${match[1]}/${match[2]}/embed`, {
           autoplay: options?.autoplay,

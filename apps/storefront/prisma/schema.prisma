@@ -439,6 +439,7 @@ model Post {
 model GalleryImage {
   id                 String    @id @default(cuid())
   url                String    @unique
+  mediaType          MediaType @default(IMAGE)
   alt                String?
   category           String?
   author             String?
