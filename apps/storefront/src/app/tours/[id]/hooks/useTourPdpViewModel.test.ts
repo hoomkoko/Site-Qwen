@@ -161,7 +161,7 @@ describe('buildViewModel canonical PDP aggregation', () => {
     expect(vm.pricing.fromPrice).toBe(150);
   });
 
-  it('collapses duplicated daily run rows into one customer-facing option card', () => {
+  it('keeps distinct configured option rows even when merchandising details match', () => {
     const vm = buildViewModel(
       {
         id: 'tour-1',
@@ -203,8 +203,8 @@ describe('buildViewModel canonical PDP aggregation', () => {
       text
     );
 
-    expect(vm.options).toHaveLength(1);
-    expect(vm.options[0].id).toBe('run-1');
-    expect(vm.options[0].title).toBe('Morning cruise');
+    expect(vm.options).toHaveLength(2);
+    expect(vm.options.map((option) => option.id)).toEqual(['run-1', 'run-2']);
+    expect(vm.options.map((option) => option.title)).toEqual(['Morning cruise', 'Morning cruise']);
   });
 });

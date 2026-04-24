@@ -129,6 +129,49 @@ describe('validateTourOptionSelectionAvailability', () => {
     });
   });
 
+  it('returns unavailable options beside available options for the same selected date', async () => {
+    const scope = createAvailabilityScope({
+      optionAvailability: [
+        {
+          optionId: 'option-meeting',
+          date: availabilityDate,
+          totalSlots: 5,
+          bookedSlots: 0,
+          isBlocked: false,
+          note: null,
+        },
+        {
+          optionId: 'option-pickup',
+          date: availabilityDate,
+          totalSlots: 3,
+          bookedSlots: 0,
+          isBlocked: true,
+          note: 'Pickup unavailable on this date.',
+        },
+      ],
+    });
+
+    const snapshot = await listTourAvailabilityByDate(scope as never, {
+      tourId: 'tour-1',
+      from: '2026-05-01',
+      to: '2026-05-01',
+    });
+
+    expect(snapshot?.availability[0]?.options).toEqual([
+      expect.objectContaining({
+        optionId: 'option-meeting',
+        status: 'available',
+        availableSlots: 5,
+      }),
+      expect.objectContaining({
+        optionId: 'option-pickup',
+        status: 'blocked',
+        availableSlots: 0,
+        note: 'Pickup unavailable on this date.',
+      }),
+    ]);
+  });
+
   it('treats draft options as sellable and filters only hidden option statuses from the query', async () => {
     const scope = createAvailabilityScope();
     scope.tour.findUnique.mockResolvedValue({

@@ -411,7 +411,7 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
     })
     .filter((option) => isSellableTourOptionStatus(option.status));
 
-  return dedupeTourOptions(normalized).sort((a, b) => {
+  return dedupeTourOptionsById(normalized).sort((a, b) => {
     if (a.isDefault && !b.isDefault) return -1;
     if (!a.isDefault && b.isDefault) return 1;
     if (a.isPopular && !b.isPopular) return -1;
@@ -420,66 +420,22 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
   });
 }
 
-function stableOptionStringify(value: unknown): string {
-  if (value === undefined) return 'undefined';
-  if (Array.isArray(value)) return `[${value.map(stableOptionStringify).join(',')}]`;
-  if (value && typeof value === 'object') {
-    return `{${Object.entries(value as Record<string, unknown>)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, entry]) => `${JSON.stringify(key)}:${stableOptionStringify(entry)}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'undefined';
-}
-
-function normalizeDedupeToken(value: unknown) {
-  return asString(value)?.toLowerCase().replace(/\s+/g, ' ').trim() ?? '';
-}
-
-function getOptionIdentityKey(option: TourOptionViewModel) {
-  const identity = asRecord(option.optionContent?.identity);
-  const internalLabel = normalizeDedupeToken(identity?.internalLabel);
-
-  if (internalLabel && internalLabel !== 'default') {
-    return `identity:${internalLabel}`;
-  }
-
-  return [
-    'shape',
-    normalizeDedupeToken(option.title),
-    normalizeDedupeToken(option.pricingType),
-    String(option.price),
-    String(option.childPrice ?? ''),
-    option.languages.map(normalizeDedupeToken).sort().join(','),
-    option.timeSlots.map(normalizeDedupeToken).sort().join(','),
-    normalizeDedupeToken(option.meetingPoint),
-    stableOptionStringify({ days: option.availableDays }),
-  ].join('|');
-}
-
-function optionDedupePriority(option: TourOptionViewModel) {
-  return (
-    (option.isDefault ? 100 : 0) +
-    (option.isPopular ? 10 : 0) +
-    (option.summaryBullets.length > 0 ? 2 : 0) +
-    (option.description ? 1 : 0) -
-    option.sortOrder / 1000
-  );
-}
-
-function dedupeTourOptions(options: TourOptionViewModel[]) {
-  const byKey = new Map<string, TourOptionViewModel>();
+function dedupeTourOptionsById(options: TourOptionViewModel[]) {
+  const seenIds = new Set<string>();
+  const deduped: TourOptionViewModel[] = [];
 
   for (const option of options) {
-    const key = getOptionIdentityKey(option);
-    const current = byKey.get(key);
-
-    if (!current || optionDedupePriority(option) > optionDedupePriority(current)) {
-      byKey.set(key, option);
+    if (!option.id) {
+      deduped.push(option);
+      continue;
     }
+
+    if (seenIds.has(option.id)) continue;
+    seenIds.add(option.id);
+    deduped.push(option);
   }
 
-  return [...byKey.values()];
+  return deduped;
 }
 
 function selectPricingOption(options: TourOptionViewModel[]) {

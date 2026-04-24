@@ -62,7 +62,7 @@ export function TourOptionsSection({
   return (
     <section className="mb-12 scroll-mt-24" id="options">
       <h2 className="text-foreground mb-4 text-xl font-bold">
-        Choose from {options.length} available option{options.length !== 1 ? 's' : ''}
+        Choose from {options.length} tour option{options.length !== 1 ? 's' : ''}
       </h2>
       <div className="flex flex-col gap-3">
         {options.map((option) => {
