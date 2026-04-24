@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { checkoutPhoneSchema } from '@/lib/phone-validation';
 
 const checkoutOptionSchema = z
   .object({
@@ -45,19 +46,7 @@ const checkoutContactSchema = z.object({
   firstName: z.string().min(1, 'First name is required').max(100),
   lastName: z.string().max(100).optional().default(''),
   email: z.string().email('A valid email is required'),
-  phone: z
-    .string()
-    .min(3, 'Phone number is too short')
-    .max(30)
-    .refine(
-      (val) => {
-        const match = val.match(/^(\+\d{1,4})\s+(.+)$/);
-        const raw = match ? match[2] : val;
-        const digits = raw.replace(/\D/g, '');
-        return digits.length >= 7 && digits.length <= 15;
-      },
-      { message: 'Phone number does not match the expected format for the selected country' }
-    ),
+  phone: checkoutPhoneSchema,
 });
 
 export const createCheckoutBookingSchema = checkoutCartItemSchema

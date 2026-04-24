@@ -171,6 +171,39 @@
   color: #b0bcc9;
 }
 
+.co-phone-input {
+  display: grid;
+  grid-template-columns: minmax(112px, auto) minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.co-phone-country {
+  min-height: 45px;
+  padding: 0 0.7rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fafbfc;
+  color: var(--text-heading);
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.co-phone-country:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(77, 124, 138, 0.12);
+  background: white;
+}
+
+.co-phone-number {
+  min-width: 0;
+}
+
 .co-textarea {
   padding: 0.75rem 1rem;
   border: 1.5px solid #e2e8f0;
@@ -505,6 +538,9 @@
     order: -1;
   }
   .co-form-row {
+    grid-template-columns: 1fr;
+  }
+  .co-phone-input {
     grid-template-columns: 1fr;
   }
   .co-payment-options {

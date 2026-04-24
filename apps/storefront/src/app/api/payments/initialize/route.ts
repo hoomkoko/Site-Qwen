@@ -23,7 +23,7 @@ import {
   PromoCalculationInput,
 } from '@/lib/pricing';
 import { signCallbackPayload } from '@/lib/security';
-import { resolveCheckoutUser } from '@/lib/checkout-server';
+import { resolveCheckoutUser, validatePickupAnswersForCheckoutItems } from '@/lib/checkout-server';
 import { AuthError } from '@/lib/auth';
 import { analyzeFraudRisk } from '@/lib/fraud-detection';
 import {
@@ -84,6 +84,11 @@ export async function POST(req: NextRequest) {
         subtotal,
       };
     });
+
+    const pickupValidation = await validatePickupAnswersForCheckoutItems(cartItems);
+    if (!pickupValidation.ok) {
+      return errorResponse(pickupValidation.message, 400);
+    }
 
     // ──── AVAILABILITY RE-CHECK AT PAYMENT TIME ────
     for (const lineItem of lineItems) {

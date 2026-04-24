@@ -17,7 +17,7 @@ import { validateBody } from '@/lib/validations';
 import { createCheckoutOrderSchema } from '@/lib/checkout-schemas';
 import { sendBookingConfirmation } from '@/lib/email';
 import { log } from '@/lib/logger';
-import { resolveCheckoutUser } from '@/lib/checkout-server';
+import { resolveCheckoutUser, validatePickupAnswersForCheckoutItems } from '@/lib/checkout-server';
 import {
   allocateQuoteAcrossItems,
   calculateBookingPrice,
@@ -118,6 +118,11 @@ export async function POST(req: NextRequest) {
         subtotal: calculateBookingPrice(tour, adultCount, childCount),
       };
     });
+
+    const pickupValidation = await validatePickupAnswersForCheckoutItems(cartItems);
+    if (!pickupValidation.ok) {
+      return errorResponse(pickupValidation.message, 400);
+    }
 
     const subtotal = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
     let promo: PromoCalculationInput | null = null;

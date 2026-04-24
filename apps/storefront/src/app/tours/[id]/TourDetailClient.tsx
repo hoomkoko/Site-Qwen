@@ -24,6 +24,7 @@ import { TourQuickFactsCard } from './components/TourQuickFactsCard';
 import { TourPdpLayout } from './components/TourPdpLayout';
 import { TourSectionShell } from './components/TourSectionShell';
 import { TourOptionsSection } from './components/TourOptionsSection';
+import type { OptionAvailabilityUiState } from './components/TourOptionsSection';
 import { TourReviewsSection } from './components/TourReviewsSection';
 import { TourSimilarExperiencesSection } from './components/TourSimilarExperiencesSection';
 import { TourAboutActivity } from './components/TourAboutActivity';
@@ -79,18 +80,103 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
   // ─── Availability state (lifted for cross-component sharing) ───────────────
   const [availabilityChecked, setAvailabilityChecked] = useState(false);
+  const [availabilityChecking, setAvailabilityChecking] = useState(false);
+  const [optionAvailability, setOptionAvailability] = useState<
+    Record<string, OptionAvailabilityUiState>
+  >({});
 
-  const handleAvailabilityCheck = useCallback(() => {
-    setAvailabilityChecked(true);
-    if (!booking.selectedTime && booking.timeSlots.length > 0)
-      booking.setSelectedTime(booking.timeSlots[0]);
-    if (!booking.selectedLang && booking.availableLanguages.length > 0)
-      booking.setSelectedLang(booking.availableLanguages[0]);
-    // Scroll to options section after render
-    setTimeout(() => {
-      document.getElementById('options')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
-  }, [booking]);
+  useEffect(() => {
+    setAvailabilityChecked(false);
+    setOptionAvailability({});
+  }, [booking.bookDate]);
+
+  const handleAvailabilityCheck = useCallback(async () => {
+    if (!vm?.identity.id || availabilityChecking) return;
+
+    setAvailabilityChecking(true);
+    try {
+      const params = new URLSearchParams({
+        from: booking.bookDate,
+        to: booking.bookDate,
+      });
+      const response = await fetch(`/api/tours/${vm.identity.id}/availability?${params}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Availability check failed');
+      }
+
+      const snapshot = (await response.json()) as {
+        availability?: Array<{
+          options?: Array<OptionAvailabilityUiState & { optionId: string }>;
+        }>;
+      };
+      const day = snapshot.availability?.[0];
+      const nextOptionAvailability = Object.fromEntries(
+        (day?.options ?? []).map((option) => [
+          option.optionId,
+          {
+            status: option.status,
+            availableSlots: option.availableSlots,
+            note: option.note,
+          } satisfies OptionAvailabilityUiState,
+        ])
+      );
+      setOptionAvailability(nextOptionAvailability);
+
+      const activeOptionAvailability = booking.activeOption
+        ? nextOptionAvailability[booking.activeOption.id]
+        : null;
+      const activeOptionUnavailable =
+        activeOptionAvailability &&
+        (activeOptionAvailability.status === 'blocked' ||
+          activeOptionAvailability.status === 'soldout' ||
+          activeOptionAvailability.availableSlots <= 0);
+
+      if (activeOptionUnavailable && vm.options.length > 0) {
+        const firstAvailableIndex = vm.options.findIndex((option) => {
+          const availability = nextOptionAvailability[option.id];
+          return (
+            !availability ||
+            (availability.status !== 'blocked' &&
+              availability.status !== 'soldout' &&
+              availability.availableSlots > 0)
+          );
+        });
+
+        if (firstAvailableIndex >= 0) {
+          booking.setSelectedOptionIdx(firstAvailableIndex);
+          booking.setSelectedTime(null);
+          booking.setSelectedLang(null);
+          toast(
+            uiText(
+              'selected_option_unavailable',
+              'Selected option is not available for this date. We selected the next available option.'
+            ),
+            'info'
+          );
+        }
+      }
+
+      setAvailabilityChecked(true);
+      if (!booking.selectedTime && booking.timeSlots.length > 0)
+        booking.setSelectedTime(booking.timeSlots[0]);
+      if (!booking.selectedLang && booking.availableLanguages.length > 0)
+        booking.setSelectedLang(booking.availableLanguages[0]);
+      // Scroll to options section after render
+      setTimeout(() => {
+        document.getElementById('options')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    } catch {
+      toast(
+        uiText('availability_check_failed', 'Availability could not be checked. Please try again.'),
+        'error'
+      );
+    } finally {
+      setAvailabilityChecking(false);
+    }
+  }, [availabilityChecking, booking, uiText, vm]);
 
   // ─── Reviews hook ─────────────────────────────────────────────────────────
   const reviews = useTourReviews(vm?.identity.id ?? null, vm?.reviews);
@@ -191,6 +277,22 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const handleBookingForOption = useCallback(
     async (optionIdx: number): Promise<boolean> => {
       if (!vm) return false;
+      const option = vm.options[optionIdx];
+      const selectedAvailability = option ? optionAvailability[option.id] : null;
+
+      if (
+        selectedAvailability &&
+        (selectedAvailability.status === 'blocked' ||
+          selectedAvailability.status === 'soldout' ||
+          selectedAvailability.availableSlots <= 0)
+      ) {
+        toast(
+          selectedAvailability.note ||
+            uiText('option_not_available_for_date', 'This option is not available for this date.'),
+          'warning'
+        );
+        return false;
+      }
 
       const validation = validateBooking(vm, booking);
       if (!validation.valid) {
@@ -198,7 +300,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         return false;
       }
 
-      const option = vm.options[optionIdx];
       const optionPricingType = option?.pricingType || vm.pricing.pricingType;
       const optionAddons = option?.addons?.length ? option.addons : vm.addons;
       const addonsSum = optionAddons.reduce((sum, addon) => {
@@ -229,7 +330,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       if (success) toast(uiText('added_to_cart', 'Added to cart!'), 'success');
       return success;
     },
-    [vm, booking, addToCart, uiText]
+    [vm, booking, addToCart, uiText, optionAvailability]
   );
 
   // ─── Share helpers ────────────────────────────────────────────────────────
@@ -324,6 +425,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
               booking={booking}
               formatPrice={formatPrice}
               availabilityChecked={availabilityChecked}
+              availabilityChecking={availabilityChecking}
               onAvailabilityCheck={handleAvailabilityCheck}
               onResetAvailability={() => setAvailabilityChecked(false)}
               uiText={uiText}
@@ -347,6 +449,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
             <TourOptionsSection
               options={tourOptions}
               formatPrice={formatPrice}
+              optionAvailability={optionAvailability}
               onSelectOption={(id) => {
                 const idx = tourOptions.findIndex((o: any) => o.id === id);
                 if (idx !== -1) {

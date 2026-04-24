@@ -10,9 +10,14 @@ import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
-import { CheckoutCartItem, normalizeCheckoutCartItem } from '@/lib/checkout';
+import {
+  CheckoutCartItem,
+  getPickupSystemQuestions,
+  normalizeCheckoutCartItem,
+} from '@/lib/checkout';
 import { calculateCheckoutQuote } from '@/lib/pricing';
 import { CheckoutConfirmation, ConfirmedBooking } from './components/CheckoutConfirmation';
+import { InternationalPhoneInput } from './components/InternationalPhoneInput';
 import { OrderSummary } from './components/OrderSummary';
 import { TermsAndConditionsModal } from './components/TermsAndConditionsModal';
 import { CreditCard, Banknote, ShieldCheck, Check, ChevronRight } from 'lucide-react';
@@ -212,9 +217,10 @@ export default function CheckoutPage() {
     (item: CartItem) => {
       const tour = getItemTour(item);
       const optionQuestions = item.option?.bookingQuestions || [];
+      const pickupQuestions = getPickupSystemQuestions(item.option);
       const tourQuestions = tour?.bookingQuestions || [];
       const seen = new Set<string>();
-      return [...optionQuestions, ...tourQuestions]
+      return [...pickupQuestions, ...optionQuestions, ...tourQuestions]
         .map((q) => (typeof q === 'string' ? q : q.question || ''))
         .filter((question) => {
           const normalized = question.trim();
@@ -491,13 +497,7 @@ export default function CheckoutPage() {
                   <label className="co-label">
                     Phone <span className="co-required">*</span>
                   </label>
-                  <input
-                    className="co-input"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+90 555 123 4567"
-                  />
+                  <InternationalPhoneInput value={phone} onChange={setPhone} required />
                 </div>
               </div>
               <button

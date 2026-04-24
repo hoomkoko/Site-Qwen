@@ -30,13 +30,23 @@ export function BookingRowActions({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const primaryLabel = booking.issues.length > 0 ? 'Review issue' : 'View detail';
+  const primaryDescription =
+    booking.issues.length > 0
+      ? 'Open issue context, payment state, and customer detail.'
+      : 'Open customer, payment, and booking detail.';
 
   const availableActions = useMemo(() => {
-    const actions: Array<{ key: string; label: string; run: () => Promise<unknown> }> = [];
+    const actions: Array<{
+      key: string;
+      label: string;
+      description: string;
+      run: () => Promise<unknown>;
+    }> = [];
     if (booking.status === 'pending') {
       actions.push({
         key: 'confirm',
         label: 'Confirm booking',
+        description: 'Move this booking into confirmed operations.',
         run: async () => {
           const formData = new FormData();
           formData.append('bookingId', booking.id);
@@ -48,6 +58,7 @@ export function BookingRowActions({
       actions.push({
         key: 'undo-confirm',
         label: 'Undo confirmation',
+        description: 'Return this booking to the pending queue.',
         run: async () => {
           const formData = new FormData();
           formData.append('bookingId', booking.id);
@@ -59,6 +70,7 @@ export function BookingRowActions({
       {
         key: 'resend',
         label: 'Resend email',
+        description: 'Send the latest confirmation email again.',
         run: async () => {
           const formData = new FormData();
           formData.append('bookingId', booking.id);
@@ -68,6 +80,9 @@ export function BookingRowActions({
       {
         key: 'flag',
         label: booking.flagged ? 'Remove flag' : 'Flag for review',
+        description: booking.flagged
+          ? 'Clear the manual review flag.'
+          : 'Mark this booking for support review.',
         run: async () => {
           const formData = new FormData();
           formData.append('bookingId', booking.id);
@@ -206,54 +221,81 @@ export function BookingRowActions({
       ? createPortal(
           <div
             ref={menuRef}
-            className="row-action-popover"
+            className="row-action-popover booking-action-popover"
             role="menu"
             style={{ position: 'fixed', visibility: 'hidden' }}
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="booking-action-popover-head">
+              <span>Booking actions</span>
+              <strong>{booking.reference}</strong>
+            </div>
             {inlineError ? (
               <p className="tour-inline-error" role="status">
                 {inlineError}
               </p>
             ) : null}
-            <button
-              type="button"
-              className="row-action-item"
-              role="menuitem"
-              onClick={() => {
-                onViewDetail(booking);
-                setOpen(false);
-                triggerRef.current?.focus();
-              }}
-            >
-              {primaryLabel}
-            </button>
-            <div className="row-action-sep" />
-            {availableActions.map((action) => (
+            <div className="booking-action-group" role="group" aria-label="Primary action">
               <button
-                key={action.key}
                 type="button"
-                className="row-action-item"
+                className="row-action-item booking-action-item"
                 role="menuitem"
-                onClick={() => runAction(action.run)}
-                disabled={pendingAction}
+                data-variant="primary"
+                onClick={() => {
+                  onViewDetail(booking);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
               >
-                {action.label}
+                <span className="booking-action-item-copy">
+                  <span className="booking-action-title">{primaryLabel}</span>
+                  <span className="booking-action-description">{primaryDescription}</span>
+                </span>
               </button>
-            ))}
-            {booking.status !== 'cancelled' && (
-              <>
-                <div className="row-action-sep" />
+            </div>
+            <div className="row-action-sep" role="separator" />
+            <div className="booking-action-group" role="group" aria-label="Operational actions">
+              <span className="booking-action-group-label">Operations</span>
+              {availableActions.map((action) => (
                 <button
+                  key={action.key}
                   type="button"
-                  className="row-action-item"
+                  className="row-action-item booking-action-item"
                   role="menuitem"
-                  data-tone="danger"
-                  onClick={() => setCancelOpen(true)}
+                  onClick={() => runAction(action.run)}
                   disabled={pendingAction}
                 >
-                  Cancel booking
+                  <span className="booking-action-item-copy">
+                    <span className="booking-action-title">{action.label}</span>
+                    <span className="booking-action-description">{action.description}</span>
+                  </span>
                 </button>
+              ))}
+            </div>
+            {booking.status !== 'cancelled' && (
+              <>
+                <div className="row-action-sep" role="separator" />
+                <div className="booking-action-group" role="group" aria-label="Risk actions">
+                  <span className="booking-action-group-label">Risk</span>
+                  <button
+                    type="button"
+                    className="row-action-item booking-action-item"
+                    role="menuitem"
+                    data-tone="danger"
+                    onClick={() => {
+                      setCancelOpen(true);
+                      setOpen(false);
+                    }}
+                    disabled={pendingAction}
+                  >
+                    <span className="booking-action-item-copy">
+                      <span className="booking-action-title">Cancel booking</span>
+                      <span className="booking-action-description">
+                        Open cancellation confirmation.
+                      </span>
+                    </span>
+                  </button>
+                </div>
               </>
             )}
           </div>,

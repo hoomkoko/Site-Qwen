@@ -11,6 +11,13 @@ interface Props {
   onSelectOption: (id: string) => void;
   onAddToCart: (id: string) => void;
   onBookNow: (id: string) => void;
+  optionAvailability?: Record<string, OptionAvailabilityUiState>;
+}
+
+export interface OptionAvailabilityUiState {
+  status: 'available' | 'limited' | 'soldout' | 'blocked';
+  availableSlots: number;
+  note: string | null;
 }
 
 function DetailLine({ label, value }: { label: string; value: string | null | undefined }) {
@@ -38,13 +45,16 @@ export function TourOptionsSection({
   onSelectOption,
   onAddToCart,
   onBookNow,
+  optionAvailability = {},
 }: Props) {
   const [expandedId, setExpandedId] = useState<string>(
-    options.find((option) => option.isDefault)?.id ||
-      options.find((option) => option.isPopular)?.id ||
-      options[0]?.id ||
-      ''
+    getPreferredExpandedOptionId(options, optionAvailability)
   );
+  const expandedAvailability = expandedId ? optionAvailability[expandedId] : null;
+  const resolvedExpandedId =
+    expandedId && !(expandedAvailability && isOptionUnavailable(expandedAvailability))
+      ? expandedId
+      : getPreferredExpandedOptionId(options, optionAvailability);
 
   if (!options.length) return null;
 
@@ -55,20 +65,37 @@ export function TourOptionsSection({
       </h2>
       <div className="flex flex-col gap-3">
         {options.map((option) => {
-          const isExpanded = expandedId === option.id;
+          const isExpanded = resolvedExpandedId === option.id;
+          const availability = optionAvailability[option.id] ?? null;
+          const unavailable = availability ? isOptionUnavailable(availability) : false;
+          const availabilityLabel = getAvailabilityLabel(availability);
           const firstConfiguredTime = option.timeSlots[0] ?? null;
           const hasConfiguredStart = Boolean(option.availableFrom || firstConfiguredTime);
           return (
             <div
               key={option.id}
-              className={`bg-card relative cursor-pointer rounded-2xl border p-5 transition-all ${isExpanded ? 'border-marine shadow-[var(--shadow-card)]' : 'border-border hover:border-marine/40'}`}
+              className={`bg-card relative rounded-2xl border p-5 transition-all ${
+                unavailable
+                  ? 'border-border cursor-not-allowed opacity-55 grayscale-[0.2]'
+                  : `cursor-pointer ${isExpanded ? 'border-marine shadow-[var(--shadow-card)]' : 'border-border hover:border-marine/40'}`
+              }`}
+              aria-disabled={unavailable ? 'true' : undefined}
+              data-availability={availability?.status ?? 'unknown'}
               onClick={() => {
+                if (unavailable) return;
                 setExpandedId(option.id);
                 onSelectOption(option.id);
               }}
             >
+              {unavailable ? (
+                <span className="absolute -top-2.5 left-4 rounded-full bg-slate-100 px-3 py-0.5 text-[0.68rem] font-bold text-slate-600 shadow-sm">
+                  {availabilityLabel}
+                </span>
+              ) : null}
               {option.isPopular ? (
-                <span className="bg-marine absolute -top-2.5 left-4 rounded-full px-3 py-0.5 text-[0.68rem] font-bold text-white">
+                <span
+                  className={`bg-marine absolute -top-2.5 rounded-full px-3 py-0.5 text-[0.68rem] font-bold text-white ${unavailable ? 'left-48' : 'left-4'}`}
+                >
                   Popular
                 </span>
               ) : null}
@@ -136,6 +163,11 @@ export function TourOptionsSection({
                     {option.availabilityNote ? (
                       <div className="rounded-xl bg-[var(--bg-warning)] px-3 py-2 text-sm text-[var(--color-warning)]">
                         {option.availabilityNote}
+                      </div>
+                    ) : null}
+                    {availability?.note ? (
+                      <div className="rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">
+                        {availability.note}
                       </div>
                     ) : null}
                     {hasConfiguredStart ? (
@@ -334,21 +366,25 @@ export function TourOptionsSection({
                       <Button
                         variant="outline"
                         className="border-marine text-marine hover:bg-marine/5 rounded-xl border-2 px-4 py-2.5 text-sm font-bold"
+                        disabled={unavailable}
                         onClick={(event) => {
                           event.stopPropagation();
+                          if (unavailable) return;
                           onAddToCart(option.id);
                         }}
                       >
-                        Add to Cart
+                        {unavailable ? availabilityLabel : 'Add to Cart'}
                       </Button>
                       <Button
                         className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-2.5 font-bold text-white shadow-md"
+                        disabled={unavailable}
                         onClick={(event) => {
                           event.stopPropagation();
+                          if (unavailable) return;
                           onBookNow(option.id);
                         }}
                       >
-                        Book Now
+                        {unavailable ? 'Unavailable' : 'Book Now'}
                       </Button>
                     </div>
                   </div>
@@ -359,5 +395,40 @@ export function TourOptionsSection({
         })}
       </div>
     </section>
+  );
+}
+
+function isOptionUnavailable(availability: OptionAvailabilityUiState) {
+  return (
+    availability.status === 'blocked' ||
+    availability.status === 'soldout' ||
+    availability.availableSlots <= 0
+  );
+}
+
+function getAvailabilityLabel(availability: OptionAvailabilityUiState | null) {
+  if (!availability) return 'Check availability';
+  if (availability.status === 'limited') return `${availability.availableSlots} left`;
+  if (availability.status === 'soldout' || availability.status === 'blocked') {
+    return 'Not available for this date';
+  }
+  return 'Available';
+}
+
+function getPreferredExpandedOptionId(
+  options: TourOptionViewModel[],
+  optionAvailability: Record<string, OptionAvailabilityUiState>
+) {
+  const availableOptions = options.filter((option) => {
+    const availability = optionAvailability[option.id];
+    return availability ? !isOptionUnavailable(availability) : true;
+  });
+  const candidates = availableOptions.length > 0 ? availableOptions : options;
+
+  return (
+    candidates.find((option) => option.isDefault)?.id ||
+    candidates.find((option) => option.isPopular)?.id ||
+    candidates[0]?.id ||
+    ''
   );
 }

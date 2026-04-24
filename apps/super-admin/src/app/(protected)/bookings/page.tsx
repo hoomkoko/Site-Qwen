@@ -10,7 +10,6 @@ import {
   MetricBlock,
   TableToolbar,
 } from '@/components/ui/control-plane-primitives';
-import { buildSuperAdminBreadcrumbs } from '@/components/shell/super-admin-route-inventory';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
   getBookingMetrics,
@@ -96,7 +95,6 @@ export default async function BookingsPage({ searchParams }: PageProps) {
     <ControlListPageLayout
       header={
         <ControlStandardPageHeader
-          breadcrumbs={buildSuperAdminBreadcrumbs('/bookings')}
           eyebrow="Overview / Bookings"
           title="Bookings workspace"
           description="Run SeaLand booking operations with explicit issue triage, payment visibility, and customer follow-up from one queue."

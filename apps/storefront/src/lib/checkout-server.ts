@@ -1,4 +1,7 @@
+import type { Prisma } from '@/generated/prisma';
 import { AuthError, requireAuth } from '@/lib/auth';
+import { hasRequiredPickupBookingAnswers } from '@/lib/checkout';
+import { extractOptionIdFromSelection } from '@/lib/option-availability';
 import { prisma } from '@/lib/prisma';
 import { log } from '@/lib/logger';
 
@@ -39,4 +42,77 @@ export async function resolveCheckoutUser(contact: CheckoutUserContact) {
 
     return created;
   }
+}
+
+type CheckoutPickupValidationItem = {
+  tourId: string;
+  option?: unknown;
+  bookingAnswers?: Record<string, string>;
+};
+
+function asRecord(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function isPickupEnabledOption(option: {
+  meetingOverride: Prisma.JsonValue | null;
+  optionContent: Prisma.JsonValue | null;
+}) {
+  const meetingOverride = asRecord(option.meetingOverride);
+  if (meetingOverride?.pickupOverrideEnabled === true) {
+    return true;
+  }
+
+  const optionContent = asRecord(option.optionContent);
+  const operations = asRecord(optionContent?.operations);
+  const logistics = asRecord(operations?.logistics);
+
+  return operations?.logisticsMode === 'pickup' || Array.isArray(logistics?.pickupAreas);
+}
+
+function isClientMarkedPickup(option: unknown) {
+  return asRecord(option)?.pickupEnabled === true;
+}
+
+export async function validatePickupAnswersForCheckoutItems(items: CheckoutPickupValidationItem[]) {
+  const optionIds = [
+    ...new Set(
+      items
+        .map((item) => extractOptionIdFromSelection(item.option))
+        .filter((optionId): optionId is string => Boolean(optionId))
+    ),
+  ];
+
+  const optionRows =
+    optionIds.length > 0
+      ? await prisma.tourOption.findMany({
+          where: { id: { in: optionIds } },
+          select: {
+            id: true,
+            meetingOverride: true,
+            optionContent: true,
+          },
+        })
+      : [];
+  const pickupOptionIds = new Set(
+    optionRows.filter((option) => isPickupEnabledOption(option)).map((option) => option.id)
+  );
+
+  for (const item of items) {
+    const optionId = extractOptionIdFromSelection(item.option);
+    const requiresPickup =
+      (optionId ? pickupOptionIds.has(optionId) : false) || isClientMarkedPickup(item.option);
+
+    if (requiresPickup && !hasRequiredPickupBookingAnswers(item.bookingAnswers)) {
+      return {
+        ok: false as const,
+        tourId: item.tourId,
+        message: 'Hotel Name and Hotel Address are required for pickup bookings.',
+      };
+    }
+  }
+
+  return { ok: true as const };
 }

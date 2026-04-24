@@ -614,7 +614,7 @@ export const superAdminPickupZoneSchema = z.object({
     .regex(/^[a-z0-9-]+$/, 'Pickup zone key must use lowercase letters, numbers, and dashes only.'),
   label: z.string().trim().min(1, 'Pickup zone label is required.').max(120),
   mapLabel: optionalTextSchema(180),
-  mapMode: z.enum(['pin', 'polygon']).default('pin'),
+  mapMode: z.enum(['pin', 'circle', 'polygon']).default('pin'),
   mapGeometry: optionalTextSchema(4000),
   defaultSurcharge: z.coerce.number().min(0).optional().nullable(),
   coverageNote: optionalTextSchema(240),

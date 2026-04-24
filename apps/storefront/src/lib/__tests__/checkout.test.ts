@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   getCheckoutItemGuestCount,
+  getPickupSystemQuestions,
+  hasRequiredPickupBookingAnswers,
   normalizeCheckoutCartItem,
   normalizeCheckoutOption,
 } from '@/lib/checkout';
@@ -122,5 +124,26 @@ describe('getCheckoutItemGuestCount', () => {
 
   it('treats missing counts as zero', () => {
     expect(getCheckoutItemGuestCount({})).toBe(0);
+  });
+});
+
+describe('pickup checkout questions', () => {
+  it('adds hotel questions only for pickup-enabled options', () => {
+    expect(getPickupSystemQuestions({ label: 'Pickup', pickupEnabled: true })).toEqual([
+      'Hotel Name',
+      'Hotel Address',
+    ]);
+    expect(getPickupSystemQuestions({ label: 'Meeting point', pickupEnabled: false })).toEqual([]);
+    expect(getPickupSystemQuestions()).toEqual([]);
+  });
+
+  it('requires hotel name and hotel address answers for pickup bookings', () => {
+    expect(
+      hasRequiredPickupBookingAnswers({
+        'Hotel Name': 'Pera Palace',
+        'Hotel Address': 'Mesrutiyet Cd. No:52',
+      })
+    ).toBe(true);
+    expect(hasRequiredPickupBookingAnswers({ 'Hotel Name': 'Pera Palace' })).toBe(false);
   });
 });

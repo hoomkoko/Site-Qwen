@@ -106,6 +106,44 @@
 
 /* ── Col-actions: wide enough for primary + trigger ──────────────────────────── */
 
+.bookings-data-table .col-issue {
+  width: 168px;
+  min-width: 156px;
+  max-width: 190px;
+}
+
+.bookings-data-table td.col-issue {
+  max-width: 190px;
+}
+
+.bookings-data-table .booking-issue-cell {
+  min-width: 0;
+  max-width: 100%;
+  align-items: flex-start;
+}
+
+.bookings-data-table .booking-issue-cell .cp-severity-badge {
+  max-width: 100%;
+  min-height: 26px;
+  padding-block: 4px;
+  line-height: 1.08;
+  white-space: normal;
+}
+
+.bookings-data-table .booking-issue-meta {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+  padding-left: 2px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.bookings-data-table .booking-issue-meta-separator {
+  color: var(--color-border-strong);
+}
+
 .bookings-data-table .col-actions {
   width: 180px;
   text-align: right;
@@ -122,6 +160,121 @@
 .bookings-data-table tr:hover .row-action-primary,
 .bookings-data-table tr:focus-within .row-action-primary {
   opacity: 1;
+}
+
+/* ── Booking row action popover ─────────────────────────────────────────────── */
+
+.booking-action-popover {
+  min-width: 304px;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 8px;
+  border-color: var(--color-border-default);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.96)),
+    var(--surface-raised, #fff);
+  box-shadow:
+    0 24px 48px rgba(15, 23, 42, 0.18),
+    0 8px 18px rgba(15, 23, 42, 0.08);
+}
+
+.booking-action-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 10px;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.booking-action-popover-head strong {
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.booking-action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.booking-action-group-label {
+  padding: 6px 10px 3px;
+  color: var(--text-tertiary, var(--text-secondary));
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.booking-action-popover .row-action-sep {
+  margin: 7px 6px;
+  background: var(--color-border-subtle);
+}
+
+.booking-action-item {
+  align-items: flex-start;
+  min-height: 48px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.booking-action-item:hover,
+.booking-action-item:focus-visible {
+  background: rgba(29, 78, 216, 0.07);
+  border-color: rgba(29, 78, 216, 0.14);
+  outline: none;
+}
+
+.booking-action-item[data-variant='primary'] {
+  background: rgba(20, 184, 166, 0.1);
+  border-color: rgba(20, 184, 166, 0.18);
+}
+
+.booking-action-item[data-variant='primary']:hover,
+.booking-action-item[data-variant='primary']:focus-visible {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.26);
+}
+
+.booking-action-item[data-tone='danger'] {
+  color: #991b1b;
+}
+
+.booking-action-item[data-tone='danger']:hover,
+.booking-action-item[data-tone='danger']:focus-visible {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.16);
+}
+
+.booking-action-item-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.booking-action-title {
+  color: currentColor;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.booking-action-description {
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
 }
 
 /* ── Responsive: collapse metric strip to 3-col on narrow screens ────────────── */
@@ -148,6 +301,10 @@
 
   .bookings-data-table .col-actions {
     width: 56px;
+  }
+
+  .bookings-data-table .col-issue {
+    min-width: 148px;
   }
 
   .bookings-data-table .row-action-primary {

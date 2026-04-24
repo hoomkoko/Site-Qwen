@@ -24,7 +24,8 @@ interface TourBookingSidebarProps {
   booking: UseBookingSelectionResult;
   formatPrice: (n: number) => string;
   availabilityChecked: boolean;
-  onAvailabilityCheck: () => void;
+  availabilityChecking?: boolean;
+  onAvailabilityCheck: () => void | Promise<void>;
   onResetAvailability: () => void;
   uiText: (key: string, fallback: string) => string;
 }
@@ -34,6 +35,7 @@ export function TourBookingSidebar({
   booking,
   formatPrice,
   availabilityChecked,
+  availabilityChecking = false,
   onAvailabilityCheck,
   onResetAvailability,
 }: TourBookingSidebarProps) {
@@ -410,9 +412,10 @@ export function TourBookingSidebar({
             <button
               type="button"
               className="bg-marine hover:bg-marine/90 w-full rounded-xl py-3 text-base font-bold text-white shadow-md transition-colors"
+              disabled={availabilityChecking}
               onClick={onAvailabilityCheck}
             >
-              Check Availability
+              {availabilityChecking ? 'Checking availability...' : 'Check Availability'}
             </button>
           </div>
         )}

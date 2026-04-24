@@ -141,6 +141,20 @@ export interface BookingsDataTableProps {
   baseQuery: string;
 }
 
+const PAYMENT_STATUS_LABELS: Record<BookingRecord['paymentStatus'], string> = {
+  failed: 'Failed',
+  paid: 'Paid',
+  partial: 'Partial',
+  pending: 'Pending',
+  refunded: 'Refunded',
+};
+
+const CANCELLATION_STATUS_LABELS: Record<BookingRecord['cancellationStatus'], string> = {
+  active: 'Active',
+  cancelled: 'Cancelled',
+  refunded: 'Refunded',
+};
+
 export function BookingsDataTable({
   bookings,
   total,
@@ -224,7 +238,9 @@ export function BookingsDataTable({
                 Tour
               </th>
               <th scope="col">Customer</th>
-              <th scope="col">Issue state</th>
+              <th scope="col" className="col-issue">
+                Issue state
+              </th>
               <th scope="col">SLA</th>
               <th scope="col" className="col-status">
                 Status
@@ -309,11 +325,15 @@ export function BookingsDataTable({
                     <span className="booking-customer-email">{booking.customerEmail}</span>
                   </div>
                 </td>
-                <td>
+                <td className="col-issue">
                   <div className="booking-issue-cell">
                     <BookingIssueBadge issue={booking.topIssue} />
                     <span className="booking-issue-meta">
-                      {booking.paymentStatus} | {booking.cancellationStatus}
+                      <span>{PAYMENT_STATUS_LABELS[booking.paymentStatus]}</span>
+                      <span className="booking-issue-meta-separator" aria-hidden="true">
+                        |
+                      </span>
+                      <span>{CANCELLATION_STATUS_LABELS[booking.cancellationStatus]}</span>
                     </span>
                   </div>
                 </td>

@@ -70,6 +70,23 @@ export interface CheckoutContactInput {
   phone: string;
 }
 
+export const PICKUP_HOTEL_NAME_QUESTION = 'Hotel Name';
+export const PICKUP_HOTEL_ADDRESS_QUESTION = 'Hotel Address';
+export const PICKUP_SYSTEM_QUESTIONS = [
+  PICKUP_HOTEL_NAME_QUESTION,
+  PICKUP_HOTEL_ADDRESS_QUESTION,
+] as const;
+
+export function getPickupSystemQuestions(option?: CheckoutOption) {
+  return option?.pickupEnabled ? [...PICKUP_SYSTEM_QUESTIONS] : [];
+}
+
+export function hasRequiredPickupBookingAnswers(
+  answers: Record<string, string> | null | undefined
+) {
+  return PICKUP_SYSTEM_QUESTIONS.every((question) => answers?.[question]?.trim());
+}
+
 export function normalizeCheckoutOption(option?: CheckoutCartItemInput['option']): CheckoutOption {
   if (!option) return undefined;
   if (typeof option === 'string') {

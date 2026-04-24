@@ -1,332 +1,221 @@
-## Summary
-This document defines the end-to-end security architecture for SeaLand’s two production applications:
+# SeaLand Security Hardening Plan
 
-- `storefront`: public customer-facing application
-- `super-admin`: primary internal control plane
+## Purpose
 
-The plan assumes:
+Strengthen SeaLand Trip's storefront, super-admin, and shared runtime boundaries so that production operations can safely handle bookings, payments, user accounts, media, and staff workflows.
 
-- `super-admin` is the primary internal surface
-- staff identity remains local for now
-- TOTP MFA becomes mandatory for staff access
-- guest checkout remains enabled
-- current production edge is `Coolify + Traefik`
-- future architecture must remain compatible with `Cloudflare Access + Tunnel + WAF + R2`
-- rollout uses separate `production` and `staging` environments
-- target assurance level is `PII + payment hardened`
+Security work must protect real workflows without creating fake confidence. Frontend hiding alone is never enough.
 
----
+## Scope
 
-## Security Architecture
+Affected areas:
 
-### Trust Zones
-1. Public zone
-- Customer storefront
-- Guest and registered-user flows
-- Public APIs
-- Payment initialization and callback handling
+- authentication and sessions
+- staff access control
+- route and mutation authorization
+- payment and booking integrity
+- public API abuse protection
+- secrets and deployment configuration
+- security headers and CSP
+- logging, monitoring, backups, and recovery
 
-2. Internal zone
-- Super-admin
-- Remaining temporary storefront admin routes
-- Internal reporting and privileged mutations
+Out of scope:
 
-3. Infrastructure zone
-- Coolify runtime
-- PostgreSQL
-- object/media storage
-- secrets and deploy pipeline
-- monitoring and backup systems
+- A full compliance certification program
+- Replacing the auth system wholesale
+- Enterprise IAM unless explicitly scheduled later
 
-### Core Security Model
-- Keep application-layer authorization in backend routes and server actions.
-- Treat `super-admin` as the canonical strategic write surface.
-- Keep `storefront /admin` only as a temporary fallback and progressively reduce its permissions and usage.
-- Require strong session controls and MFA for all staff accounts.
-- Keep payment card handling out of SeaLand systems by continuing to use hosted Iyzipay checkout.
-- Move all rate limiting and brute-force controls to shared distributed storage.
-- Design all internal access controls so they can later sit behind Cloudflare Zero Trust without rework.
+## Security Model
 
----
+Trust zones:
 
-## Implementation Changes
+| Zone | Examples | Security stance |
+| --- | --- | --- |
+| Public visitor | storefront pages, tour browsing | rate limited, no privileged data |
+| Customer account | profile, bookings, wishlist | user-scoped access only |
+| Payment boundary | checkout and callbacks | server-side validation required |
+| Staff/admin | super-admin and admin APIs | role-gated and audited |
+| Infrastructure | Coolify, database, secrets, Cloudflare | least privilege and backup discipline |
 
-### 1. Identity, Authentication, and Sessions
-- Keep the current JWT-based staff auth foundation for this phase.
-- Add mandatory `TOTP MFA` for all staff roles before `super-admin` access.
-- Extend session payload and validation to include:
-  - `jti`
-  - `aud`
-  - `sessionVersion`
-  - `mfa`
-  - issued-at and absolute expiry checks
-- Add revocable server-side session state for:
-  - logout
-  - revoke single session
-  - revoke all sessions
-  - forced session invalidation after password/MFA changes
-- Add idle timeout and absolute session lifetime for staff sessions.
-- Restrict raw token return so it is only available for the server-side super-admin gateway exchange, not general browser login flows.
+Core rules:
 
-### 2. MFA and Staff Security
-- Add staff MFA enrollment flow with QR/TOTP secret generation.
-- Add MFA verification challenge after password verification.
-- Add one-time recovery codes.
-- Require MFA enrollment for privileged staff roles.
-- Add staff session/device visibility and revoke controls.
-- Replace temporary-password handoff as the long-term provisioning model.
-- Keep invite/create flows, but require password reset plus MFA setup on first secure use.
+- Server-side authorization is mandatory for protected data and mutations.
+- Staff role checks must exist on routes and mutations.
+- Payment state changes must be traceable.
+- Secrets must not be committed.
+- Logs must help diagnose issues without leaking credentials, tokens, or payment data.
 
-### 3. Password Reset and Verification Tokens
-- Stop storing raw password-reset and email-verification tokens.
-- Store only hashed tokens in the database.
-- Enforce one-time use and hard expiry.
-- Invalidate older reset tokens when a new one is issued.
-- Add audit/security events for token issuance, use, failure, and replay.
+## Phase 1 - Source Integrity
 
-### 4. Super-Admin Boundary Hardening
-- Make `super-admin` the primary internal operating surface.
-- Require all `super-admin -> storefront` gateway traffic to use internal service URLs only.
-- Do not use public storefront origin as the production admin gateway path.
-- Align `super-admin` response headers with or above storefront:
-  - strict CSP
-  - `frame-ancestors 'none'`
-  - HSTS
-  - `X-Content-Type-Options`
-  - `Referrer-Policy`
-  - `Permissions-Policy`
-  - `poweredByHeader: false`
-- Keep cookies `HttpOnly`, `Secure`, least-permissive `SameSite`, and scoped per surface/domain strategy.
+Tasks:
 
-### 5. Public Storefront Abuse Protection
-- Replace in-memory rate limiting and brute-force tracking with Redis/Valkey-backed controls.
-- Apply distributed throttling to:
-  - login
-  - forgot password
-  - reset password
-  - contact
-  - newsletter
-  - referral
-  - review creation
-  - booking creation
-  - cart reservation
-  - payment initialization
-- Keep hCaptcha on anonymous high-risk flows and expand where abuse is likely.
-- Expand fraud checks for:
-  - IP velocity
-  - session velocity
-  - user velocity
-  - promo abuse
-  - repeated payment attempts
-  - unusual retry patterns
+- Search for committed secrets and remove any accidental exposure.
+- Confirm `.env` files are ignored where appropriate.
+- Add or update environment documentation without real secret values.
+- Verify no merge conflict markers exist.
 
-### 6. Payment and Booking Integrity
-- Keep Iyzipay hosted checkout to avoid direct card-data handling.
-- Preserve HMAC callback validation and strengthen with:
-  - replay detection
-  - duplicate-callback protection
-  - stricter idempotency keys
-  - structured mismatch alerts
-- Ensure payment callback side effects remain transaction-safe:
-  - booking state
-  - availability updates
-  - cart cleanup
-  - promo usage
-  - loyalty
-  - referral completion
-- Alert on:
-  - price mismatch
-  - invalid callback signature
-  - repeated callback replay
-  - abnormal payment failure spikes
+Acceptance:
 
-### 7. Secrets and Configuration Management
-- Remove hardcoded keys from container definitions.
-- Rotate the exposed public Google Maps key currently present in `super-admin` Docker config.
-- Separate `production` and `staging` secrets fully.
-- Keep secrets only in Coolify secret storage or equivalent protected secret store.
-- Maintain a single audited environment-variable inventory for both apps.
-- Mark which variables are:
-  - runtime only
-  - build + runtime
-  - public
-  - internal only
-  - rotation-required
+- No secrets are present in tracked files.
+- Required environment variables are documented.
 
-### 8. Health, Logging, and Monitoring
-- Sanitize public health endpoints.
-- Do not expose:
-  - filesystem paths
-  - internal gateway URLs
-  - detailed storage topology
-  - internal environment resolution details
-- Create protected/internal diagnostics routes for detailed ops checks.
-- Keep Sentry for application errors.
-- Add structured `SecurityEvent` logging for:
-  - auth success/failure
-  - MFA events
-  - rate-limit hits
-  - privilege changes
-  - callback anomalies
-  - token replay attempts
-  - suspicious admin actions
-- Add alerting for:
-  - admin gateway outage
-  - auth spikes
-  - failed backups
-  - callback anomalies
-  - privileged-role changes
-  - repeated forbidden attempts
+## Phase 2 - Authentication and Sessions
 
-### 9. Infrastructure and Perimeter
-- Immediate target: harden current `Coolify + Traefik + VPS` setup.
-- Add host firewall rules to minimize exposed ports.
-- Keep SSH tightly limited.
-- Prepare future migration to:
-  - Cloudflare Access for `super-admin` and Coolify
-  - Cloudflare Tunnel for inbound reduction
-  - Cloudflare WAF/rate limits for storefront
-  - Cloudflare R2 for media
-- Do not block current security hardening on the future Cloudflare move.
+Tasks:
 
-### 10. Backups and Recovery
-- Run daily encrypted PostgreSQL backups.
-- Back up uploaded media until R2 migration is complete and validated.
-- Test restore into staging on a schedule.
-- Define initial recovery objectives:
-  - `RPO: 24h`
-  - `RTO: 4h`
-- Document restore steps and ownership.
+- Review session cookie flags for production.
+- Ensure secure cookies are enabled when `NEXT_PUBLIC_BASE_URL` uses HTTPS.
+- Review password reset and email verification tokens for expiry and one-time use.
+- Add rate limiting to login, registration, forgot password, and reset flows where practical.
+- Ensure logout invalidates the current session.
 
-### 11. DevSecOps Pipeline
-- Add CI security gates for:
-  - secret scanning
-  - SAST
-  - dependency/SCA scanning
-  - container/image scanning
-  - staging DAST
-- Add security smoke verification to deployment workflow.
-- Fail builds/releases on high or critical issues after baseline tuning.
-- Track remediation SLA for high-risk findings.
+Acceptance:
 
----
+- Auth flows work.
+- Session cookies are secure in production.
+- Reset and verification tokens cannot be reused.
 
-## Public APIs, Interfaces, and Data Changes
+## Phase 3 - Staff and Super-Admin Authorization
 
-### New or Revised Auth Flows
-- `POST /api/auth/login`
-  - password check
-  - returns `mfa_required` when applicable
-- `POST /api/staff/mfa/enroll`
-- `POST /api/staff/mfa/verify`
-- `POST /api/staff/mfa/recovery`
-- `POST /api/staff/sessions/revoke`
-- `POST /api/staff/sessions/revoke-all`
+Tasks:
 
-### New Persistence
-- `StaffMfaFactor`
-- `StaffSession` or equivalent revocation/session-state store
-- `SecurityEvent`
-- hashed verification/reset token storage
+- Enforce fixed SeaLand roles server-side.
+- Ensure route access, mutation access, data access, and UI action visibility are aligned.
+- Add authorization checks to server actions and API routes.
+- Audit any legacy storefront `/admin` routes and determine whether they should be removed, redirected, or fully protected.
 
-### Health and Diagnostics
-- `GET /api/health`
-  - public-safe summary only
-- protected ops route for detailed dependency diagnostics
+Acceptance:
 
----
+- Staff routes are inaccessible without valid staff permission.
+- Unauthorized mutations fail server-side.
+- Role behavior is testable.
 
-## Rollout Sequence
-1. Immediate containment
-- Remove hardcoded Maps key from `super-admin` Docker build/runtime config.
-- Rotate the affected key.
-- Sanitize both public health endpoints.
-- Switch super-admin gateway to internal-only service URL usage.
-- Bring super-admin headers to storefront parity.
+## Phase 4 - Public API Abuse Protection
 
-2. Shared security foundation
-- Add Redis/Valkey for shared rate limiting, brute-force protection, revocation support, and short-lived auth state.
-- Add `SecurityEvent` schema and logging pipeline.
-- Create separate staging environment and secrets.
+Tasks:
 
-3. Staff auth hardening
-- Implement TOTP MFA and recovery codes.
-- Add session revocation and session/device management.
-- Add idle timeout and absolute timeout.
-- Reduce raw token exposure.
+- Add rate limiting or abuse controls to public write endpoints.
+- Ensure contact/newsletter endpoints use anti-abuse checks.
+- Review upload endpoints for file type, size, and ownership validation.
+- Ensure API errors do not leak stack traces or sensitive implementation details.
 
-4. Internal surface hardening
-- Restrict strategic writes to `super-admin`.
-- Reduce legacy storefront admin privileges and prepare redirects.
-- Prepare Zero Trust enforcement model for future Cloudflare rollout.
+Acceptance:
 
-5. Public flow hardening
-- Move all high-risk throttles to distributed storage.
-- Expand abuse protection and anomaly detection.
-- Hash reset and verification tokens.
+- Public write endpoints have meaningful abuse controls.
+- Uploads are constrained and auditable.
 
-6. Payment hardening
-- Strengthen callback replay/idempotency controls.
-- Add anomaly alerting around payment state changes.
+## Phase 5 - Payment and Booking Integrity
 
-7. DevSecOps and operations
-- Add CI security gates.
-- Add backup verification and restore drills.
-- Add incident runbooks.
+Tasks:
 
-8. Cloudflare readiness phase
-- Reuse existing `cloudflare_plan.md` as the migration reference after owned-domain transition.
-- Add Access, Tunnel, WAF, and R2 once the domain move is ready.
+- Implement the payment hardening tasks from `iyzico_plan.md`.
+- Validate checkout totals server-side.
+- Make payment callbacks idempotent.
+- Protect booking state transitions.
+- Record payment mismatch and callback failure events.
 
----
+Acceptance:
 
-## Test Plan
+- A client cannot forge a paid booking.
+- Duplicate callbacks do not duplicate bookings.
+- Payment failures are visible to operations.
 
-### Unit Tests
-- MFA secret generation and TOTP verification
-- recovery-code consumption
-- session expiry and revocation logic
-- hashed token validation
-- callback signature and replay logic
-- health response redaction
-- distributed rate-limit keying
+## Phase 6 - Headers and Browser Security
 
-### Integration Tests
-- password login -> MFA challenge -> session issue
-- revoke current session
-- revoke all sessions
-- password reset with hashed token
-- email verification with hashed token
-- super-admin internal auth exchange
-- CSRF on privileged mutations
-- payment callback duplicate/replay handling
+Tasks:
 
-### E2E Tests
-- guest checkout
-- registered-user checkout
-- super-admin login with MFA
-- super-admin role-gated actions
-- force logout after session revocation
-- staff invite/create/reset/onboarding
-- payment success/failure paths
-- restore smoke in staging
+- Review CSP for required third-party services only.
+- Confirm `frame-ancestors` protects admin and storefront pages appropriately.
+- Keep HSTS only when HTTPS is stable.
+- Ensure uploaded media host patterns are explicit.
+- Confirm Google OAuth, Iyzico, hCaptcha, maps, Sentry, and assets are represented only where needed.
 
-### Security Validation
-- no hardcoded secrets in repo or container config
-- DAST baseline on staging
-- header/CSP verification for both apps
-- auth and privileged action audit coverage
-- rate-limit effectiveness validation
-- backup restore success into staging
+Acceptance:
 
----
+- CSP supports real app behavior.
+- Browser console has no preventable CSP errors in critical flows.
+- Security headers are present in production.
 
-## Assumptions
-- `super-admin` remains the main internal operating system.
-- `storefront /admin` still exists temporarily but will shrink over time.
-- staff auth remains local in this phase, with MFA now mandatory
-- customer checkout remains `guest + account`
-- current production edge remains `Coolify + Traefik`
-- future architecture will incorporate `Cloudflare Access + Tunnel + WAF + R2`
-- staging is available as a separate environment with a separate database
-- the goal is strong production protection for PII and hosted-payment workflows, not formal certification in this phase
+## Phase 7 - Secrets and Deployment Configuration
+
+Tasks:
+
+- Inventory required production secrets.
+- Store secrets in Coolify or the deployment platform, not in code.
+- Rotate any exposed or uncertain secrets.
+- Separate sandbox and production payment credentials.
+- Document owner and rotation policy for each secret.
+
+Acceptance:
+
+- Production deploy has all required secrets.
+- No sandbox secret is used in production unless intentionally configured for staging.
+
+## Phase 8 - Logging, Monitoring, and Auditing
+
+Tasks:
+
+- Add structured logging for auth failures, payment events, booking state changes, admin mutations, and upload failures.
+- Avoid logging passwords, tokens, card data, or full secret values.
+- Ensure Sentry or equivalent captures actionable errors.
+- Add audit history for user access changes where super-admin requires it.
+
+Acceptance:
+
+- Operators can investigate failed bookings and payments.
+- Sensitive values do not appear in logs.
+
+## Phase 9 - Backup and Recovery
+
+Tasks:
+
+- Document database backup and restore steps.
+- Document uploaded media backup strategy.
+- Test restore in a non-production environment.
+- Define recovery ownership and escalation steps.
+
+Acceptance:
+
+- Database restore is proven.
+- Media recovery path is known.
+- Recovery instructions are clear enough to execute under pressure.
+
+## Verification
+
+Run:
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npm run test
+```
+
+Security validation:
+
+- route access tests
+- mutation authorization tests
+- auth abuse and token reuse tests
+- payment callback replay test
+- upload validation tests
+- CSP checks in browser
+
+## Rollout
+
+1. Source and environment cleanup.
+2. Auth/session hardening.
+3. Staff/server-side authorization.
+4. Payment and booking integrity.
+5. Public API abuse controls.
+6. Headers and CSP refinement.
+7. Logging and backups.
+8. Security regression tests.
+
+## Done Criteria
+
+- Protected data and mutations are enforced server-side.
+- Payment and booking integrity checks are in place.
+- Public write endpoints have abuse controls.
+- Secrets are outside the repository.
+- Logs are useful and safe.
+- Backup and restore path is documented and tested.
