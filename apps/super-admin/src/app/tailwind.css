@@ -24,6 +24,8 @@
 @import './foundation-primitives.css' layer(components);
 @import './foundation-shell.css' layer(components);
 @import './foundation-wizards.css' layer(components);
+/* Late dashboard import ensures route-level dashboard overrides win foundation cascade. */
+@import './surfaces/dashboard.css' layer(components);
 
 @theme inline {
   /* Typography */

@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { resolveCanonicalOptionContent } from '@sealand/catalog-types';
+import { isSellableTourOptionStatus, resolveCanonicalOptionContent } from '@sealand/catalog-types';
 import { toursApi } from '@/lib/api-client';
 import { describePickupGeofence, getPickupGeofenceFromOptionContent } from '@/lib/geofence';
 import { Clock, Languages, Check, Ticket, MapPin, Users } from 'lucide-react';
@@ -409,7 +409,7 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
         skipTheLineLabel: buildSkipTheLineLabel(asRecord(guestExperience?.skipTheLine)),
       };
     })
-    .filter((option) => option.status.toLowerCase() === 'active');
+    .filter((option) => isSellableTourOptionStatus(option.status));
 
   return dedupeTourOptions(normalized).sort((a, b) => {
     if (a.isDefault && !b.isDefault) return -1;
@@ -483,7 +483,7 @@ function dedupeTourOptions(options: TourOptionViewModel[]) {
 }
 
 function selectPricingOption(options: TourOptionViewModel[]) {
-  const activeOptions = options.filter((option) => option.status.toLowerCase() !== 'inactive');
+  const activeOptions = options.filter((option) => isSellableTourOptionStatus(option.status));
   const pricedOptions = activeOptions.filter((option) => option.price > 0);
 
   if (pricedOptions.length > 0) {

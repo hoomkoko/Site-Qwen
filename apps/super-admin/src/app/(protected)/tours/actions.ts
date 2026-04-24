@@ -9,6 +9,7 @@ import {
   superAdminTourStudioCreateSchema,
   superAdminTourStudioUpdateSchema,
 } from '@sealand/validation';
+import { isSellableTourOptionStatus } from '@sealand/catalog-types';
 import { revalidatePath } from 'next/cache';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { redirect } from 'next/navigation';
@@ -1236,7 +1237,7 @@ type TourOptionDefaultRecord = {
 };
 
 function isActiveOptionStatus(status: string | null | undefined) {
-  return (status ?? '').toLowerCase() !== 'inactive';
+  return isSellableTourOptionStatus(status);
 }
 
 async function listTourOptionDefaults(tourId: string) {

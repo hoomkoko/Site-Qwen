@@ -1,5 +1,6 @@
 ﻿import type { TourStudioOptionCard } from './super-admin-studio-data';
 import type { OptionEditorSectionId } from './option-editor-sections';
+import { isSellableTourOptionStatus } from '@sealand/catalog-types';
 import {
   getOptionPickupCoverageCount,
   isPickupEnabledFromMeetingOverride,
@@ -59,7 +60,7 @@ function hasLanguageConfiguration(option: TourStudioOptionCard) {
 }
 
 function isActive(option: TourStudioOptionCard) {
-  return option.status.toLowerCase() !== 'inactive';
+  return isSellableTourOptionStatus(option.status);
 }
 
 export function deriveOptionConsistencyIssues(
@@ -94,7 +95,7 @@ export function deriveOptionConsistencyIssues(
       severity: 'blocked',
     });
   }
-  if (defaultOptions.length === 1 && defaultOptions[0].status.toLowerCase() === 'inactive') {
+  if (defaultOptions.length === 1 && !isSellableTourOptionStatus(defaultOptions[0].status)) {
     issues.push({
       id: 'inactive-default-option',
       text: 'The default option is inactive.',

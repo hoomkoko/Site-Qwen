@@ -64,9 +64,6 @@ export function DashboardQuickLaunch({ role }: { role: StaffRole }) {
       <div className="ds-quick-launch-header">
         <div>
           <h2>Quick actions</h2>
-          <p className="ds-section-subtle">
-            Jump directly into the highest-frequency operator flows.
-          </p>
         </div>
       </div>
 

@@ -14,6 +14,29 @@ export const catalogLifecycleStates = [
 
 export type CatalogLifecycleState = (typeof catalogLifecycleStates)[number];
 
+export const hiddenTourOptionStatuses = ['inactive', 'archived'] as const;
+
+export type HiddenTourOptionStatus = (typeof hiddenTourOptionStatuses)[number];
+
+export function normalizeTourOptionStatus(value: unknown) {
+  return typeof value === 'string' && value.trim().length > 0
+    ? value.trim().toLowerCase()
+    : 'active';
+}
+
+export function isHiddenTourOptionStatus(value: unknown) {
+  const status = normalizeTourOptionStatus(value);
+  return hiddenTourOptionStatuses.includes(status as HiddenTourOptionStatus);
+}
+
+export function isSellableTourOptionStatus(value: unknown) {
+  return !isHiddenTourOptionStatus(value);
+}
+
+export function mapTourOptionStatusToLiveStatus(value: unknown): 'active' | 'inactive' {
+  return isSellableTourOptionStatus(value) ? 'active' : 'inactive';
+}
+
 export const catalogSignalStates = ['ready', 'watch', 'blocked'] as const;
 
 export type CatalogSignalState = (typeof catalogSignalStates)[number];

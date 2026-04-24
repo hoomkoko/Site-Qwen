@@ -452,18 +452,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             <span className="ds-overview-kicker">SeaLand operations</span>
             <h1>Dashboard</h1>
             <p className="ds-overview-description">
-              Monitor booking flow, revenue movement, catalog risk, and operator queues from one
-              working surface.
+              Bookings, revenue, catalog risk, and operator queues in one working surface.
             </p>
-            <div className="ds-overview-meta-strip" aria-label="Dashboard scope">
-              <span className="ds-overview-meta-pill">Range: {window.label}</span>
-              <span className="ds-overview-meta-pill">
-                {window.compareEnabled ? window.compareLabel : 'Comparison off'}
-              </span>
-              <span className="ds-overview-meta-pill">
-                {bookingsRes.value.pagination.total.toLocaleString()} bookings indexed
-              </span>
-            </div>
           </div>
           <div className="ds-overview-actions">
             <Link href="/bookings?issueState=actionable" className="ds-overview-action-primary">
@@ -509,7 +499,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         }}
       />
 
-      <DashboardPendingTasks tasks={pendingTasks} maxRows={25} />
+      <DashboardPendingTasks tasks={pendingTasks} maxRows={16} />
       <DashboardQuickLaunch role={role} />
 
       <div className="s2d-two-column-grid">

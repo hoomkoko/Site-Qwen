@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/generated/prisma';
+import { hiddenTourOptionStatuses } from '@sealand/catalog-types';
 import {
   errorResponse,
   successResponse,
@@ -61,7 +62,7 @@ const publicTourSelect = {
   category: true,
   location: true,
   tourOptions: {
-    where: { status: 'active' },
+    where: { status: { notIn: [...hiddenTourOptionStatuses] } },
     orderBy: [
       { isDefault: 'desc' as const },
       { isPopular: 'desc' as const },
@@ -102,7 +103,7 @@ const lightTourSelect = {
   category: { select: { id: true, name: true, slug: true } },
   location: { select: { id: true, name: true, slug: true } },
   tourOptions: {
-    where: { status: 'active' },
+    where: { status: { notIn: [...hiddenTourOptionStatuses] } },
     select: {
       id: true,
       title: true,

@@ -233,11 +233,8 @@ export function DashboardPendingTasks({
     >
       <div className="ds-pending-tasks-header">
         <div>
-          <span className="ds-module-kicker">Main operations queue</span>
+          <span className="ds-module-kicker">Operations queue</span>
           <h2>Pending tasks</h2>
-          <p className="ds-section-subtle">
-            Sort, filter, and open the work that needs an operator next.
-          </p>
         </div>
         <div className="ds-pending-tasks-summary" aria-label="Pending task summary">
           <strong>{filteredTasks.length}</strong>

@@ -15,7 +15,7 @@ describe('super-admin-studio-data', () => {
     expect(studio.warnings).toContain('Hero media is still missing.');
   });
 
-  it('derives product-shell operational summaries from active option-owned data', () => {
+  it('derives product-shell operational summaries from sellable option-owned data', () => {
     const summary = deriveTourOperationalSummary(
       [
         createEmptyOptionCard({
@@ -49,7 +49,7 @@ describe('super-admin-studio-data', () => {
         createEmptyOptionCard({
           id: 'option-2',
           title: 'Private Sunset Cruise',
-          status: 'active',
+          status: 'draft',
           price: 240,
           cancellationHrs: 24,
           pricingType: 'PER_GROUP',
@@ -74,8 +74,8 @@ describe('super-admin-studio-data', () => {
         }),
         createEmptyOptionCard({
           id: 'option-3',
-          title: 'Inactive Archive',
-          status: 'inactive',
+          title: 'Archived Archive',
+          status: 'archived',
           price: 30,
           languages: ['French'],
           optionContent: {
