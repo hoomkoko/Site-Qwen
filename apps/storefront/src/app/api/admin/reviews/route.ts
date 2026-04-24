@@ -2,10 +2,63 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest } from 'next/server';
 
+import type { Prisma } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, parsePagination, successResponse } from '@/lib/api-utils';
+import { log } from '@/lib/logger';
 import { serializeReview } from '@/lib/reviews';
+
+type ReviewModerationRow = Prisma.ReviewGetPayload<{
+  include: {
+    user: { select: { id: true; name: true; image: true } };
+    tour: { select: { id: true; title: true; slug: true; mainImage: true } };
+    ratings: true;
+    photos: true;
+  };
+}>;
+
+async function findReviewModerationRows(input: {
+  where: Record<string, unknown>;
+  skip: number;
+  take: number;
+}) {
+  try {
+    return await prisma.review.findMany({
+      where: input.where,
+      include: {
+        user: { select: { id: true, name: true, image: true } },
+        tour: { select: { id: true, title: true, slug: true, mainImage: true } },
+        ratings: true,
+        photos: { orderBy: { uploadedAt: 'asc' } },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: input.skip,
+      take: input.take,
+    });
+  } catch (error) {
+    log('error', 'ADMIN_REVIEWS_RELATION_QUERY_FAILED', {
+      details: { error: String(error) },
+    });
+
+    const fallbackRows = await prisma.review.findMany({
+      where: input.where,
+      include: {
+        user: { select: { id: true, name: true, image: true } },
+        tour: { select: { id: true, title: true, slug: true, mainImage: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: input.skip,
+      take: input.take,
+    });
+
+    return fallbackRows.map((review) => ({
+      ...review,
+      ratings: [],
+      photos: [],
+    })) as ReviewModerationRow[];
+  }
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -46,18 +99,7 @@ export async function GET(req: NextRequest) {
     }
 
     const [reviews, total, counts] = await Promise.all([
-      prisma.review.findMany({
-        where,
-        include: {
-          user: { select: { id: true, name: true, image: true } },
-          tour: { select: { id: true, title: true, slug: true, mainImage: true } },
-          ratings: true,
-          photos: { orderBy: { uploadedAt: 'asc' } },
-        },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit,
-      }),
+      findReviewModerationRows({ where, skip, take: limit }),
       prisma.review.count({ where }),
       prisma.$transaction([
         prisma.review.count(),
@@ -103,6 +145,7 @@ export async function GET(req: NextRequest) {
       return errorResponse(err.message, err.status);
     }
 
+    log('error', 'ADMIN_REVIEWS_ERROR', { details: { error: String(err) } });
     return errorResponse('Internal server error', 500);
   }
 }

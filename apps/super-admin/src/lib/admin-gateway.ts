@@ -29,7 +29,10 @@ export function getStorefrontPublicBaseUrl() {
     process.env.STOREFRONT_PUBLIC_URL,
     process.env.NEXT_PUBLIC_STOREFRONT_URL,
     process.env.NEXT_PUBLIC_BASE_URL,
+    process.env.SEALAND_ADMIN_GATEWAY_URL,
+    process.env.STOREFRONT_INTERNAL_URL,
   ];
+  const allowLocalhost = process.env.NODE_ENV !== 'production';
 
   for (const rawCandidate of candidates) {
     if (!rawCandidate) {
@@ -46,6 +49,9 @@ export function getStorefrontPublicBaseUrl() {
       const host = parsed.hostname.toLowerCase();
 
       if (host === 'localhost' || host === '127.0.0.1') {
+        if (allowLocalhost) {
+          return parsed.origin.replace(/\/+$/, '');
+        }
         continue;
       }
 

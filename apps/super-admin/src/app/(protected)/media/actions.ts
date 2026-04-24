@@ -204,6 +204,24 @@ function parseUploadMediaType(value: FormDataEntryValue | null, files: File[]) {
   return files.some(isVideoFile) ? ('VIDEO' as const) : ('IMAGE' as const);
 }
 
+function getFirstUploadError(items: MediaUploadQueueState['items']) {
+  return items.find((item) => item.status === 'failed')?.error ?? null;
+}
+
+function buildUploadCompletionMessage(input: {
+  processed: number;
+  failed: number;
+  items: MediaUploadQueueState['items'];
+}) {
+  if (input.failed === 0) {
+    return `Uploaded ${input.processed} item(s) successfully.`;
+  }
+
+  return `Uploaded ${input.processed} item(s), ${input.failed} failed. ${
+    getFirstUploadError(input.items) ?? 'Review the failed rows below.'
+  }`;
+}
+
 /** Splits an array into sequential chunks of the given size. */
 function chunkArray<T>(items: T[], size: number): T[][] {
   const chunks: T[][] = [];
@@ -465,9 +483,12 @@ export async function uploadMediaQueueAction(
   revalidateMediaLibraryPaths();
 
   if (processed === 0) {
+    const firstError = getFirstUploadError(items);
     return {
       status: 'error',
-      message: 'No assets were uploaded successfully.',
+      message: firstError
+        ? `No assets were uploaded successfully. First error: ${firstError}`
+        : 'No assets were uploaded successfully.',
       processed,
       failed,
       items,
@@ -476,9 +497,7 @@ export async function uploadMediaQueueAction(
 
   return {
     status: failed ? 'error' : 'success',
-    message: failed
-      ? `Uploaded ${processed} item(s), ${failed} failed.`
-      : `Uploaded ${processed} item(s) successfully.`,
+    message: buildUploadCompletionMessage({ processed, failed, items }),
     processed,
     failed,
     items,
@@ -515,9 +534,12 @@ export async function uploadMediaInlineAction(
   revalidateMediaLibraryPaths();
 
   if (processed === 0) {
+    const firstError = getFirstUploadError(items);
     return {
       status: 'error',
-      message: 'No assets were uploaded successfully.',
+      message: firstError
+        ? `No assets were uploaded successfully. First error: ${firstError}`
+        : 'No assets were uploaded successfully.',
       processed,
       failed,
       items,
@@ -526,9 +548,7 @@ export async function uploadMediaInlineAction(
 
   return {
     status: failed ? 'error' : 'success',
-    message: failed
-      ? `Uploaded ${processed} item(s), ${failed} failed.`
-      : `Uploaded ${processed} item(s) successfully.`,
+    message: buildUploadCompletionMessage({ processed, failed, items }),
     processed,
     failed,
     items,

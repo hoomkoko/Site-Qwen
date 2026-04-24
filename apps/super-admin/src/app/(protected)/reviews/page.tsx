@@ -1,5 +1,6 @@
 import {
   ControlPageHeader,
+  EmptyState,
   MetricBlock,
   ControlMetricStrip,
 } from '@/components/ui/control-plane-primitives';
@@ -7,6 +8,7 @@ import Link from 'next/link';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import { getReviewsWorkspace } from '@/lib/super-admin-control-data';
 import { ReviewsQueue } from '@/components/feature/reviews/reviews-queue';
+import { AdminGatewayError } from '@/lib/admin-gateway';
 
 export const metadata = {
   title: 'Reviews — SeaLand OS',
@@ -31,6 +33,24 @@ const REVIEW_SAVED_VIEWS = [
   { id: 'hidden', label: 'Hidden', params: { status: 'hidden' } },
 ] as const;
 
+async function loadReviewsWorkspace(params: {
+  status: string;
+  tourId: string;
+  page: number;
+  q: string;
+  lowScore: boolean;
+}) {
+  try {
+    return await getReviewsWorkspace(params);
+  } catch (error) {
+    if (error instanceof AdminGatewayError) {
+      return error;
+    }
+
+    throw error;
+  }
+}
+
 export default async function ReviewsPage({ searchParams }: PageProps) {
   await requireSuperAdminSurfaceAccess('reviews');
 
@@ -47,7 +67,21 @@ export default async function ReviewsPage({ searchParams }: PageProps) {
   const q = params.q ?? '';
   const lowScore = (params.lowScore ?? presetLowScore) === 'true';
 
-  let workspace = await getReviewsWorkspace({ status, tourId, page, q, lowScore });
+  let workspace = await loadReviewsWorkspace({ status, tourId, page, q, lowScore });
+
+  if (workspace instanceof AdminGatewayError) {
+    return (
+      <div className="rv-page">
+        <ControlPageHeader
+          eyebrow="Moderation"
+          title="Reviews"
+          description="Review moderation is currently unavailable."
+          meta="Gateway error"
+        />
+        <EmptyState title="Reviews unavailable" description={workspace.message} />
+      </div>
+    );
+  }
 
   if (
     !hasExplicitScope &&
@@ -58,7 +92,21 @@ export default async function ReviewsPage({ searchParams }: PageProps) {
     activeView = 'all';
     preset = REVIEW_SAVED_VIEWS.find((view) => view.id === activeView);
     status = 'all';
-    workspace = await getReviewsWorkspace({ status, tourId, page, q, lowScore });
+    workspace = await loadReviewsWorkspace({ status, tourId, page, q, lowScore });
+
+    if (workspace instanceof AdminGatewayError) {
+      return (
+        <div className="rv-page">
+          <ControlPageHeader
+            eyebrow="Moderation"
+            title="Reviews"
+            description="Review moderation is currently unavailable."
+            meta="Gateway error"
+          />
+          <EmptyState title="Reviews unavailable" description={workspace.message} />
+        </div>
+      );
+    }
   }
 
   return (
