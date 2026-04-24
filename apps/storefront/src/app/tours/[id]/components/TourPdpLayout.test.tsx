@@ -15,4 +15,15 @@ describe('TourPdpLayout', () => {
     expect(html).toContain('tour-detail-sidebar tour-detail-sidebar-offset order-2');
     expect(html.indexOf('Main Content')).toBeLessThan(html.indexOf('Booking Sidebar'));
   });
+
+  it('can place the booking sidebar first on mobile while keeping desktop columns aligned', () => {
+    const html = renderToStaticMarkup(
+      <TourPdpLayout sidebar={<aside>Booking Sidebar</aside>} sidebarFirstOnMobile>
+        <section>Main Content</section>
+      </TourPdpLayout>
+    );
+
+    expect(html).toContain('order-2 lg:order-1 min-w-0');
+    expect(html).toContain('tour-detail-sidebar tour-detail-sidebar-offset order-1 lg:order-2');
+  });
 });

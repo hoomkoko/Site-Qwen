@@ -13,10 +13,9 @@ interface TourMediaGalleryProps {
   media: PdpMedia;
   title: string;
   uiText: (key: string, fallback: string) => string;
-  className?: string;
 }
 
-export function TourMediaGallery({ media, title, uiText, className = '' }: TourMediaGalleryProps) {
+export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState(0);
   const [lightboxGridView, setLightboxGridView] = useState(false);
@@ -60,9 +59,9 @@ export function TourMediaGallery({ media, title, uiText, className = '' }: TourM
 
   return (
     <>
-      <section className={`gyg-media-gallery overflow-hidden rounded-xl ${className}`}>
+      <section className="mb-8 overflow-hidden rounded-lg">
         {/* Mobile swipeable strip */}
-        <div className="flex gap-2 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
+        <div className="flex gap-3 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
           {hasVerticalVideo ? (
             <div className="h-60 w-[46vw] min-w-[168px] shrink-0 overflow-hidden rounded-lg">
               <VerticalVideoRail videoUrl={media.verticalVideo} title={title} uiText={uiText} />

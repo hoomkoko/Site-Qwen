@@ -833,29 +833,36 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
       {hasSelectableOptions ? (
         <>
-          <TourMediaGallery
-            media={vm.media}
-            title={vm.identity.title}
-            uiText={uiText}
-            className="mb-6 lg:max-w-[760px]"
-          />
-          <TourPdpLayout sidebar={bookingSidebar} className="gyg-pdp-layout--with-options">
-            {optionsSection}
-          </TourPdpLayout>
-          <div className="gyg-editorial-flow">{editorialSections}</div>
+          <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
+          {availabilityChecked ? (
+            <>
+              <TourPdpLayout sidebar={bookingSidebar} className="gyg-pdp-layout--with-options">
+                {optionsSection}
+              </TourPdpLayout>
+              <div className="gyg-editorial-flow">{editorialSections}</div>
+            </>
+          ) : (
+            <TourPdpLayout
+              sidebar={bookingSidebar}
+              className="gyg-pdp-layout--pre-availability"
+              sidebarFirstOnMobile
+            >
+              <div className="gyg-editorial-flow">{editorialSections}</div>
+            </TourPdpLayout>
+          )}
         </>
       ) : (
-        <TourPdpLayout sidebar={bookingSidebar} className="gyg-pdp-layout--no-options">
-          <TourMediaGallery
-            media={vm.media}
-            title={vm.identity.title}
-            uiText={uiText}
-            className="mb-2"
-          />
-        </TourPdpLayout>
+        <>
+          <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
+          <TourPdpLayout
+            sidebar={bookingSidebar}
+            className="gyg-pdp-layout--no-options"
+            sidebarFirstOnMobile
+          >
+            <div className="gyg-editorial-flow">{editorialSections}</div>
+          </TourPdpLayout>
+        </>
       )}
-
-      {!hasSelectableOptions ? <div className="gyg-editorial-flow">{editorialSections}</div> : null}
 
       {/* Similar experiences */}
       <TourSimilarExperiencesSection
