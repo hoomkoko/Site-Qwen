@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { validateTourOptionSelectionAvailability } from '@/lib/option-availability';
+import {
+  listTourAvailabilityByDate,
+  validateTourOptionSelectionAvailability,
+} from '@/lib/option-availability';
 
 const availabilityDate = new Date('2026-05-01T00:00:00.000Z');
 
@@ -50,6 +53,45 @@ function createAvailabilityScope(args?: {
 }
 
 describe('validateTourOptionSelectionAvailability', () => {
+  it('returns every active option id so PDP option cards can map availability by visible card id', async () => {
+    const scope = createAvailabilityScope();
+    scope.tour.findUnique.mockResolvedValue({
+      id: 'tour-1',
+      capacity: 20,
+      tourOptions: [
+        {
+          ...meetingOption,
+          id: 'morning-run-a',
+          title: 'Morning cruise',
+          timeSlots: ['09:00'],
+          isDefault: true,
+          isPopular: false,
+          sortOrder: 1,
+        },
+        {
+          ...meetingOption,
+          id: 'morning-run-b',
+          title: 'Morning cruise',
+          timeSlots: ['09:00'],
+          isDefault: false,
+          isPopular: false,
+          sortOrder: 2,
+        },
+      ],
+    });
+
+    const snapshot = await listTourAvailabilityByDate(scope as never, {
+      tourId: 'tour-1',
+      from: '2026-05-01',
+      to: '2026-05-01',
+    });
+
+    expect(snapshot?.availability[0]?.options.map((option) => option.optionId)).toEqual([
+      'morning-run-a',
+      'morning-run-b',
+    ]);
+  });
+
   it('uses the selected option id so one sold-out option does not block another option', async () => {
     const scope = createAvailabilityScope({
       reservations: [{ date: availabilityDate, slots: 1, optionId: 'option-pickup' }],

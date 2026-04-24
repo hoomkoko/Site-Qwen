@@ -18,7 +18,7 @@ import { getIyzipay } from '@/lib/iyzipay';
 import { log } from '@/lib/logger';
 import {
   allocateQuoteAcrossItems,
-  calculateBookingPrice,
+  calculateCheckoutItemSubtotal,
   calculateCheckoutQuote,
   PromoCalculationInput,
 } from '@/lib/pricing';
@@ -73,7 +73,12 @@ export async function POST(req: NextRequest) {
       const adultCount = Math.max(1, item.adultCount ?? 1);
       const childCount = Math.max(0, item.childCount ?? 0);
       const infantCount = Math.max(0, item.infantCount ?? 0);
-      const subtotal = calculateBookingPrice(tour, adultCount, childCount);
+      const subtotal = calculateCheckoutItemSubtotal(tour, {
+        ...item,
+        adultCount,
+        childCount,
+        infantCount,
+      });
 
       return {
         tour,

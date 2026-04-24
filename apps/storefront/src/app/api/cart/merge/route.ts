@@ -10,6 +10,8 @@ const mergeItemSchema = z.object({
   adultCount: z.coerce.number().int().nonnegative().default(1),
   childCount: z.coerce.number().int().nonnegative().default(0),
   infantCount: z.coerce.number().int().nonnegative().default(0),
+  hours: z.coerce.number().int().nonnegative().default(0),
+  pricingType: z.string().optional(),
   date: z.string().optional().nullable(),
   time: z.string().optional().nullable(),
   language: z.string().optional().nullable(),
@@ -18,6 +20,10 @@ const mergeItemSchema = z.object({
       id: z.string().optional(),
       label: z.string().min(1),
       pricingType: z.string().optional(),
+      price: z.number().nonnegative().optional(),
+      childPrice: z.number().nonnegative().optional().nullable(),
+      infantPrice: z.number().nonnegative().optional().nullable(),
+      discountPct: z.number().min(0).max(100).optional().nullable(),
       cancellationHrs: z.number().int().nonnegative().optional().nullable(),
       scheduleSummary: z.string().optional().nullable(),
       capacitySummary: z.string().optional().nullable(),
@@ -54,6 +60,7 @@ const TOUR_SELECT = {
   childDiscount: true,
   infantPrice: true,
   infantDiscount: true,
+  basePriceDiscount: true,
   pricingType: true,
   durationText: true,
   currency: true,
@@ -91,6 +98,10 @@ export async function POST(req: NextRequest) {
     // Build batch operations
     const ops: Prisma.PrismaPromise<unknown>[] = [];
     for (const item of items) {
+      const enrichedAnswers: Record<string, string> = { ...(item.bookingAnswers ?? {}) };
+      if (item.pricingType) enrichedAnswers.__pricingType__ = item.pricingType;
+      if (item.hours && item.hours > 0) enrichedAnswers.__hours__ = String(item.hours);
+
       const existingId = existingByTourId.get(item.tourId);
       if (existingId) {
         ops.push(
@@ -100,6 +111,10 @@ export async function POST(req: NextRequest) {
               adultCount: Math.max(0, item.adultCount),
               childCount: Math.max(0, item.childCount),
               infantCount: Math.max(0, item.infantCount),
+              option:
+                item.option == null ? Prisma.JsonNull : (item.option as Prisma.InputJsonValue),
+              addons: item.addons ?? [],
+              bookingAnswers: enrichedAnswers,
             },
           })
         );
@@ -118,7 +133,7 @@ export async function POST(req: NextRequest) {
               option:
                 item.option == null ? Prisma.JsonNull : (item.option as Prisma.InputJsonValue),
               addons: item.addons ?? [],
-              bookingAnswers: item.bookingAnswers ?? {},
+              bookingAnswers: enrichedAnswers,
             },
           })
         );

@@ -30,10 +30,20 @@ describe('normalizeCheckoutOption', () => {
       normalizeCheckoutOption({
         id: '  option-1  ',
         label: '  English Guide  ',
+        pricingType: 'PER_PERSON',
+        price: 150,
+        childPrice: 0,
+        infantPrice: null,
+        discountPct: 10,
       })
     ).toEqual({
       id: 'option-1',
       label: 'English Guide',
+      pricingType: 'PER_PERSON',
+      price: 150,
+      childPrice: 0,
+      infantPrice: null,
+      discountPct: 10,
     });
   });
 });
@@ -55,6 +65,8 @@ describe('normalizeCheckoutCartItem', () => {
         option: { id: '  opt-1 ', label: '  VIP Deck ' },
         addons: ['hotel_pickup', '', 'tea'],
         bookingAnswers: { dietary: 'vegetarian' },
+        pricingType: 'PER_HOUR',
+        hours: 2,
         adultCount: 2,
         childCount: 1,
         infantCount: -2,
@@ -77,6 +89,8 @@ describe('normalizeCheckoutCartItem', () => {
       option: { id: 'opt-1', label: 'VIP Deck' },
       addons: ['hotel_pickup', 'tea'],
       bookingAnswers: { dietary: 'vegetarian' },
+      pricingType: 'PER_HOUR',
+      hours: 2,
       adultCount: 2,
       childCount: 1,
       infantCount: 0,
@@ -95,6 +109,8 @@ describe('normalizeCheckoutCartItem', () => {
     expect(item.adultCount).toBe(1);
     expect(item.childCount).toBe(0);
     expect(item.infantCount).toBe(0);
+    expect(item.pricingType).toBe('PER_PERSON');
+    expect(item.hours).toBe(0);
     expect(item.option).toBeUndefined();
     expect(item.addons).toEqual([]);
     expect(item.bookingAnswers).toEqual({});
