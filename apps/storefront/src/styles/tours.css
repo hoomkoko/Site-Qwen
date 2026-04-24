@@ -31,6 +31,11 @@
   gap: 0.5rem;
 }
 
+.tours-toolbar__mobile-controls {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .tours-toolbar__quick-chips {
   padding-top: 0.125rem;
 }
@@ -71,6 +76,10 @@
 
 .tours-results__top {
   gap: 0.75rem;
+}
+
+.tours-results__header {
+  gap: 1rem;
 }
 
 .tours-results__context {
@@ -218,6 +227,36 @@
 @media (max-width: 768px) {
   .tours-toolbar {
     background: rgba(251, 247, 240, 0.94);
+  }
+
+  .tours-toolbar__mobile-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tours-toolbar__mobile-count {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .tours-toolbar__mobile-action {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 0.9rem;
+    justify-content: center;
+  }
+
+  .tours-toolbar__mobile-action .ui-badge {
+    flex-shrink: 0;
+  }
+
+  .tours-results__header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tours-results__actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 
   .tour-listing-card,
@@ -518,6 +557,10 @@
 }
 
 @media (max-width: 540px) {
+  .tours-results__actions {
+    justify-content: space-between;
+  }
+
   .tour-listing-card--list {
     flex-direction: column !important;
   }

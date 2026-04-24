@@ -74,7 +74,11 @@ function isPickupEnabledOption(option: {
   const operations = asRecord(optionContent?.operations);
   const logistics = asRecord(operations?.logistics);
 
-  return operations?.logisticsMode === 'pickup' || Array.isArray(logistics?.pickupAreas);
+  return (
+    operations?.logisticsMode === 'pickup' ||
+    Array.isArray(logistics?.pickupAreas) ||
+    Boolean(getPickupGeofenceFromOptionContent(option.optionContent))
+  );
 }
 
 function isClientMarkedPickup(option: unknown) {

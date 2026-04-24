@@ -662,11 +662,11 @@ export function FilterToolbar({
               </Button>
             ) : null}
 
-            <div className="grid grid-cols-[minmax(0,1fr),auto,auto] gap-2 lg:hidden">
+            <div className="tours-toolbar__mobile-controls lg:hidden">
               <div
                 role="status"
                 aria-live="polite"
-                className="border-border/70 bg-background/92 text-foreground flex h-10 items-center rounded-full border px-4 text-sm font-semibold shadow-none"
+                className="tours-toolbar__mobile-count border-border/70 bg-background/92 text-foreground flex h-10 items-center rounded-full border px-4 text-sm font-semibold shadow-none"
               >
                 <span className="tabular-nums">{resultCount}</span>
                 <span className="ml-1 truncate">
@@ -680,7 +680,7 @@ export function FilterToolbar({
                     type="button"
                     variant="outline"
                     pill
-                    className="border-border/70 bg-background/92 h-10 px-4 text-sm font-semibold"
+                    className="tours-toolbar__mobile-action border-border/70 bg-background/92 h-10 px-4 text-sm font-semibold"
                   >
                     <ArrowUpDown aria-hidden="true" data-icon="inline-start" />
                     Sort
@@ -732,7 +732,7 @@ export function FilterToolbar({
                     type="button"
                     variant="outline"
                     pill
-                    className="border-border/70 bg-background/92 h-10 px-4 text-sm font-semibold"
+                    className="tours-toolbar__mobile-action border-border/70 bg-background/92 h-10 px-4 text-sm font-semibold"
                   >
                     <SlidersHorizontal aria-hidden="true" data-icon="inline-start" />
                     Filters

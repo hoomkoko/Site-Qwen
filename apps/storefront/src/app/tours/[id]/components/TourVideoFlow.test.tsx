@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/* eslint-disable @next/next/no-img-element */
 
 import React, { useState } from 'react';
 import { act } from 'react';
@@ -11,6 +12,17 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+vi.mock('next/image', () => ({
+  default: ({
+    src,
+    alt,
+    ...props
+  }: React.ImgHTMLAttributes<HTMLImageElement> & { src: string }) => (
+    <img src={src} alt={alt} {...props} />
+  ),
+}));
+
+import { TourMediaGallery } from './TourMediaGallery';
 import { TourPageHeader } from './TourPageHeader';
 import { VideoModal } from './VideoModal';
 
@@ -133,5 +145,43 @@ describe('tour video flow', () => {
     });
 
     expect(document.body.querySelector('iframe[title="Tour Video"]')).toBeNull();
+  });
+
+  it('renders the vertical video inside the media gallery with muted loop autoplay', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <TourMediaGallery
+          title="Bosphorus Sunset Cruise"
+          uiText={(_key, fallback) => fallback}
+          media={{
+            hero: 'https://cdn.example.com/hero.jpg',
+            gallery: [
+              'https://cdn.example.com/hero.jpg',
+              'https://cdn.example.com/gallery-1.jpg',
+              'https://cdn.example.com/gallery-2.jpg',
+            ],
+            videoUrl: 'https://youtu.be/horizontal123',
+            verticalVideo: 'https://www.youtube.com/shorts/short987',
+            videos: [],
+          }}
+        />
+      );
+    });
+
+    const verticalIframe = container.querySelector(
+      'aside iframe[title="Bosphorus Sunset Cruise vertical video"]'
+    );
+
+    expect(verticalIframe).toBeTruthy();
+    expect(verticalIframe?.getAttribute('src')).toContain('/embed/short987');
+    expect(verticalIframe?.getAttribute('src')).toContain('autoplay=1');
+    expect(verticalIframe?.getAttribute('src')).toContain('mute=1');
+    expect(verticalIframe?.getAttribute('src')).toContain('loop=1');
+    expect(container.textContent).toContain('Vertical video');
+    expect(container.textContent).not.toContain('Minimize');
   });
 });

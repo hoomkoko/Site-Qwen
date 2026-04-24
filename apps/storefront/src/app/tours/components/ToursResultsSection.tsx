@@ -138,7 +138,7 @@ export function ToursResultsSection({
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="tours-results__actions flex shrink-0 items-center gap-2">
               {isRefreshing && <span className="text-muted-foreground text-xs">Refreshing…</span>}
               {tours.length > 0 && (
                 <div className="tours-view-toggle" role="group" aria-label="View mode">
