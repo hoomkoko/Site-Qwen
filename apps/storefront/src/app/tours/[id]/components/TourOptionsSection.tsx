@@ -12,6 +12,7 @@ interface Props {
   onSelectOption: (id: string) => void;
   onAddToCart: (id: string) => void;
   onBookNow: (id: string) => void;
+  availabilityChecked?: boolean;
   optionAvailability?: Record<string, OptionAvailabilityUiState>;
 }
 
@@ -46,16 +47,21 @@ export function TourOptionsSection({
   onSelectOption,
   onAddToCart,
   onBookNow,
+  availabilityChecked = false,
   optionAvailability = {},
 }: Props) {
+  const availabilityResolved = availabilityChecked || Object.keys(optionAvailability).length > 0;
   const [expandedId, setExpandedId] = useState<string>(
-    getPreferredExpandedOptionId(options, optionAvailability)
+    getPreferredExpandedOptionId(options, optionAvailability, availabilityResolved)
   );
   const expandedAvailability = expandedId ? optionAvailability[expandedId] : null;
+  const expandedUnavailable = availabilityResolved
+    ? !expandedAvailability || isOptionUnavailable(expandedAvailability)
+    : Boolean(expandedAvailability && isOptionUnavailable(expandedAvailability));
   const resolvedExpandedId =
-    expandedId && !(expandedAvailability && isOptionUnavailable(expandedAvailability))
+    expandedId && !expandedUnavailable
       ? expandedId
-      : getPreferredExpandedOptionId(options, optionAvailability);
+      : getPreferredExpandedOptionId(options, optionAvailability, availabilityResolved);
 
   if (!options.length) return null;
 
@@ -68,8 +74,10 @@ export function TourOptionsSection({
         {options.map((option) => {
           const isExpanded = resolvedExpandedId === option.id;
           const availability = optionAvailability[option.id] ?? null;
-          const unavailable = availability ? isOptionUnavailable(availability) : false;
-          const availabilityLabel = getAvailabilityLabel(availability);
+          const unavailable = availabilityResolved
+            ? !availability || isOptionUnavailable(availability)
+            : false;
+          const availabilityLabel = getAvailabilityLabel(availability, availabilityResolved);
           const displayPrice = applyPdpDiscount(option.price, option.discountPct);
           const childDisplayPrice =
             option.childPrice !== null
@@ -418,8 +426,12 @@ function isOptionUnavailable(availability: OptionAvailabilityUiState) {
   );
 }
 
-function getAvailabilityLabel(availability: OptionAvailabilityUiState | null) {
-  if (!availability) return 'Check availability';
+function getAvailabilityLabel(
+  availability: OptionAvailabilityUiState | null,
+  availabilityResolved = false
+) {
+  if (!availability)
+    return availabilityResolved ? 'Not available for this date' : 'Check availability';
   if (availability.status === 'limited') return `${availability.availableSlots} left`;
   if (availability.status === 'soldout' || availability.status === 'blocked') {
     return 'Not available for this date';
@@ -429,13 +441,16 @@ function getAvailabilityLabel(availability: OptionAvailabilityUiState | null) {
 
 function getPreferredExpandedOptionId(
   options: TourOptionViewModel[],
-  optionAvailability: Record<string, OptionAvailabilityUiState>
+  optionAvailability: Record<string, OptionAvailabilityUiState>,
+  availabilityResolved = false
 ) {
   const availableOptions = options.filter((option) => {
     const availability = optionAvailability[option.id];
-    return availability ? !isOptionUnavailable(availability) : true;
+    return availabilityResolved
+      ? Boolean(availability && !isOptionUnavailable(availability))
+      : true;
   });
-  const candidates = availableOptions.length > 0 ? availableOptions : options;
+  const candidates = availableOptions.length > 0 || !availabilityResolved ? availableOptions : [];
 
   return (
     candidates.find((option) => option.isDefault)?.id ||

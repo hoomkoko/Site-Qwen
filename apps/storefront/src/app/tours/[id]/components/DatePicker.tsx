@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface DatePickerProps {
   value: string;
@@ -9,6 +9,10 @@ interface DatePickerProps {
   blackoutDates?: Array<{ startDate: string; endDate: string | null }>;
   onChange: (d: string) => void;
   availableDays?: number[];
+  availableDates?: Record<string, boolean>;
+  requireKnownAvailability?: boolean;
+  availabilityLoading?: boolean;
+  onVisibleRangeChange?: (from: string, to: string) => void;
   inline?: boolean;
 }
 
@@ -40,6 +44,10 @@ export function DatePicker({
   blackoutDates = [],
   onChange,
   availableDays,
+  availableDates,
+  requireKnownAvailability = false,
+  availabilityLoading = false,
+  onVisibleRangeChange,
   inline,
 }: DatePickerProps) {
   const [month, setMonth] = useState(() => {
@@ -54,13 +62,25 @@ export function DatePicker({
   for (let i = 0; i < startDay; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
+  useEffect(() => {
+    if (!onVisibleRangeChange) return;
+    const firstDay = dateKeyForDay(month, 1);
+    const lastDay = dateKeyForDay(month, daysInMonth);
+    onVisibleRangeChange(firstDay, lastDay);
+  }, [daysInMonth, month, onVisibleRangeChange]);
+
   const isAvailable = (day: number) => {
     const dt = new Date(month.getFullYear(), month.getMonth(), day);
     const key = dateKeyForDay(month, day);
     if (minDate && key < min) return false;
     if (max && key > max) return false;
     if (isBlackoutDate(key, blackoutDates)) return false;
-    return days.includes(dt.getDay());
+    if (!days.includes(dt.getDay())) return false;
+    if (!availableDates) return true;
+    if (Object.prototype.hasOwnProperty.call(availableDates, key)) {
+      return availableDates[key] === true;
+    }
+    return requireKnownAvailability ? false : !availabilityLoading;
   };
   const isSelected = (day: number) => {
     if (!value) return false;
@@ -102,6 +122,11 @@ export function DatePicker({
         </button>
         <strong style={{ fontSize: '0.95rem' }}>
           {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+          {availabilityLoading ? (
+            <span style={{ marginLeft: '0.4rem', color: '#94a3b8', fontSize: '0.72rem' }}>
+              Checking
+            </span>
+          ) : null}
         </strong>
         <button
           type="button"

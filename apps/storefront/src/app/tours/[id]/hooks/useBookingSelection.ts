@@ -3,6 +3,17 @@ import React from 'react';
 import type { TourPdpViewModel, TourOptionViewModel, PdpBlackoutDate } from '../lib/pdp-view-model';
 import { calculatePdpBookingTotal } from '../lib/pdp-booking';
 
+export type BookingDateOption = Pick<
+  TourOptionViewModel,
+  | 'isDefault'
+  | 'isPopular'
+  | 'sortOrder'
+  | 'availableFrom'
+  | 'availableUntil'
+  | 'availableDays'
+  | 'blackoutDates'
+>;
+
 export interface BookingCounts {
   adult: number;
   child: number;
@@ -72,8 +83,12 @@ function firstBookableDate(params: {
   blackoutDates: PdpBlackoutDate[];
 }) {
   const start = maxDateKey(params.preferredDate, params.minDate);
+  if (params.maxDate && start > params.maxDate) return null;
+
   for (let offset = 0; offset < 730; offset += 1) {
     const candidate = addDays(start, offset);
+    if (params.maxDate && candidate > params.maxDate) return null;
+
     if (
       isBookableDate({
         dateKey: candidate,
@@ -86,7 +101,91 @@ function firstBookableDate(params: {
       return candidate;
     }
   }
-  return start;
+  return null;
+}
+
+function optionTieBreaker(left: BookingDateOption, right: BookingDateOption) {
+  if (left.isDefault && !right.isDefault) return -1;
+  if (!left.isDefault && right.isDefault) return 1;
+  if (left.isPopular && !right.isPopular) return -1;
+  if (!left.isPopular && right.isPopular) return 1;
+  return left.sortOrder - right.sortOrder;
+}
+
+function firstBookableDateForOption(option: BookingDateOption, today: string) {
+  return firstBookableDate({
+    preferredDate: today,
+    minDate: maxDateKey(today, option.availableFrom),
+    maxDate: option.availableUntil,
+    availableDays: option.availableDays,
+    blackoutDates: option.blackoutDates,
+  });
+}
+
+export function resolveEarliestBookableOptionIndex(options: BookingDateOption[], today: string) {
+  if (options.length === 0) return 0;
+
+  const candidates = options
+    .map((option, index) => ({
+      index,
+      option,
+      firstDate: firstBookableDateForOption(option, today),
+    }))
+    .filter((candidate): candidate is typeof candidate & { firstDate: string } =>
+      Boolean(candidate.firstDate)
+    )
+    .sort((left, right) => {
+      const dateOrder = left.firstDate.localeCompare(right.firstDate);
+      return dateOrder || optionTieBreaker(left.option, right.option);
+    });
+
+  if (candidates[0]) return candidates[0].index;
+
+  const defaultIdx = options.findIndex((option) => option.isDefault);
+  const popularIdx = options.findIndex((option) => option.isPopular);
+  return defaultIdx >= 0 ? defaultIdx : popularIdx >= 0 ? popularIdx : 0;
+}
+
+export function resolveAggregateBookingDateConstraints(
+  options: BookingDateOption[],
+  today: string,
+  fallbackSchedule: {
+    availableFrom?: string | null;
+    availableUntil?: string | null;
+    availableDays?: number[];
+  } = {}
+) {
+  const firstDates = options
+    .map((option) => firstBookableDateForOption(option, today))
+    .filter((date): date is string => Boolean(date))
+    .sort();
+  const dateMin = firstDates[0] ?? maxDateKey(today, fallbackSchedule.availableFrom);
+  const hasOpenEndedOption = options.some((option) => !option.availableUntil);
+  const optionEndDates = options
+    .map((option) => option.availableUntil)
+    .filter((date): date is string => Boolean(date))
+    .sort();
+  const dateMax =
+    options.length === 0
+      ? (fallbackSchedule.availableUntil ?? null)
+      : hasOpenEndedOption
+        ? null
+        : (optionEndDates.at(-1) ?? fallbackSchedule.availableUntil ?? null);
+  const optionDays = options.map((option) => option.availableDays);
+  const hasEverydayOption = optionDays.some((days) => days.length === 0);
+  const dateAvailableDays =
+    options.length === 0
+      ? (fallbackSchedule.availableDays ?? [])
+      : hasEverydayOption
+        ? []
+        : Array.from(new Set(optionDays.flat())).sort();
+
+  return {
+    dateMin,
+    dateMax,
+    dateAvailableDays,
+    dateBlackouts: [],
+  };
 }
 
 export interface UseBookingSelectionResult {
@@ -168,11 +267,8 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
       return 0;
     }
 
-    const defaultIdx = vm.options.findIndex((option) => option.isDefault);
-    const popularIdx = vm.options.findIndex((option) => option.isPopular);
-
-    return defaultIdx >= 0 ? defaultIdx : popularIdx >= 0 ? popularIdx : 0;
-  }, [vm]);
+    return resolveEarliestBookableOptionIndex(vm.options, today);
+  }, [today, vm]);
 
   const selectedOptionIdx = useMemo(() => {
     if (!vm || vm.options.length === 0) {
@@ -207,22 +303,16 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
     ? activeOption.languages
     : (vm?.guideInfo?.supportedLangs?.map((language) => language.language) ?? []);
 
-  const dateMin = maxDateKey(today, activeOption?.availableFrom, vm?.schedule.availableFrom);
-  const dateMax = activeOption?.availableUntil ?? vm?.schedule.availableUntil ?? null;
-  const dateAvailableDays = useMemo(
+  const aggregateDateConstraints = useMemo(
     () =>
-      activeOption?.availableDays?.length
-        ? activeOption.availableDays
-        : (vm?.schedule.availableDays ?? []),
-    [activeOption, vm]
+      resolveAggregateBookingDateConstraints(vm?.options ?? [], today, {
+        availableFrom: vm?.schedule.availableFrom,
+        availableUntil: vm?.schedule.availableUntil,
+        availableDays: vm?.schedule.availableDays,
+      }),
+    [vm, today]
   );
-  const dateBlackouts = useMemo(
-    () =>
-      activeOption?.blackoutDates?.length
-        ? activeOption.blackoutDates
-        : (vm?.schedule.blackoutDates ?? []),
-    [activeOption, vm]
-  );
+  const { dateMin, dateMax, dateAvailableDays, dateBlackouts } = aggregateDateConstraints;
   const resolvedBookDate = useMemo(
     () =>
       firstBookableDate({
@@ -231,7 +321,7 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
         maxDate: dateMax,
         availableDays: dateAvailableDays,
         blackoutDates: dateBlackouts,
-      }),
+      }) ?? dateMin,
     [bookDate, dateMin, dateMax, dateAvailableDays, dateBlackouts]
   );
 

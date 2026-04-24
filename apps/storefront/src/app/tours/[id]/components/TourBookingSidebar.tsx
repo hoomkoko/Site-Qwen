@@ -28,6 +28,9 @@ interface TourBookingSidebarProps {
   availabilityChecking?: boolean;
   onAvailabilityCheck: () => void | Promise<void>;
   onResetAvailability: () => void;
+  availableDates?: Record<string, boolean>;
+  dateAvailabilityLoading?: boolean;
+  onDateCalendarRangeChange?: (from: string, to: string) => void;
   uiText: (key: string, fallback: string) => string;
 }
 
@@ -39,6 +42,9 @@ export function TourBookingSidebar({
   availabilityChecking = false,
   onAvailabilityCheck,
   onResetAvailability,
+  availableDates,
+  dateAvailabilityLoading = false,
+  onDateCalendarRangeChange,
 }: TourBookingSidebarProps) {
   const {
     counts,
@@ -332,6 +338,10 @@ export function TourBookingSidebar({
                       min={dateMin}
                       max={dateMax}
                       blackoutDates={dateBlackouts}
+                      availableDates={availableDates}
+                      requireKnownAvailability={Boolean(availableDates)}
+                      availabilityLoading={dateAvailabilityLoading}
+                      onVisibleRangeChange={onDateCalendarRangeChange}
                       inline={true}
                       onChange={(d) => {
                         setBookDate(d);

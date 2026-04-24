@@ -58,6 +58,75 @@ interface TourDetailClientProps {
   initialTour?: Record<string, unknown>;
 }
 
+interface AvailabilityApiOption extends OptionAvailabilityUiState {
+  optionId: string;
+}
+
+interface AvailabilityApiDay {
+  date: string;
+  options?: AvailabilityApiOption[];
+}
+
+interface DateAvailabilityUiState {
+  available: boolean;
+  firstAvailableOptionId: string | null;
+  optionAvailability: Record<string, OptionAvailabilityUiState>;
+}
+
+function addDaysToDateKey(dateKey: string, days: number) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const date = new Date(year, (month || 1) - 1, day || 1);
+  date.setDate(date.getDate() + days);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+function minDateKey(left: string, right: string | null) {
+  return right && right < left ? right : left;
+}
+
+function isAvailabilityAvailable(availability: OptionAvailabilityUiState | null | undefined) {
+  return Boolean(
+    availability &&
+    availability.status !== 'blocked' &&
+    availability.status !== 'soldout' &&
+    availability.availableSlots > 0
+  );
+}
+
+function normalizeAvailabilityDay(
+  day: AvailabilityApiDay | null | undefined
+): DateAvailabilityUiState {
+  const optionAvailability = Object.fromEntries(
+    (day?.options ?? []).map((option) => [
+      option.optionId,
+      {
+        status: option.status,
+        availableSlots: option.availableSlots,
+        note: option.note,
+      } satisfies OptionAvailabilityUiState,
+    ])
+  );
+  const firstAvailableOption = (day?.options ?? []).find((option) =>
+    isAvailabilityAvailable(option)
+  );
+
+  return {
+    available: Boolean(firstAvailableOption),
+    firstAvailableOptionId: firstAvailableOption?.optionId ?? null,
+    optionAvailability,
+  };
+}
+
+function normalizeDateAvailabilityResponse(snapshot: { availability?: AvailabilityApiDay[] }) {
+  return Object.fromEntries(
+    (snapshot.availability ?? []).map((day) => [day.date, normalizeAvailabilityDay(day)])
+  );
+}
+
 export default function TourDetailClient({ initialTour }: TourDetailClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -79,6 +148,20 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   // ─── Data & Booking Hooks ──────────────────────────────────────────────────
   const { vm, loading, allTours } = useTourPdpViewModel(t, initialTour);
   const booking = useBookingSelection(vm);
+  const {
+    activeOption,
+    availableLanguages,
+    bookDate,
+    dateMax,
+    dateMin,
+    selectedLang,
+    selectedTime,
+    setBookDate,
+    setSelectedLang,
+    setSelectedOptionIdx,
+    setSelectedTime,
+    timeSlots,
+  } = booking;
 
   // ─── Availability state (lifted for cross-component sharing) ───────────────
   const [availabilityChecked, setAvailabilityChecked] = useState(false);
@@ -86,11 +169,135 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const [optionAvailability, setOptionAvailability] = useState<
     Record<string, OptionAvailabilityUiState>
   >({});
+  const [dateAvailability, setDateAvailability] = useState<Record<string, DateAvailabilityUiState>>(
+    {}
+  );
+  const [dateAvailabilityLoading, setDateAvailabilityLoading] = useState(false);
+  const loadedDateAvailabilityRanges = useRef<Set<string>>(new Set());
+  const primedInitialAvailabilityTourId = useRef<string | null>(null);
 
   useEffect(() => {
     setAvailabilityChecked(false);
     setOptionAvailability({});
-  }, [booking.bookDate]);
+  }, [bookDate]);
+
+  useEffect(() => {
+    loadedDateAvailabilityRanges.current.clear();
+    primedInitialAvailabilityTourId.current = null;
+    setDateAvailability({});
+  }, [vm?.identity.id]);
+
+  const dateAvailabilityMap = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(dateAvailability).map(([dateKey, state]) => [dateKey, state.available])
+      ),
+    [dateAvailability]
+  );
+
+  const loadDateAvailabilityRange = useCallback(
+    async (from: string, to: string) => {
+      if (!vm?.identity.id || from > to) return {};
+
+      const rangeKey = `${from}:${to}`;
+      if (loadedDateAvailabilityRanges.current.has(rangeKey)) {
+        return {};
+      }
+
+      setDateAvailabilityLoading(true);
+      try {
+        const params = new URLSearchParams({ from, to });
+        const response = await fetch(`/api/tours/${vm.identity.id}/availability?${params}`, {
+          credentials: 'include',
+        });
+
+        if (!response.ok) {
+          throw new Error('Date availability check failed');
+        }
+
+        const snapshot = (await response.json()) as { availability?: AvailabilityApiDay[] };
+        const nextAvailability = normalizeDateAvailabilityResponse(snapshot);
+        loadedDateAvailabilityRanges.current.add(rangeKey);
+        setDateAvailability((current) => ({ ...current, ...nextAvailability }));
+        return nextAvailability;
+      } catch {
+        return {};
+      } finally {
+        setDateAvailabilityLoading(false);
+      }
+    },
+    [vm?.identity.id]
+  );
+
+  const selectOptionById = useCallback(
+    (optionId: string | null) => {
+      if (!optionId || !vm) return;
+      const optionIndex = vm.options.findIndex((option) => option.id === optionId);
+      if (optionIndex >= 0) {
+        setSelectedOptionIdx(optionIndex);
+      }
+    },
+    [setSelectedOptionIdx, vm]
+  );
+
+  const handleDateCalendarRangeChange = useCallback(
+    (from: string, to: string) => {
+      const boundedFrom = from < dateMin ? dateMin : from;
+      const boundedTo = minDateKey(to, dateMax);
+      if (boundedFrom > boundedTo) return;
+      void loadDateAvailabilityRange(boundedFrom, boundedTo);
+    },
+    [dateMax, dateMin, loadDateAvailabilityRange]
+  );
+
+  useEffect(() => {
+    if (!vm?.identity.id || primedInitialAvailabilityTourId.current === vm.identity.id) return;
+
+    let cancelled = false;
+    const rangeEnd = minDateKey(addDaysToDateKey(dateMin, 89), dateMax);
+
+    void loadDateAvailabilityRange(dateMin, rangeEnd).then((loadedAvailability) => {
+      if (cancelled || primedInitialAvailabilityTourId.current === vm.identity.id) return;
+
+      const firstAvailableDate = Object.entries(loadedAvailability)
+        .filter(([, state]) => state.available)
+        .sort(([left], [right]) => left.localeCompare(right))[0];
+
+      if (firstAvailableDate) {
+        const [dateKey, state] = firstAvailableDate;
+        setBookDate(dateKey);
+        selectOptionById(state.firstAvailableOptionId);
+      }
+
+      primedInitialAvailabilityTourId.current = vm.identity.id;
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dateMax, dateMin, loadDateAvailabilityRange, selectOptionById, setBookDate, vm?.identity.id]);
+
+  useEffect(() => {
+    const dayAvailability = dateAvailability[bookDate];
+    if (!dayAvailability?.available) return;
+
+    const activeOptionAvailability = activeOption
+      ? dayAvailability.optionAvailability[activeOption.id]
+      : null;
+
+    if (!isAvailabilityAvailable(activeOptionAvailability)) {
+      selectOptionById(dayAvailability.firstAvailableOptionId);
+      setSelectedTime(null);
+      setSelectedLang(null);
+    }
+  }, [
+    activeOption,
+    bookDate,
+    dateAvailability,
+    selectOptionById,
+    setSelectedLang,
+    setSelectedTime,
+  ]);
 
   const handleAvailabilityCheck = useCallback(async () => {
     if (!vm?.identity.id || availabilityChecking) return;
@@ -98,8 +305,8 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     setAvailabilityChecking(true);
     try {
       const params = new URLSearchParams({
-        from: booking.bookDate,
-        to: booking.bookDate,
+        from: bookDate,
+        to: bookDate,
       });
       const response = await fetch(`/api/tours/${vm.identity.id}/availability?${params}`, {
         credentials: 'include',
@@ -110,47 +317,43 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       }
 
       const snapshot = (await response.json()) as {
-        availability?: Array<{
-          options?: Array<OptionAvailabilityUiState & { optionId: string }>;
-        }>;
+        availability?: AvailabilityApiDay[];
       };
       const day = snapshot.availability?.[0];
-      const nextOptionAvailability = Object.fromEntries(
-        (day?.options ?? []).map((option) => [
-          option.optionId,
-          {
-            status: option.status,
-            availableSlots: option.availableSlots,
-            note: option.note,
-          } satisfies OptionAvailabilityUiState,
-        ])
-      );
+      const dayAvailability = normalizeAvailabilityDay(day);
+      const nextOptionAvailability = dayAvailability.optionAvailability;
       setOptionAvailability(nextOptionAvailability);
+      if (day?.date) {
+        setDateAvailability((current) => ({ ...current, [day.date]: dayAvailability }));
+      }
 
-      const activeOptionAvailability = booking.activeOption
-        ? nextOptionAvailability[booking.activeOption.id]
+      const activeOptionAvailability = activeOption
+        ? nextOptionAvailability[activeOption.id]
         : null;
-      const activeOptionUnavailable =
-        activeOptionAvailability &&
-        (activeOptionAvailability.status === 'blocked' ||
-          activeOptionAvailability.status === 'soldout' ||
-          activeOptionAvailability.availableSlots <= 0);
+      const activeOptionUnavailable = !isAvailabilityAvailable(activeOptionAvailability);
+
+      if (!dayAvailability.available) {
+        setAvailabilityChecked(true);
+        toast(
+          uiText(
+            'no_options_available_for_date',
+            'No tour options are available for this date. Please choose another date.'
+          ),
+          'warning'
+        );
+        return;
+      }
 
       if (activeOptionUnavailable && vm.options.length > 0) {
         const firstAvailableIndex = vm.options.findIndex((option) => {
           const availability = nextOptionAvailability[option.id];
-          return (
-            !availability ||
-            (availability.status !== 'blocked' &&
-              availability.status !== 'soldout' &&
-              availability.availableSlots > 0)
-          );
+          return isAvailabilityAvailable(availability);
         });
 
         if (firstAvailableIndex >= 0) {
-          booking.setSelectedOptionIdx(firstAvailableIndex);
-          booking.setSelectedTime(null);
-          booking.setSelectedLang(null);
+          setSelectedOptionIdx(firstAvailableIndex);
+          setSelectedTime(null);
+          setSelectedLang(null);
           toast(
             uiText(
               'selected_option_unavailable',
@@ -162,10 +365,8 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       }
 
       setAvailabilityChecked(true);
-      if (!booking.selectedTime && booking.timeSlots.length > 0)
-        booking.setSelectedTime(booking.timeSlots[0]);
-      if (!booking.selectedLang && booking.availableLanguages.length > 0)
-        booking.setSelectedLang(booking.availableLanguages[0]);
+      if (!selectedTime && timeSlots.length > 0) setSelectedTime(timeSlots[0]);
+      if (!selectedLang && availableLanguages.length > 0) setSelectedLang(availableLanguages[0]);
       // Scroll to options section after render
       setTimeout(() => {
         document.getElementById('options')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -178,7 +379,20 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     } finally {
       setAvailabilityChecking(false);
     }
-  }, [availabilityChecking, booking, uiText, vm]);
+  }, [
+    activeOption,
+    availabilityChecking,
+    availableLanguages,
+    bookDate,
+    selectedLang,
+    selectedTime,
+    setSelectedLang,
+    setSelectedOptionIdx,
+    setSelectedTime,
+    timeSlots,
+    uiText,
+    vm,
+  ]);
 
   // ─── Reviews hook ─────────────────────────────────────────────────────────
   const reviews = useTourReviews(vm?.identity.id ?? null, vm?.reviews);
@@ -411,6 +625,9 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
             availabilityChecking={availabilityChecking}
             onAvailabilityCheck={handleAvailabilityCheck}
             onResetAvailability={() => setAvailabilityChecked(false)}
+            availableDates={dateAvailabilityMap}
+            dateAvailabilityLoading={dateAvailabilityLoading}
+            onDateCalendarRangeChange={handleDateCalendarRangeChange}
             uiText={uiText}
           />
         }
@@ -432,6 +649,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           <TourOptionsSection
             options={tourOptions}
             formatPrice={formatPrice}
+            availabilityChecked={availabilityChecked}
             optionAvailability={optionAvailability}
             onSelectOption={(id) => {
               const idx = tourOptions.findIndex((o: any) => o.id === id);
