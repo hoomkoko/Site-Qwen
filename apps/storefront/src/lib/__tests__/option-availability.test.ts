@@ -87,6 +87,39 @@ describe('validateTourOptionSelectionAvailability', () => {
     });
   });
 
+  it('treats draft options as sellable and filters only hidden option statuses from the query', async () => {
+    const scope = createAvailabilityScope();
+    scope.tour.findUnique.mockResolvedValue({
+      id: 'tour-1',
+      capacity: 20,
+      tourOptions: [{ ...meetingOption, status: 'draft' }],
+    });
+
+    const result = await validateTourOptionSelectionAvailability(scope as never, {
+      tourId: 'tour-1',
+      date: '2026-05-01',
+      requestedSlots: 2,
+      optionId: 'option-meeting',
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      option: {
+        optionId: 'option-meeting',
+        availableSlots: 10,
+      },
+    });
+    expect(scope.tour.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          tourOptions: expect.objectContaining({
+            where: { status: { notIn: ['inactive', 'archived'] } },
+          }),
+        }),
+      })
+    );
+  });
+
   it('excludes the current cart item reservation when validating cart quantity updates', async () => {
     const scope = createAvailabilityScope();
 

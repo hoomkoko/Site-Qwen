@@ -1,4 +1,4 @@
-import { tourStudioStepDefinitions } from '@sealand/catalog-types';
+import { isSellableTourOptionStatus, tourStudioStepDefinitions } from '@sealand/catalog-types';
 import type { AdminGatewayCatalogVersionRecord } from '@sealand/admin-sdk';
 
 import { fetchAdminGateway, resolveStorefrontAssetUrl } from './admin-gateway';
@@ -674,7 +674,7 @@ export function deriveTourOperationalSummary(
   options: TourStudioOptionCard[],
   currency = 'TRY'
 ): DerivedTourOperationalSummary {
-  const activeOptions = options.filter((option) => option.status.toLowerCase() !== 'inactive');
+  const activeOptions = options.filter((option) => isSellableTourOptionStatus(option.status));
   const pricedActiveOptions = activeOptions
     .filter((option) => option.price > 0)
     .sort((left, right) => left.price - right.price);

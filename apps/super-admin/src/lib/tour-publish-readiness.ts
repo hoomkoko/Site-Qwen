@@ -1,3 +1,4 @@
+import { isSellableTourOptionStatus } from '@sealand/catalog-types';
 import { summarizeAvailabilityRules } from './availability-rule-engine';
 import {
   SYSTEM_HOTEL_ADDRESS_QUESTION,
@@ -161,8 +162,8 @@ export function evaluateTourPublishReadiness(
   normalizedInput?: NormalizedTourAuthoringModel
 ): TourPublishReadinessReport {
   const normalized = normalizedInput ?? normalizeTourStudioPayloadForAuthoring(studio);
-  const activeOptions = normalized.options.filter(
-    (option) => option.status.toLowerCase() !== 'inactive'
+  const activeOptions = normalized.options.filter((option) =>
+    isSellableTourOptionStatus(option.status)
   );
   const activeDefaultOptions = activeOptions.filter((option) => option.flags.isDefault);
   const schedulableOptions = activeOptions.filter((option) => hasValidOptionSchedule(option));

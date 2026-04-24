@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { hiddenTourOptionStatuses } from '@sealand/catalog-types';
 import { prisma } from '@/lib/prisma';
 import { serializeReview } from '@/lib/reviews';
 import TourDetailClient from './TourDetailClient';
@@ -64,7 +65,7 @@ const tourDetailSelect = {
   location: true,
   cancellationPolicy: true,
   tourOptions: {
-    where: { status: 'active' },
+    where: { status: { notIn: [...hiddenTourOptionStatuses] } },
     orderBy: [
       { isDefault: 'desc' as const },
       { isPopular: 'desc' as const },

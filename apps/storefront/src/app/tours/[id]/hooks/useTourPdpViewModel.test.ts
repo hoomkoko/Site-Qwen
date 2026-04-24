@@ -115,6 +115,52 @@ describe('buildViewModel canonical PDP aggregation', () => {
     expect(vm.pricing.isGroupPackage).toBe(true);
   });
 
+  it('keeps draft option rows sellable but hides inactive and archived rows', () => {
+    const vm = buildViewModel(
+      {
+        id: 'tour-1',
+        slug: 'bosphorus',
+        title: 'Bosphorus Cruise',
+        price: 999,
+        pricingType: 'PER_PERSON',
+        tourOptions: [
+          {
+            id: 'draft-option',
+            title: 'Draft sellable option',
+            price: 150,
+            pricingType: 'PER_PERSON',
+            status: 'draft',
+            isDefault: true,
+            sortOrder: 0,
+          },
+          {
+            id: 'inactive-option',
+            title: 'Inactive option',
+            price: 100,
+            pricingType: 'PER_PERSON',
+            status: 'inactive',
+            sortOrder: 1,
+          },
+          {
+            id: 'archived-option',
+            title: 'Archived option',
+            price: 80,
+            pricingType: 'PER_PERSON',
+            status: 'archived',
+            sortOrder: 2,
+          },
+        ],
+      },
+      [],
+      [],
+      'tour-1',
+      text
+    );
+
+    expect(vm.options.map((option) => option.id)).toEqual(['draft-option']);
+    expect(vm.pricing.fromPrice).toBe(150);
+  });
+
   it('collapses duplicated daily run rows into one customer-facing option card', () => {
     const vm = buildViewModel(
       {

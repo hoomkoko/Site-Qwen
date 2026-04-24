@@ -1,5 +1,6 @@
 import { Prisma } from '@/generated/prisma';
 import type { PrismaClient } from '@/generated/prisma';
+import { hiddenTourOptionStatuses, mapTourOptionStatusToLiveStatus } from '@sealand/catalog-types';
 import { prisma } from '@/lib/prisma';
 import { sanitizeTourGalleryMediaSnapshot } from '@/lib/gallery-backed-assets';
 import { mergeCanonicalOptionContent } from '@/lib/canonical-tour-option';
@@ -59,11 +60,6 @@ function asJsonValue(value: unknown) {
   }
 
   return value as Prisma.InputJsonValue;
-}
-
-function mapOptionLiveStatus(value: unknown) {
-  const status = (asString(value) ?? '').toLowerCase();
-  return status === 'inactive' || status === 'archived' ? 'inactive' : 'active';
 }
 
 function buildTourCreateData(snapshot: Record<string, unknown>, tourId: string) {
@@ -199,7 +195,7 @@ function buildOptionCreateData(
         : Math.round(asNumber(snapshot.cancellationHrs) ?? 0),
     reserveNowPay: asBoolean(snapshot.reserveNowPay) ?? true,
     sortOrder: Math.max(0, Math.round(asNumber(snapshot.sortOrder) ?? 0)),
-    status: mapOptionLiveStatus(snapshot.status),
+    status: mapTourOptionStatusToLiveStatus(snapshot.status),
     languages: asStringArray(snapshot.languages),
     timeSlots: asStringArray(snapshot.timeSlots),
     summaryBullets: asStringArray(snapshot.summaryBullets),
@@ -237,7 +233,7 @@ function buildOptionUpdateData(snapshot: Record<string, unknown>) {
         : Math.round(asNumber(snapshot.cancellationHrs) ?? 0),
     reserveNowPay: asBoolean(snapshot.reserveNowPay) ?? true,
     sortOrder: Math.max(0, Math.round(asNumber(snapshot.sortOrder) ?? 0)),
-    status: mapOptionLiveStatus(snapshot.status),
+    status: mapTourOptionStatusToLiveStatus(snapshot.status),
     languages: asStringArray(snapshot.languages),
     timeSlots: asStringArray(snapshot.timeSlots),
     summaryBullets: asStringArray(snapshot.summaryBullets),
@@ -253,7 +249,7 @@ function buildOptionUpdateData(snapshot: Record<string, unknown>) {
 
 async function syncTourPricingFromOptions(tx: PrismaScope, tourId: string) {
   const options = await tx.tourOption.findMany({
-    where: { tourId, status: 'active' },
+    where: { tourId, status: { notIn: [...hiddenTourOptionStatuses] } },
     orderBy: [{ isDefault: 'desc' }, { isPopular: 'desc' }, { sortOrder: 'asc' }],
   });
 
@@ -284,7 +280,7 @@ async function syncTourPricingFromOptions(tx: PrismaScope, tourId: string) {
 
 async function normalizeDefaultOption(tx: PrismaScope, tourId: string) {
   const activeOptions = await tx.tourOption.findMany({
-    where: { tourId, status: 'active' },
+    where: { tourId, status: { notIn: [...hiddenTourOptionStatuses] } },
     orderBy: [{ isDefault: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
   });
 
@@ -299,7 +295,7 @@ async function normalizeDefaultOption(tx: PrismaScope, tourId: string) {
   }
 
   await tx.tourOption.updateMany({
-    where: { tourId, status: 'active' },
+    where: { tourId, status: { notIn: [...hiddenTourOptionStatuses] } },
     data: { isDefault: false },
   });
 

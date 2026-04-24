@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { isHiddenTourOptionStatus, isSellableTourOptionStatus } from '@sealand/catalog-types';
 
 import { StatusBadge } from '@/components/shell/status-badge';
 import { AvailabilityDerivedCalendar } from '@/components/studio/availability-derived-calendar';
@@ -37,7 +38,7 @@ const HORIZON_OPTIONS: { value: HorizonDays; label: string }[] = [
 
 function deriveOptionHealth(opt: TourStudioOptionCard, horizonDays: HorizonDays): OptionHealth {
   const calendar = deriveAvailabilityCalendar(opt, { days: horizonDays });
-  const isInactive = opt.status.toLowerCase() === 'inactive';
+  const isInactive = isHiddenTourOptionStatus(opt.status);
   const needsSchedule = !calendar.summary.hasRuleCoverage;
 
   const scheduleTone: HealthTone = isInactive ? 'watch' : needsSchedule ? 'blocked' : 'ready';
@@ -97,7 +98,7 @@ function OptionScheduleRow({
   const opt = health.option;
   return (
     <tr
-      data-inactive={opt.status.toLowerCase() === 'inactive' ? 'true' : undefined}
+      data-inactive={isHiddenTourOptionStatus(opt.status) ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
     >
       <td>
@@ -533,9 +534,9 @@ export function AvailabilityOperationsPanel({
     return healthMap.filter((h) => {
       switch (statusFilter) {
         case 'active':
-          return h.option.status.toLowerCase() !== 'inactive';
+          return isSellableTourOptionStatus(h.option.status);
         case 'inactive':
-          return h.option.status.toLowerCase() === 'inactive';
+          return isHiddenTourOptionStatus(h.option.status);
         case 'needs-schedule':
           return !h.calendar.summary.hasRuleCoverage;
         case 'sellable':
@@ -573,7 +574,7 @@ export function AvailabilityOperationsPanel({
   /* ─── Summary stats ──────────────────────────────────────────────────── */
 
   const stats = useMemo(() => {
-    const active = healthMap.filter((h) => h.option.status.toLowerCase() !== 'inactive');
+    const active = healthMap.filter((h) => isSellableTourOptionStatus(h.option.status));
     const ruleCovered = active.filter((h) => h.calendar.summary.hasRuleCoverage);
     const bookableToday = active.filter((h) => h.calendar.summary.bookableToday);
     const blockedDays = active.reduce((sum, h) => sum + h.calendar.summary.blockedDays, 0);
@@ -733,7 +734,7 @@ export function AvailabilityOperationsPanel({
         title="Schedule health"
         hideWhenClean
         issues={(() => {
-          const active = healthMap.filter((h) => h.option.status.toLowerCase() !== 'inactive');
+          const active = healthMap.filter((h) => isSellableTourOptionStatus(h.option.status));
           const needsSchedule = active.filter((h) => !h.calendar.summary.hasRuleCoverage);
           const notSellable = active.filter((h) => !h.sellable);
           const msgs: string[] = [];

@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from '@/generated/prisma';
+import { hiddenTourOptionStatuses, isSellableTourOptionStatus } from '@sealand/catalog-types';
 
 type PrismaScope = PrismaClient | Prisma.TransactionClient;
 type WeekdayCode = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU';
@@ -238,7 +239,7 @@ function hasScheduleSignals(
 function isOptionScheduledOnDate(option: OptionAvailabilitySource, dateKey: string) {
   const scheduleRules = asRecord(option.scheduleRules);
 
-  if (option.status.toLowerCase() !== 'active') {
+  if (!isSellableTourOptionStatus(option.status)) {
     return { scheduled: false, note: 'Option is inactive.' };
   }
 
@@ -354,7 +355,7 @@ function optionAvailabilityDedupeKey(option: OptionAvailabilitySource) {
 
 function optionPriority(option: OptionAvailabilitySource) {
   return (
-    (option.status.toLowerCase() === 'active' ? 100 : 0) +
+    (isSellableTourOptionStatus(option.status) ? 100 : 0) +
     (option.isDefault ? 20 : 0) +
     (option.isPopular ? 10 : 0) -
     (option.sortOrder ?? 0) / 1000
@@ -399,7 +400,7 @@ async function loadAvailabilityData(
       id: true,
       capacity: true,
       tourOptions: {
-        where: { status: 'active' },
+        where: { status: { notIn: [...hiddenTourOptionStatuses] } },
         select: {
           id: true,
           title: true,
