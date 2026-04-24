@@ -5,17 +5,48 @@ import React, { useState } from 'react';
 interface DatePickerProps {
   value: string;
   min: string;
+  max?: string | null;
+  blackoutDates?: Array<{ startDate: string; endDate: string | null }>;
   onChange: (d: string) => void;
   availableDays?: number[];
   inline?: boolean;
 }
 
-export function DatePicker({ value, min, onChange, availableDays, inline }: DatePickerProps) {
+function formatDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function dateKeyForDay(month: Date, day: number) {
+  return formatDateKey(new Date(month.getFullYear(), month.getMonth(), day));
+}
+
+function isBlackoutDate(
+  dateKey: string,
+  blackoutDates: Array<{ startDate: string; endDate: string | null }>
+) {
+  return blackoutDates.some((blackout) => {
+    const endDate = blackout.endDate || blackout.startDate;
+    return dateKey >= blackout.startDate && dateKey <= endDate;
+  });
+}
+
+export function DatePicker({
+  value,
+  min,
+  max,
+  blackoutDates = [],
+  onChange,
+  availableDays,
+  inline,
+}: DatePickerProps) {
   const [month, setMonth] = useState(() => {
     const d = value ? new Date(value + 'T00:00:00') : new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
-  const days = availableDays || [0, 1, 2, 3, 4, 5, 6];
+  const days = availableDays && availableDays.length > 0 ? availableDays : [0, 1, 2, 3, 4, 5, 6];
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const startDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
   const minDate = min ? new Date(min + 'T00:00:00') : null;
@@ -25,7 +56,10 @@ export function DatePicker({ value, min, onChange, availableDays, inline }: Date
 
   const isAvailable = (day: number) => {
     const dt = new Date(month.getFullYear(), month.getMonth(), day);
-    if (minDate && dt < minDate) return false;
+    const key = dateKeyForDay(month, day);
+    if (minDate && key < min) return false;
+    if (max && key > max) return false;
+    if (isBlackoutDate(key, blackoutDates)) return false;
     return days.includes(dt.getDay());
   };
   const isSelected = (day: number) => {

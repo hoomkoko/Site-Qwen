@@ -1,6 +1,11 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import React from 'react';
-import type { TourPdpViewModel, PdpAddon, TourOptionViewModel } from '../lib/pdp-view-model';
+import type {
+  TourPdpViewModel,
+  PdpAddon,
+  TourOptionViewModel,
+  PdpBlackoutDate,
+} from '../lib/pdp-view-model';
 
 export interface BookingCounts {
   adult: number;
@@ -13,6 +18,79 @@ function snapshotPopupPos(ref: React.RefObject<HTMLElement | null>): React.CSSPr
   if (!ref.current) return {};
   const r = ref.current.getBoundingClientRect();
   return { position: 'fixed', top: r.bottom + 8, left: r.left, width: r.width, zIndex: 100003 };
+}
+
+function localDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateKey(dateKey: string) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(year, (month || 1) - 1, day || 1);
+}
+
+function addDays(dateKey: string, days: number) {
+  const date = parseDateKey(dateKey);
+  date.setDate(date.getDate() + days);
+  return localDateKey(date);
+}
+
+function maxDateKey(...values: Array<string | null | undefined>) {
+  return (
+    values
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? localDateKey()
+  );
+}
+
+function isBlackoutDate(dateKey: string, blackoutDates: PdpBlackoutDate[]) {
+  return blackoutDates.some((blackout) => {
+    const endDate = blackout.endDate || blackout.startDate;
+    return dateKey >= blackout.startDate && dateKey <= endDate;
+  });
+}
+
+function isBookableDate(params: {
+  dateKey: string;
+  minDate: string;
+  maxDate: string | null;
+  availableDays: number[];
+  blackoutDates: PdpBlackoutDate[];
+}) {
+  if (params.dateKey < params.minDate) return false;
+  if (params.maxDate && params.dateKey > params.maxDate) return false;
+  if (isBlackoutDate(params.dateKey, params.blackoutDates)) return false;
+  if (!params.availableDays.length) return true;
+  return params.availableDays.includes(parseDateKey(params.dateKey).getDay());
+}
+
+function firstBookableDate(params: {
+  preferredDate: string;
+  minDate: string;
+  maxDate: string | null;
+  availableDays: number[];
+  blackoutDates: PdpBlackoutDate[];
+}) {
+  const start = maxDateKey(params.preferredDate, params.minDate);
+  for (let offset = 0; offset < 730; offset += 1) {
+    const candidate = addDays(start, offset);
+    if (
+      isBookableDate({
+        dateKey: candidate,
+        minDate: params.minDate,
+        maxDate: params.maxDate,
+        availableDays: params.availableDays,
+        blackoutDates: params.blackoutDates,
+      })
+    ) {
+      return candidate;
+    }
+  }
+  return start;
 }
 
 export interface UseBookingSelectionResult {
@@ -40,6 +118,10 @@ export interface UseBookingSelectionResult {
   // Derived data
   timeSlots: string[];
   availableLanguages: string[];
+  dateMin: string;
+  dateMax: string | null;
+  dateAvailableDays: number[];
+  dateBlackouts: PdpBlackoutDate[];
   totalPrice: number;
   addonsTotal: number;
 
@@ -63,7 +145,7 @@ export interface UseBookingSelectionResult {
 }
 
 export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSelectionResult {
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
 
   const [counts, setCounts] = useState<BookingCounts>({ adult: 2, child: 0, infant: 0, hours: 1 });
   const [bookDate, setBookDate] = useState(today);
@@ -128,6 +210,34 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
   const availableLanguages = activeOption?.languages?.length
     ? activeOption.languages
     : (vm?.guideInfo?.supportedLangs?.map((language) => language.language) ?? []);
+
+  const dateMin = maxDateKey(today, activeOption?.availableFrom, vm?.schedule.availableFrom);
+  const dateMax = activeOption?.availableUntil ?? vm?.schedule.availableUntil ?? null;
+  const dateAvailableDays = useMemo(
+    () =>
+      activeOption?.availableDays?.length
+        ? activeOption.availableDays
+        : (vm?.schedule.availableDays ?? []),
+    [activeOption, vm]
+  );
+  const dateBlackouts = useMemo(
+    () =>
+      activeOption?.blackoutDates?.length
+        ? activeOption.blackoutDates
+        : (vm?.schedule.blackoutDates ?? []),
+    [activeOption, vm]
+  );
+  const resolvedBookDate = useMemo(
+    () =>
+      firstBookableDate({
+        preferredDate: bookDate,
+        minDate: dateMin,
+        maxDate: dateMax,
+        availableDays: dateAvailableDays,
+        blackoutDates: dateBlackouts,
+      }),
+    [bookDate, dateMin, dateMax, dateAvailableDays, dateBlackouts]
+  );
 
   const updateCount = useCallback((type: string, inc: boolean) => {
     setCounts((prev) => {
@@ -223,7 +333,7 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
   return {
     counts,
     updateCount,
-    bookDate,
+    bookDate: resolvedBookDate,
     setBookDate,
     selectedOptionIdx,
     setSelectedOptionIdx,
@@ -240,6 +350,10 @@ export function useBookingSelection(vm: TourPdpViewModel | null): UseBookingSele
     setBookingAnswers,
     timeSlots,
     availableLanguages,
+    dateMin,
+    dateMax,
+    dateAvailableDays,
+    dateBlackouts,
     totalPrice,
     addonsTotal,
     guestsOpen,

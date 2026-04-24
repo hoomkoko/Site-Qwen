@@ -100,6 +100,11 @@ export interface PdpPolicySummary {
   reschedule: string | null;
 }
 
+export interface PdpBlackoutDate {
+  startDate: string;
+  endDate: string | null;
+}
+
 export interface TourOptionViewModel {
   id: string;
   title: string;
@@ -114,6 +119,7 @@ export interface TourOptionViewModel {
   isDefault: boolean;
   languages: string[];
   timeSlots: string[];
+  availableDays: number[];
   summaryBullets: string[];
   availabilityNote: string | null;
   cancellationHrs: number | null;
@@ -135,6 +141,9 @@ export interface TourOptionViewModel {
   logisticsMode: string | null;
   logisticsSummary: string | null;
   scheduleSummary: string | null;
+  availableFrom: string | null;
+  availableUntil: string | null;
+  blackoutDates: PdpBlackoutDate[];
   capacitySummary: string | null;
   cutoffLabel: string | null;
   addons: PdpAddon[];
@@ -232,6 +241,9 @@ export interface PdpAudioGuide {
 export interface PdpSchedule {
   availableDays: number[];
   slots: string[];
+  availableFrom: string | null;
+  availableUntil: string | null;
+  blackoutDates: PdpBlackoutDate[];
 }
 
 export interface PdpBookingQuestion {

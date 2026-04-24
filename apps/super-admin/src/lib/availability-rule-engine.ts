@@ -91,6 +91,7 @@ const DEFAULT_WINDOW_DAYS = 28;
 const JS_DAY_TO_WEEKDAY: WeekdayCode[] = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
 interface NormalizedRecurrence {
+  label: string | null;
   frequency: string;
   interval: number;
   daysOfWeek: WeekdayCode[];
@@ -278,6 +279,7 @@ function normalizeRecurrence(value: unknown): NormalizedRecurrence | null {
   }
 
   const frequency = asString(record.frequency) ?? 'manual';
+  const label = asString(record.label);
   const interval = asNumber(record.interval) ?? 1;
   const daysOfWeek = normalizeWeekdayCodes(record.daysOfWeek);
   const startDate = normalizeScheduleDate(record.startDate);
@@ -286,6 +288,7 @@ function normalizeRecurrence(value: unknown): NormalizedRecurrence | null {
 
   if (
     frequency === 'manual' &&
+    !label &&
     !daysOfWeek.length &&
     !startDate &&
     !endDate &&
@@ -295,6 +298,7 @@ function normalizeRecurrence(value: unknown): NormalizedRecurrence | null {
   }
 
   return {
+    label,
     frequency,
     interval: interval > 0 ? interval : 1,
     daysOfWeek,
@@ -371,6 +375,7 @@ function describeRecurrenceSummary(recurrence: NormalizedRecurrence | null) {
     recurrence.bookingCutoffHours !== null ? `cutoff ${recurrence.bookingCutoffHours}h` : null;
 
   return [
+    recurrence.label,
     describeRecurrenceFrequency(recurrence.frequency, recurrence.interval),
     daysSummary,
     dateWindow || null,

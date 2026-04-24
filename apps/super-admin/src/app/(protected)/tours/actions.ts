@@ -785,6 +785,7 @@ async function buildOptionPayload(formData: FormData) {
   const recurrenceFrequency = parseOptionalText(formData.get('recurrenceFrequency')) ?? 'manual';
   const recurrenceInterval = parseOptionalInteger(formData.get('recurrenceInterval'));
   const recurrenceDaysOfWeek = parseTokenList(formData.get('recurrenceDaysOfWeek'));
+  const scheduleDisplayName = parseOptionalText(formData.get('scheduleDisplayName'));
   const recurrenceStartDate = parseOptionalText(formData.get('recurrenceStartDate'));
   const recurrenceEndDate = parseOptionalText(formData.get('recurrenceEndDate'));
   const bookingCutoffHours = parseOptionalInteger(formData.get('bookingCutoffHours'));
@@ -980,6 +981,7 @@ async function buildOptionPayload(formData: FormData) {
     .filter((value): value is string => Boolean(value));
   const hasRecurrenceDetails =
     recurrenceFrequency !== 'manual' ||
+    scheduleDisplayName !== null ||
     recurrenceInterval !== null ||
     recurrenceDaysOfWeek.length > 0 ||
     recurrenceStartDate !== null ||
@@ -1038,6 +1040,7 @@ async function buildOptionPayload(formData: FormData) {
           timezone: scheduleTimezone,
           recurrence: hasRecurrenceDetails
             ? {
+                label: scheduleDisplayName,
                 frequency: recurrenceFrequency,
                 interval: recurrenceInterval,
                 daysOfWeek: recurrenceDaysOfWeek,
@@ -1078,6 +1081,7 @@ async function buildOptionPayload(formData: FormData) {
       },
       operations: {
         availabilityType,
+        scheduleDisplayName,
         timezone: scheduleTimezone,
         logisticsMode: logisticsMode ?? undefined,
         ageRangeIds,

@@ -61,9 +61,12 @@ export function TourBookingSidebar({
     setGuestsOpen,
     setDateOpen,
     setLangOpen,
+    dateMin,
+    dateMax,
+    dateAvailableDays,
+    dateBlackouts,
   } = booking;
 
-  const today = new Date().toISOString().split('T')[0];
   const effectivePricingType = activeOption?.pricingType || vm.pricing.pricingType;
   const activeDiscountPct = activeOption?.discountPct || 0;
   const trustSignals = [
@@ -323,7 +326,9 @@ export function TourBookingSidebar({
                   <div className="border-border bg-card w-72 overflow-hidden rounded-2xl border shadow-[var(--shadow-card)]">
                     <DatePicker
                       value={bookDate}
-                      min={today}
+                      min={dateMin}
+                      max={dateMax}
+                      blackoutDates={dateBlackouts}
                       inline={true}
                       onChange={(d) => {
                         setBookDate(d);
@@ -331,7 +336,7 @@ export function TourBookingSidebar({
                         setSelectedTime(null);
                         setDateOpen(false);
                       }}
-                      availableDays={vm.schedule.availableDays}
+                      availableDays={dateAvailableDays}
                     />
                   </div>
                 </div>

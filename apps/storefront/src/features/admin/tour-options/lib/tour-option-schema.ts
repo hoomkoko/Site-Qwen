@@ -58,6 +58,7 @@ export const optionScheduleRulesSchema = z
     timezone: z.string().trim().max(80).optional().nullable(),
     recurrence: z
       .object({
+        label: z.string().trim().max(160).optional().nullable(),
         frequency: z
           .enum(['manual', 'daily', 'weekly', 'selected_days', 'seasonal'])
           .default('manual'),

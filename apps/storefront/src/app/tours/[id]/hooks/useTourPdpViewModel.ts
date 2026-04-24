@@ -23,6 +23,7 @@ import type {
   PdpPolicySummary,
   PdpPricingTier,
   PdpTravelerPrice,
+  PdpBlackoutDate,
 } from '../lib/pdp-view-model';
 
 interface UseTourPdpViewModelResult {
@@ -275,6 +276,9 @@ function buildViewModel(
     schedule: {
       availableDays: deriveAvailableDays(defaultOption, raw),
       slots: deriveScheduleSlots(defaultOption, raw),
+      availableFrom: defaultOption?.availableFrom ?? null,
+      availableUntil: defaultOption?.availableUntil ?? null,
+      blackoutDates: defaultOption?.blackoutDates ?? [],
     },
     addons: mergeAddons(defaultOption?.addons ?? [], normalizeAddons(raw.addons)),
     bookingQuestions: mergeBookingQuestions(
@@ -304,6 +308,7 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
       const meetingOverride = asRecord(option.meetingOverride);
       const policyOverrides = asRecord(option.policyOverrides);
       const scheduleRules = asRecord(option.scheduleRules);
+      const recurrence = asRecord(scheduleRules?.recurrence);
       const capacityRules = asRecord(option.capacityRules);
       const travelerTypePricing = normalizeTravelerPricing(
         pricing?.travelerTypePricing,
@@ -346,6 +351,7 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
           ...asStringArray(option.timeSlots),
           ...extractWindowStartTimes(scheduleRules),
         ]),
+        availableDays: deriveAvailableDaysFromRules(scheduleRules),
         summaryBullets: asStringArray(option.summaryBullets),
         availabilityNote: asString(option.availabilityNote),
         cancellationHrs,
@@ -373,6 +379,9 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
           meetingOverride,
         }),
         scheduleSummary: buildScheduleSummary(scheduleRules, operations),
+        availableFrom: firstString(recurrence?.startDate),
+        availableUntil: firstString(recurrence?.endDate),
+        blackoutDates: normalizeBlackoutDates(scheduleRules?.blackoutDates),
         capacitySummary: buildCapacitySummary(capacityRules, logistics),
         cutoffLabel: buildCutoffLabel(asRecord(operations?.cutoff)),
         addons: normalizeAddons(guestExperience?.addons),
@@ -617,6 +626,19 @@ function normalizePickupAreas(raw: unknown): PdpPickupArea[] {
     .filter((area): area is PdpPickupArea => Boolean(area));
 }
 
+function normalizeBlackoutDates(raw: unknown): PdpBlackoutDate[] {
+  return asRecordArray(raw)
+    .map((blackout) => {
+      const startDate = firstString(blackout.startDate);
+      if (!startDate) return null;
+      return {
+        startDate,
+        endDate: firstString(blackout.endDate),
+      };
+    })
+    .filter(Boolean) as PdpBlackoutDate[];
+}
+
 function normalizeMeetingAddresses(
   raw: unknown,
   fallbackMeetingPoint?: unknown,
@@ -659,6 +681,7 @@ function buildScheduleSummary(
   const windows = asRecordArray(scheduleRules?.operatingWindows);
   const blackoutDates = asRecordArray(scheduleRules?.blackoutDates);
   const parts = [
+    firstString(recurrence?.label),
     firstString(operations?.availabilityType)
       ? labelize(firstString(operations?.availabilityType)!)
       : null,
@@ -835,15 +858,20 @@ function mergeBookingQuestions(primary: PdpBookingQuestion[], secondary: PdpBook
 }
 
 function deriveAvailableDays(option: TourOptionViewModel | null, raw: any): number[] {
-  const recurrenceDays = asStringArray(asRecord(option?.scheduleRules?.recurrence)?.daysOfWeek);
-  const windowDays = asRecordArray(option?.scheduleRules?.operatingWindows).flatMap((window) =>
+  const adminDays = option?.availableDays ?? [];
+  if (adminDays.length > 0) return adminDays;
+  return asNumberArray(raw.schedule?.days || raw.availableDays);
+}
+
+function deriveAvailableDaysFromRules(scheduleRules: Record<string, unknown> | null): number[] {
+  const recurrenceDays = asStringArray(asRecord(scheduleRules?.recurrence)?.daysOfWeek);
+  const windowDays = asRecordArray(scheduleRules?.operatingWindows).flatMap((window) =>
     asStringArray(window.daysOfWeek)
   );
   const adminDays = [...recurrenceDays, ...windowDays]
     .map((day) => WEEKDAY_NUMBERS[day])
     .filter((day): day is number => typeof day === 'number');
-  if (adminDays.length > 0) return Array.from(new Set(adminDays)).sort();
-  return asNumberArray(raw.schedule?.days || raw.availableDays);
+  return Array.from(new Set(adminDays)).sort();
 }
 
 function deriveScheduleSlots(option: TourOptionViewModel | null, raw: any): string[] {

@@ -163,6 +163,8 @@ function buildLiveSnapshotFromFormData(args: {
   const meetingAddressesCount = parseMeetingAddressRows(formData.get('meetingAddresses')).length;
   const languageCount = normalizeMultilineInput(formData.get('languages')).length;
   const hasRecurrence =
+    (typeof formData.get('scheduleDisplayName') === 'string' &&
+      (formData.get('scheduleDisplayName') as string).trim().length > 0) ||
     (typeof formData.get('recurrenceStartDate') === 'string' &&
       (formData.get('recurrenceStartDate') as string).trim().length > 0) ||
     (typeof formData.get('recurrenceEndDate') === 'string' &&
@@ -1544,6 +1546,7 @@ export function OptionStudioEditorForm({
                   name="scheduleDisplayName"
                   defaultValue={asString(recurrence?.label)}
                   placeholder="E.g. Summer, Weekends price..."
+                  onChange={markDirty}
                 />
               </label>
               <label className="field">
