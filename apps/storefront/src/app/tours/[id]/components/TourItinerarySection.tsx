@@ -38,9 +38,9 @@ export function TourItinerarySection({
 
   return (
     <TourSectionShell id="itinerary" title={uiText('itinerary', 'Itinerary')}>
-      <div className="grid gap-6 md:grid-cols-[minmax(0,0.9fr)_minmax(280px,1fr)] md:items-start">
+      <div className="grid gap-7 md:grid-cols-[minmax(0,0.92fr)_minmax(280px,1fr)] md:items-start">
         {/* Left: vertical timeline */}
-        <div ref={itineraryRef} className="relative order-2 w-full pl-8 md:order-1">
+        <div ref={itineraryRef} className="relative order-1 w-full pl-8">
           {/* Vertical connector line */}
           <div className="bg-border absolute top-2 bottom-2 left-[11px] w-0.5" />
           {visibleSteps.map((step, i) => (
@@ -92,7 +92,7 @@ export function TourItinerarySection({
         </div>
 
         {/* Right: map */}
-        <div className="tour-itinerary-map-panel border-border bg-muted relative order-1 flex h-[300px] flex-col overflow-hidden rounded-lg border md:order-2 md:h-auto md:min-h-[400px]">
+        <div className="tour-itinerary-map-panel border-border bg-muted relative order-2 flex h-[300px] flex-col overflow-hidden rounded-lg border md:h-auto md:min-h-[400px]">
           <div
             className="tour-itinerary-map-canvas min-h-0 flex-1"
             style={{ width: '100%', height: '100%' }}

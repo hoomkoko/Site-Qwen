@@ -17,9 +17,9 @@ interface TourSectionShellProps {
 }
 
 const densityMap: Record<SectionDensity, string> = {
-  tight: 'mb-5 pb-5',
-  default: 'mb-8 pb-8',
-  airy: 'mb-10 pb-10',
+  tight: 'py-6',
+  default: 'py-8',
+  airy: 'py-10',
 };
 
 export function TourSectionShell({
@@ -55,7 +55,7 @@ export function TourSectionShell({
           {children}
         </div>
       ) : (
-        <div className="grid gap-5 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8">
+        <div className="grid gap-4 md:grid-cols-[168px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[184px_minmax(0,1fr)]">
           {title ? (
             <SectionHeader title={title} icon={icon} description={description} action={action} />
           ) : (
@@ -82,11 +82,13 @@ function SectionHeader({
   return (
     <div className="flex items-start justify-between gap-4 md:pr-3">
       <div className="min-w-0">
-        <h2 className="text-foreground m-0 flex items-center gap-2 text-xl leading-tight font-black">
+        <h2 className="text-foreground m-0 flex items-center gap-2 text-sm leading-tight font-black tracking-[0.08em] uppercase">
           {icon ? <span className="text-marine shrink-0">{icon}</span> : null}
           {title}
         </h2>
-        {description && <p className="text-muted-foreground m-0 mt-2 text-sm">{description}</p>}
+        {description && (
+          <p className="text-muted-foreground m-0 mt-2 text-xs leading-relaxed">{description}</p>
+        )}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>

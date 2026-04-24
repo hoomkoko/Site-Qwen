@@ -35,14 +35,13 @@ export function TourSimilarExperiencesSection({
     return !r || r === key ? fallback : r;
   };
 
-  const similar = allTours
-    .filter((tour) => {
-      if (tour.id === currentId) return false;
-      const cat = typeof tour.category === 'string' ? tour.category : (tour.category?.name ?? '');
-      const loc = typeof tour.location === 'string' ? tour.location : (tour.location?.name ?? '');
-      return cat === currentCategory || loc === currentLocation;
-    })
-    .slice(0, 8);
+  const candidateTours = allTours.filter((tour) => String(tour.id) !== String(currentId));
+  const matchedSimilar = candidateTours.filter((tour) => {
+    const cat = typeof tour.category === 'string' ? tour.category : (tour.category?.name ?? '');
+    const loc = typeof tour.location === 'string' ? tour.location : (tour.location?.name ?? '');
+    return cat === currentCategory || loc === currentLocation;
+  });
+  const similar = (matchedSimilar.length > 0 ? matchedSimilar : candidateTours).slice(0, 8);
 
   if (!similar.length) return null;
 

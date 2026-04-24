@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { CheckCircle2, Languages, MapPin, ShieldCheck, Timer, Users } from 'lucide-react';
+import { TourSectionShell } from './TourSectionShell';
 import type { PdpSummary, TourOptionViewModel } from '../lib/pdp-view-model';
 
 interface TourValueSummaryProps {
@@ -60,35 +61,40 @@ export function TourValueSummary({ summary, activeOption, uiText }: TourValueSum
   ].filter((item): item is ValueFactRow => Boolean(item));
 
   if (factRows.length === 0) return null;
+  const visibleRows = factRows.slice(0, 6);
+  const lastDesktopRowStart =
+    visibleRows.length % 2 === 0 ? visibleRows.length - 2 : visibleRows.length - 1;
 
   return (
-    <section className="tour-pdp-section border-border mb-8 border-b pb-8" id="overview">
-      <div className="md:pl-[208px]">
-        <div className="border-border grid overflow-hidden rounded-lg border bg-white sm:grid-cols-2">
-          {factRows.map((row, index) => {
-            const isLastOdd = factRows.length % 2 === 1 && index === factRows.length - 1;
+    <TourSectionShell id="overview" title={uiText('at_a_glance', 'At a glance')} density="tight">
+      <div className="border-border grid border-y sm:grid-cols-2">
+        {visibleRows.map((row, index) => {
+          const isLeftColumn = index % 2 === 0;
+          const isLastMobileRow = index === visibleRows.length - 1;
+          const isLastDesktopRow = index >= lastDesktopRowStart;
 
-            return (
-              <div
-                key={`${row.label}-${row.value}`}
-                className={`border-border flex items-start gap-3 border-b p-4 last:border-b-0 ${
-                  isLastOdd ? 'sm:col-span-2' : 'sm:odd:border-r'
-                }`}
-              >
-                <span className="text-marine mt-0.5 shrink-0">{row.icon}</span>
-                <span>
-                  <span className="text-muted-foreground block text-xs font-semibold tracking-wide uppercase">
-                    {row.label}
-                  </span>
-                  <span className="text-foreground text-sm leading-relaxed font-semibold">
-                    {row.value}
-                  </span>
+          return (
+            <div
+              key={`${row.label}-${row.value}`}
+              className={`border-border flex min-h-[76px] items-start gap-3 border-b py-4 ${
+                isLastMobileRow ? 'border-b-0' : ''
+              } ${isLeftColumn ? 'sm:border-r sm:pr-5' : 'sm:pl-5'} ${
+                isLastDesktopRow ? 'sm:border-b-0' : ''
+              }`}
+            >
+              <span className="text-marine mt-0.5 shrink-0">{row.icon}</span>
+              <span className="min-w-0">
+                <span className="text-muted-foreground block text-[0.68rem] font-black tracking-[0.08em] uppercase">
+                  {row.label}
                 </span>
-              </div>
-            );
-          })}
-        </div>
+                <span className="text-foreground mt-1 block text-sm leading-relaxed font-semibold">
+                  {row.value}
+                </span>
+              </span>
+            </div>
+          );
+        })}
       </div>
-    </section>
+    </TourSectionShell>
   );
 }

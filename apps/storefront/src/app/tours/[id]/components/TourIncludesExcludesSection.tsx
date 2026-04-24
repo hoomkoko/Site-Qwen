@@ -20,19 +20,43 @@ export function TourIncludesExcludesSection({
 
   return (
     <TourSectionShell id="includes" title={uiText('includes', 'Includes')}>
-      <div className="grid gap-2">
-        {inclusions.map((item, i) => (
-          <div key={`included-${i}`} className="flex items-start gap-3 text-sm leading-relaxed">
-            <Check size={16} className="mt-0.5 shrink-0 text-[var(--color-success)]" />
-            <span>{humanizeLabel(item)}</span>
+      <div className="grid gap-8 md:grid-cols-2">
+        {inclusions.length > 0 ? (
+          <div>
+            <h3 className="text-foreground m-0 mb-4 text-sm font-black tracking-[0.06em] uppercase">
+              Included
+            </h3>
+            <div className="border-border border-t">
+              {inclusions.map((item, i) => (
+                <div
+                  key={`included-${i}`}
+                  className="border-border flex items-start gap-3 border-b py-3 text-sm leading-relaxed"
+                >
+                  <Check size={16} className="text-marine mt-0.5 shrink-0" />
+                  <span>{humanizeLabel(item)}</span>
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
-        {exclusions.map((item, i) => (
-          <div key={`excluded-${i}`} className="flex items-start gap-3 text-sm leading-relaxed">
-            <X size={16} className="mt-0.5 shrink-0 text-[var(--color-error)]" />
-            <span>{humanizeLabel(item)}</span>
+        ) : null}
+        {exclusions.length > 0 ? (
+          <div>
+            <h3 className="text-foreground m-0 mb-4 text-sm font-black tracking-[0.06em] uppercase">
+              Not included
+            </h3>
+            <div className="border-border border-t">
+              {exclusions.map((item, i) => (
+                <div
+                  key={`excluded-${i}`}
+                  className="border-border flex items-start gap-3 border-b py-3 text-sm leading-relaxed"
+                >
+                  <X size={16} className="text-muted-foreground mt-0.5 shrink-0" />
+                  <span>{humanizeLabel(item)}</span>
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
+        ) : null}
       </div>
     </TourSectionShell>
   );

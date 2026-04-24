@@ -52,24 +52,27 @@ export function TourMeetingSection({ meetingInfo, uiText }: TourMeetingSectionPr
 
   return (
     <TourSectionShell id="meeting" title={uiText('meeting_point', 'Meeting point')}>
-      <div className="grid gap-3">
+      <div className="border-border max-w-[760px] border-t">
         {locations.map((location) => (
           <a
             key={location.key}
             href={buildGoogleMapsUrl(location.address, location.lat, location.lng)}
             target="_blank"
             rel="noopener noreferrer"
-            className="border-border hover:border-marine/40 hover:bg-card flex items-start gap-3 rounded-lg border bg-white px-4 py-3 transition-colors"
+            className="border-border hover:bg-card flex items-start gap-3 border-b py-4 transition-colors"
             aria-label={`Open ${location.address} in Google Maps`}
           >
             <MapPin size={18} className="text-marine mt-0.5 shrink-0" />
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               {location.title ? (
                 <span className="text-foreground block text-sm font-bold">{location.title}</span>
               ) : null}
               <span className="text-foreground block text-sm leading-relaxed">
                 {location.address}
               </span>
+            </span>
+            <span className="text-marine shrink-0 text-xs font-bold tracking-[0.08em] uppercase">
+              Maps
             </span>
           </a>
         ))}

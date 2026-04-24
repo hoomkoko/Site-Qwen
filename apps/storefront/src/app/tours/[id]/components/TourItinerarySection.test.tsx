@@ -30,7 +30,7 @@ describe('TourItinerarySection', () => {
     expect(html).toContain('tour-itinerary-map-panel');
     expect(html).toContain('tour-itinerary-map-canvas min-h-0 flex-1');
     expect(html).toContain('style="width:100%;height:100%"');
-    expect(html).toContain('relative order-2 w-full');
+    expect(html).toContain('relative order-1 w-full');
   });
 
   it('removes the fallback overlay after the map is loaded', () => {

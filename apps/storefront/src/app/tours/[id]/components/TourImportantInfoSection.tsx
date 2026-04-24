@@ -38,13 +38,16 @@ function InfoGroup({ title, items, dotColor, icon }: InfoGroupProps) {
   if (!items.length) return null;
   return (
     <div>
-      <h3 className="text-foreground m-0 mb-3 flex items-center gap-2 text-sm font-bold">
+      <h3 className="text-foreground m-0 mb-3 flex items-center gap-2 text-sm font-black tracking-[0.06em] uppercase">
         {icon}
         {title}
       </h3>
-      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+      <ul className="border-border m-0 list-none border-t p-0">
         {items.map((item, i) => (
-          <li key={i} className="text-body flex items-start gap-2.5 text-sm leading-relaxed">
+          <li
+            key={i}
+            className="border-border text-body flex items-start gap-2.5 border-b py-3 text-sm leading-relaxed"
+          >
             <span
               className="mt-[0.35rem] h-2 w-2 shrink-0 rounded-full"
               style={{ background: dotColor }}
@@ -85,7 +88,7 @@ export function TourImportantInfoSection({
   return (
     <TourSectionShell id="important-info" title={uiText('important_info', 'Important info')}>
       {hasTopGrid && (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
           <InfoGroup
             title={uiText('what_to_bring', 'What to bring')}
             items={whatToBring}
@@ -109,14 +112,14 @@ export function TourImportantInfoSection({
 
       {knowBeforeYouGo.length > 0 && (
         <div className={hasTopGrid ? 'border-border mt-6 border-t pt-6' : ''}>
-          <h3 className="text-foreground m-0 mb-3 text-sm font-bold">
+          <h3 className="text-foreground m-0 mb-3 text-sm font-black tracking-[0.06em] uppercase">
             {uiText('know_before_you_go', 'Know before you go')}
           </h3>
-          <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          <ul className="border-border m-0 list-none border-t p-0">
             {knowBeforeYouGo.map((item, i) => (
               <li
                 key={i}
-                className="text-muted-foreground flex items-start gap-2.5 text-sm leading-relaxed"
+                className="border-border text-muted-foreground flex items-start gap-2.5 border-b py-3 text-sm leading-relaxed"
               >
                 <span className="mt-[0.35rem] h-2 w-2 shrink-0 rounded-full bg-[var(--border-strong)]" />
                 {humanizeLabel(item)}
@@ -132,7 +135,7 @@ export function TourImportantInfoSection({
             hasTopGrid || knowBeforeYouGo.length > 0 ? 'border-border mt-6 border-t pt-6' : ''
           }
         >
-          <h3 className="text-foreground m-0 mb-3 text-sm font-bold">
+          <h3 className="text-foreground m-0 mb-3 text-sm font-black tracking-[0.06em] uppercase">
             {uiText('guide_options', 'Guide options')}
           </h3>
           {guideInfo?.inPersonType === 'OFFICIAL' ? (

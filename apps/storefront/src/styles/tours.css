@@ -313,7 +313,7 @@
 
 .tour-pdp-shell {
   padding-top: calc(
-    1.75rem +
+    1.5rem +
       max(
         0px,
         calc(
@@ -413,7 +413,16 @@
   }
 
   .tour-pdp-shell {
-    padding-top: calc(var(--header-offset-mobile, var(--header-offset, 7rem)) + 1.25rem);
+    padding-top: calc(
+      1.25rem +
+        max(
+          0px,
+          calc(
+            var(--header-offset-mobile, var(--header-offset, var(--site-header-offset, 80px))) -
+              var(--site-header-offset, 80px)
+          )
+        )
+    );
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 

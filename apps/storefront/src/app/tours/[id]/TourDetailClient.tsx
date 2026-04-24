@@ -11,7 +11,7 @@ import ItineraryMap from '@/components/maps/ItineraryMap';
 import { toast } from '@/components/Toast';
 import { useHeaderOffset } from '@/hooks/useHeaderOffset';
 
-// ─── Extracted components ────────────────────────────────────────────────────
+// Extracted components
 import { TourPageHeader } from './components/TourPageHeader';
 import { TourMediaGallery } from './components/TourMediaGallery';
 import { TourBookingSidebar } from './components/TourBookingSidebar';
@@ -43,7 +43,7 @@ import {
   resolvePdpOptionPricing,
 } from './lib/pdp-booking';
 
-// ─── Hooks ──────────────────────────────────────────────────────────────────
+// Hooks
 import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
 import { useBookingSelection } from './hooks/useBookingSelection';
 import { useTourReviews } from './hooks/useTourReviews';
@@ -139,7 +139,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     [t]
   );
 
-  // ─── Data & Booking Hooks ──────────────────────────────────────────────────
+  // Data and booking hooks
   const { vm, loading, allTours } = useTourPdpViewModel(t, initialTour);
   const booking = useBookingSelection(vm);
   const {
@@ -155,7 +155,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     setSelectedTime,
   } = booking;
 
-  // ─── Availability state (lifted for cross-component sharing) ───────────────
+  // Availability state
   const [availabilityChecked, setAvailabilityChecked] = useState(false);
   const [availabilityChecking, setAvailabilityChecking] = useState(false);
   const [optionAvailability, setOptionAvailability] = useState<
@@ -394,21 +394,21 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     vm,
   ]);
 
-  // ─── Reviews hook ─────────────────────────────────────────────────────────
+  // Reviews hook
   const reviews = useTourReviews(vm?.identity.id ?? null, vm?.reviews);
 
-  // ─── Share modal state ─────────────────────────────────────────────────────
+  // Share modal state
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
 
-  // ─── Map state ─────────────────────────────────────────────────────────────
+  // Map state
   const [loadedItineraryMapKey, setLoadedItineraryMapKey] = useState<string | null>(null);
 
-  // ─── Itinerary animation ref ───────────────────────────────────────────────
+  // Itinerary animation ref
   const itineraryRef = useRef<HTMLDivElement>(null);
 
-  // ─── Body scroll lock ─────────────────────────────────────────────────────
+  // Body scroll lock
   useEffect(() => {
     const anyOpen =
       reviews.reviewLightboxOpen ||
@@ -431,10 +431,10 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     booking.langOpen,
   ]);
 
-  // ─── Header offset measurement ────────────────────────────────────────────
+  // Header offset measurement
   useHeaderOffset();
 
-  // ─── Escape for overlays ──────────────────────────────────────────────────
+  // Escape for overlays
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -445,7 +445,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     return () => window.removeEventListener('keydown', onEsc);
   }, [reviews]);
 
-  // ─── Itinerary animation ─────────────────────────────────────────────────
+  // Itinerary animation
   useEffect(() => {
     if (!itineraryRef.current) return;
     const observer = new IntersectionObserver(
@@ -464,7 +464,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     return () => observer.disconnect();
   }, [vm]);
 
-  // ─── Google Maps data (must be before conditional returns) ────────────────
+  // Google Maps data
   const normalizedStops = useMemo(() => vm?.itinerary ?? [], [vm]);
   const itineraryMapStops = useMemo(
     () =>
@@ -487,8 +487,8 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     [itineraryMapStops]
   );
 
-  // ─── Booking handler ─────────────────────────────────────────────────────
-  // ─── Booking handler with explicit option index (bypasses stale state) ───
+  // Booking handler
+  // Booking handler with explicit option index
   const handleBookingForOption = useCallback(
     async (optionIdx: number): Promise<boolean> => {
       if (!vm) return false;
@@ -557,7 +557,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     [vm, booking, addToCart, uiText, optionAvailability]
   );
 
-  // ─── Share helpers ────────────────────────────────────────────────────────
+  // Share helpers
   const currentUrl = typeof window !== 'undefined' ? `${window.location.origin}${pathname}` : '';
   const handleCopyLink = useCallback(() => {
     navigator.clipboard.writeText(currentUrl);
@@ -565,9 +565,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     setTimeout(() => setCopied(false), 2000);
   }, [currentUrl]);
 
-  // ═══════════════════════════════════════════════════════════════════════════
   // RENDER
-  // ═══════════════════════════════════════════════════════════════════════════
 
   if (loading) {
     return <TourPdpLoading message={uiText('loading', 'Loading experience...')} />;
@@ -623,7 +621,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
   return (
     <div className="tour-pdp-shell mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
-      {/* ─── Header: Breadcrumbs + Title + Trust Row + Actions ─── */}
+      {/* Header: breadcrumbs, title, trust row, and actions */}
       <TourPageHeader
         identity={vm.identity}
         trust={vm.trust}
@@ -637,7 +635,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         uiText={uiText}
       />
 
-      {/* ─── Hero Media Gallery ─── */}
+      {/* Hero media gallery */}
       <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
 
       <VideoModal
@@ -646,7 +644,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         onClose={() => setVideoModalOpen(false)}
       />
 
-      {/* ─── Two-column Layout ─── */}
+      {/* Two-column layout */}
       <TourPdpLayout
         sidebar={
           <TourBookingSidebar
@@ -665,7 +663,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           />
         }
       >
-        {/* ─── Short Description ─── */}
+        {/* Short description */}
         <TourShortDescriptionSection description={vm.identity.subtitle} />
 
         <TourValueSummary
@@ -674,7 +672,90 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           uiText={uiText}
         />
 
-        {/* ─── Tour Options (revealed after Check Availability) ─── */}
+        {/* Itinerary */}
+        {sp.itinerary && (
+          <TourItinerarySection
+            steps={itineraryItems}
+            mapNode={
+              itineraryMapStops.length > 0 ? (
+                <ItineraryMap
+                  stops={itineraryMapStops}
+                  onLoad={() => setLoadedItineraryMapKey(itineraryMapKey)}
+                />
+              ) : null
+            }
+            itineraryRef={itineraryRef}
+            mapLoaded={itineraryMapStops.length > 0 && loadedItineraryMapKey === itineraryMapKey}
+            uiText={uiText}
+          />
+        )}
+
+        {/* Highlights */}
+        {vm.content.highlights.length > 0 && (
+          <TourHighlightsSection highlights={vm.content.highlights} uiText={uiText} />
+        )}
+
+        {/* Full description */}
+        {vm.content.descriptionHtml && (
+          <TourDescriptionSection descriptionHtml={vm.content.descriptionHtml} uiText={uiText} />
+        )}
+
+        {/* Includes / excludes */}
+        {(vm.content.inclusions.length > 0 || vm.content.exclusions.length > 0) && (
+          <TourIncludesExcludesSection
+            inclusions={vm.content.inclusions}
+            exclusions={vm.content.exclusions}
+            uiText={uiText}
+          />
+        )}
+
+        {/* Meeting point */}
+        {sp.meeting && (
+          <TourMeetingSection
+            meetingInfo={{
+              pickupAreas: vm.logistics.pickupAreas.map((area) => ({
+                label: area.label,
+                address: area.address,
+              })),
+              meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
+                address: mp.address,
+                instructions: mp.instructions ?? undefined,
+                lat: mp.lat ?? undefined,
+                lng: mp.lng ?? undefined,
+              })),
+            }}
+            uiText={uiText}
+          />
+        )}
+
+        {/* Important information */}
+        {(sp.important || sp.guideOptions || sp.audioGuide) && (
+          <TourImportantInfoSection
+            whatToBring={vm.content.important.whatToBring}
+            notAllowed={vm.content.important.notAllowed}
+            notSuitableFor={vm.content.important.notSuitableFor}
+            knowBeforeYouGo={vm.content.important.knowBeforeYouGo}
+            guideInfo={vm.guideInfo}
+            audioGuide={vm.audioGuide}
+            uiText={uiText}
+          />
+        )}
+
+        {/* FAQs and policies */}
+        {sp.faqs && (
+          <TourSectionShell id="faqs" title={uiText('faqs', 'FAQs')}>
+            <div className="border-border border-t">
+              {vm.policyFaqs.map((item) => (
+                <div key={item.q} className="border-border border-b py-5">
+                  <h3 className="text-foreground m-0 mb-2 text-base font-black">{item.q}</h3>
+                  <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
+                </div>
+              ))}
+            </div>
+          </TourSectionShell>
+        )}
+
+        {/* Tour Options (revealed after Check Availability) */}
         {sp.options && availabilityChecked && (
           <TourOptionsSection
             vm={vm}
@@ -711,92 +792,9 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
             }}
           />
         )}
-
-        {/* ─── Highlights ─── */}
-        {vm.content.highlights.length > 0 && (
-          <TourHighlightsSection highlights={vm.content.highlights} uiText={uiText} />
-        )}
-
-        {/* ─── Full Description ─── */}
-        {vm.content.descriptionHtml && (
-          <TourDescriptionSection descriptionHtml={vm.content.descriptionHtml} uiText={uiText} />
-        )}
-
-        {/* ─── Includes / Excludes ─── */}
-        {(vm.content.inclusions.length > 0 || vm.content.exclusions.length > 0) && (
-          <TourIncludesExcludesSection
-            inclusions={vm.content.inclusions}
-            exclusions={vm.content.exclusions}
-            uiText={uiText}
-          />
-        )}
-
-        {/* ─── Meeting Point ─── */}
-        {sp.meeting && (
-          <TourMeetingSection
-            meetingInfo={{
-              pickupAreas: vm.logistics.pickupAreas.map((area) => ({
-                label: area.label,
-                address: area.address,
-              })),
-              meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
-                address: mp.address,
-                instructions: mp.instructions ?? undefined,
-                lat: mp.lat ?? undefined,
-                lng: mp.lng ?? undefined,
-              })),
-            }}
-            uiText={uiText}
-          />
-        )}
-
-        {/* ─── Itinerary ─── */}
-        {sp.itinerary && (
-          <TourItinerarySection
-            steps={itineraryItems}
-            mapNode={
-              itineraryMapStops.length > 0 ? (
-                <ItineraryMap
-                  stops={itineraryMapStops}
-                  onLoad={() => setLoadedItineraryMapKey(itineraryMapKey)}
-                />
-              ) : null
-            }
-            itineraryRef={itineraryRef}
-            mapLoaded={itineraryMapStops.length > 0 && loadedItineraryMapKey === itineraryMapKey}
-            uiText={uiText}
-          />
-        )}
-
-        {/* ─── Important Information ─── */}
-        {(sp.important || sp.guideOptions || sp.audioGuide) && (
-          <TourImportantInfoSection
-            whatToBring={vm.content.important.whatToBring}
-            notAllowed={vm.content.important.notAllowed}
-            notSuitableFor={vm.content.important.notSuitableFor}
-            knowBeforeYouGo={vm.content.important.knowBeforeYouGo}
-            guideInfo={vm.guideInfo}
-            audioGuide={vm.audioGuide}
-            uiText={uiText}
-          />
-        )}
-
-        {/* ─── FAQs & Policies ─── */}
-        {sp.faqs && (
-          <TourSectionShell id="faqs" title={uiText('faqs', 'FAQs')}>
-            <div className="border-border border-t">
-              {vm.policyFaqs.map((item) => (
-                <div key={item.q} className="border-border border-b py-5">
-                  <h3 className="text-foreground m-0 mb-2 text-base font-black">{item.q}</h3>
-                  <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
-                </div>
-              ))}
-            </div>
-          </TourSectionShell>
-        )}
       </TourPdpLayout>
 
-      {/* ─── Similar Experiences ─── */}
+      {/* Similar experiences */}
       <TourSimilarExperiencesSection
         allTours={allTours}
         currentId={vm.identity.id}
@@ -805,7 +803,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         t={t}
       />
 
-      {/* ─── Reviews Section ─── */}
+      {/* Reviews section */}
       <TourReviewsSection
         reviews={reviews.rawReviews}
         reviewCount={vm.trust.reviewCount}
@@ -818,14 +816,14 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         onReviewSubmitted={reviews.refreshRawReviews}
       />
 
-      {/* ─── Mobile Sticky Bottom Bar ─── */}
+      {/* Mobile sticky bottom bar */}
       <TourStickyMobileBar
         totalPrice={booking.totalPrice}
         fallbackPrice={vm.pricing.fromPrice}
         formatPrice={formatPrice}
       />
 
-      {/* ─── Review Lightbox ─── */}
+      {/* Review lightbox */}
       <ReviewLightbox
         open={reviews.reviewLightboxOpen}
         images={reviews.reviewLightboxImages}
@@ -835,7 +833,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         swipeHandlers={reviews.reviewSwipe}
       />
 
-      {/* ─── Share Modal ─── */}
+      {/* Share modal */}
       <ShareModal
         open={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
@@ -846,7 +844,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         uiText={uiText}
       />
 
-      {/* ─── WhatsApp Floating Button ─── */}
+      {/* WhatsApp floating button */}
       {process.env.NEXT_PUBLIC_WHATSAPP_NUMBER && (
         <a
           href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}`}
