@@ -166,6 +166,7 @@ export interface TourOptionViewModel {
 export interface ItineraryStopViewModel {
   title: string;
   description: string;
+  info?: string | null;
   duration: string;
   label: string;
   coords: [number, number] | null;

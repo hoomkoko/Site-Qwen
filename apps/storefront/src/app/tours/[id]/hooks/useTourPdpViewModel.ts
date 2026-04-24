@@ -451,15 +451,21 @@ function selectPricingOption(options: TourOptionViewModel[]) {
 
 function normalizeItinerary(raw: any[] | undefined): ItineraryStopViewModel[] {
   if (!Array.isArray(raw) || raw.length === 0) return [];
-  return raw.map((item: any, idx: number) => ({
-    title: humanizeLabel(String(item?.title || `Stop ${idx + 1}`)),
-    description: String(item?.description || item?.desc || '').trim(),
-    duration: humanizeLabel(String(item?.duration || 'Flexible')),
-    label: humanizeLabel(String(item?.type || 'Stop')),
-    coords:
-      item?.coords ||
-      (item?.lat !== undefined && item?.lng !== undefined ? [item.lat, item.lng] : null),
-  }));
+  return raw.map((item: any, idx: number) => {
+    const description = String(item?.description || item?.desc || item?.info || '').trim();
+    const info = String(item?.info || item?.description || item?.desc || '').trim();
+
+    return {
+      title: humanizeLabel(String(item?.title || `Stop ${idx + 1}`)),
+      description,
+      info: info || null,
+      duration: humanizeLabel(String(item?.duration || 'Flexible')),
+      label: humanizeLabel(String(item?.type || 'Stop')),
+      coords:
+        item?.coords ||
+        (item?.lat !== undefined && item?.lng !== undefined ? [item.lat, item.lng] : null),
+    };
+  });
 }
 
 function normalizeReviews(raw: any[]): ReviewViewModel[] {
