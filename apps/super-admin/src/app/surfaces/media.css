@@ -94,6 +94,11 @@
   object-fit: cover;
 }
 
+.media-library-thumb video[data-fit='contain'],
+.mpf-preview-video[data-fit='contain'] {
+  object-fit: contain;
+}
+
 .cp-media-asset-copy strong {
   display: block;
   font-size: 0.82rem;
@@ -2230,7 +2235,8 @@
 
 .mlbr-thumb {
   position: relative;
-  height: 130px;
+  aspect-ratio: 4 / 3;
+  height: auto;
   background: var(--surface-2);
   overflow: hidden;
 }

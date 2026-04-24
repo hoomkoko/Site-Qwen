@@ -20,6 +20,7 @@ export interface MediaImageProps {
   sizes?: string;
   priority?: boolean;
   ariaHidden?: boolean;
+  objectFit?: 'cover' | 'contain';
 }
 
 export function MediaImage({
@@ -31,6 +32,7 @@ export function MediaImage({
   sizes = '(max-width: 768px) 100vw, 33vw',
   priority = false,
   ariaHidden = false,
+  objectFit = 'cover',
 }: MediaImageProps) {
   const normalizedWidth = normalizeDimension(width, FALLBACK_WIDTH);
   const normalizedHeight = normalizeDimension(height, FALLBACK_HEIGHT);
@@ -48,7 +50,7 @@ export function MediaImage({
       style={{
         width: '100%',
         height: '100%',
-        objectFit: 'cover',
+        objectFit,
       }}
     />
   );

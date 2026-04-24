@@ -2,27 +2,24 @@
 
 import { useMemo, useState } from 'react';
 
-import { EmptyState, MediaImage } from '@/components/ui';
+import { EmptyState, MediaAssetPreview } from '@/components/ui';
 
 interface MediaLibraryReorderAsset {
   id: string;
   url: string;
   mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
   mimeType?: string | null;
+  width?: number | null;
+  height?: number | null;
+  aspectLabel?: string | null;
+  dominantOrientation?: string | null;
+  automation?: Record<string, unknown> | null;
   alt?: string | null;
   category?: string | null;
   heroReady: boolean;
   verticalReady: boolean;
   needsReview: boolean;
   isDeleted: boolean;
-}
-
-function isVideoAsset(asset: MediaLibraryReorderAsset) {
-  return (
-    asset.mediaType === 'VIDEO' ||
-    asset.mimeType?.toLowerCase().startsWith('video/') ||
-    /\.(mp4|mov|webm|ogg|ogv|m4v)(\?.*)?$/i.test(asset.url)
-  );
 }
 
 interface MediaLibraryReorderBoardProps {
@@ -159,15 +156,12 @@ export function MediaLibraryReorderBoard({ assets, action }: MediaLibraryReorder
               >
                 <div className="media-reorder-main">
                   <div className="media-reorder-thumb">
-                    {isVideoAsset(asset) ? (
-                      <video src={asset.url} muted playsInline preload="metadata" />
-                    ) : (
-                      <MediaImage
-                        src={asset.url}
-                        alt={asset.alt?.trim() || 'Media asset'}
-                        sizes="80px"
-                      />
-                    )}
+                    <MediaAssetPreview
+                      asset={asset}
+                      alt={asset.alt?.trim() || 'Media asset'}
+                      sizes="80px"
+                      surface="reorder-thumb"
+                    />
                   </div>
 
                   <div className="stack-row-copy">

@@ -13,6 +13,11 @@ import { randomBytes } from 'crypto';
 import { extname } from 'path';
 import sharp from 'sharp';
 
+import {
+  createImageDerivatives,
+  createVideoPosterDerivative,
+  deriveMediaShapeMetadata,
+} from '@/lib/media-derivatives';
 import { analyzeImageAutomation } from '@/lib/media-automation';
 import { writeUploadFile } from '@/lib/upload-storage';
 
@@ -47,6 +52,15 @@ function parseRequestedMediaType(formData: FormData, file: File): UploadMediaTyp
 
 function normalizeUploadExtension(fileName: string) {
   return extname(fileName || '').toLowerCase();
+}
+
+function parseOptionalPositiveNumber(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
 // POST /api/upload — admin: upload image file
@@ -129,27 +143,58 @@ export async function POST(req: NextRequest) {
 
     if (mediaType === 'VIDEO') {
       const outputFilename = `${hash}${extension}`;
+      const width = parseOptionalPositiveNumber(formData.get('videoWidth'));
+      const height = parseOptionalPositiveNumber(formData.get('videoHeight'));
+      const durationSeconds = parseOptionalPositiveNumber(formData.get('videoDuration'));
+      const shape = deriveMediaShapeMetadata({ width, height });
       await writeUploadFile(outputFilename, buffer);
+      const poster = await createVideoPosterDerivative({
+        baseFilename: outputFilename,
+        width,
+        height,
+        durationSeconds,
+        aspectLabel: shape.aspectLabel,
+        dominantOrientation: shape.dominantOrientation,
+      });
 
       const response = successResponse(
         {
           url: `/uploads/${outputFilename}`,
           filename: outputFilename,
           mediaType,
-          width: null,
-          height: null,
+          width,
+          height,
           fileSize: buffer.length,
           mimeType: file.type,
           uploadSource: 'admin-video-upload',
-          aspectRatio: null,
-          aspectLabel: null,
-          dominantOrientation: null,
+          aspectRatio: shape.aspectRatio,
+          aspectLabel: shape.aspectLabel,
+          dominantOrientation: shape.dominantOrientation,
           contentHash: null,
           perceptualHash: null,
           automation: {
             analyzedAt: new Date().toISOString(),
-            analysisVersion: 'video-upload-v1',
+            analysisVersion: 'video-upload-v2',
             mediaType,
+            durationSeconds,
+            heroSuitable: Boolean(
+              width &&
+              height &&
+              shape.aspectRatio !== null &&
+              width >= 1400 &&
+              height >= 800 &&
+              shape.aspectRatio >= 1.35 &&
+              shape.aspectRatio <= 2.4
+            ),
+            verticalSuitable: Boolean(
+              width &&
+              height &&
+              shape.aspectRatio !== null &&
+              width >= 800 &&
+              height >= 1400 &&
+              shape.aspectRatio <= 0.8
+            ),
+            poster,
             warnings: [],
           },
         },
@@ -193,6 +238,10 @@ export async function POST(req: NextRequest) {
     await writeUploadFile(outputFilename, optimized);
 
     const url = `/uploads/${outputFilename}`;
+    const derivatives = await createImageDerivatives({
+      buffer: optimized,
+      baseFilename: outputFilename,
+    });
     const automation = await analyzeImageAutomation({
       buffer: optimized,
       width: optimizedMetadata.width ?? null,
@@ -216,7 +265,10 @@ export async function POST(req: NextRequest) {
         dominantOrientation: automation.dominantOrientation,
         contentHash: automation.contentHash,
         perceptualHash: automation.perceptualHash,
-        automation: automation.automation,
+        automation: {
+          ...automation.automation,
+          derivatives,
+        },
       },
       201
     );

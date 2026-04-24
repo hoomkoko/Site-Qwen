@@ -1,11 +1,12 @@
 'use client';
 
-import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 
 import {
   uploadMediaQueueAction,
   type MediaUploadQueueState,
 } from '@/app/(protected)/media/actions';
+import { collectClientVideoUploadMetadata } from '@/lib/client-video-upload-metadata';
 import { formatFileSize } from '@/lib/format-helpers';
 
 const initialState: MediaUploadQueueState = {
@@ -70,9 +71,10 @@ function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
 }
 
 function MediaUploadQueueForm({ mediaType }: { mediaType: MediaUploadMode }) {
-  const [state, formAction] = useActionState(uploadMediaQueueAction, initialState);
+  const [state, setState] = useState(initialState);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, startUpload] = useTransition();
   const config = uploadModeConfig[mediaType];
   const uploadedSignatures = useMemo(
     () =>
@@ -116,8 +118,28 @@ function MediaUploadQueueForm({ mediaType }: { mediaType: MediaUploadMode }) {
 
   const failedItems = state.items.filter((item) => item.status === 'failed');
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (visibleQueuedFiles.length === 0) {
+      return;
+    }
+
+    const payload = new FormData(event.currentTarget);
+
+    startUpload(async () => {
+      if (mediaType === 'video') {
+        const metadata = await collectClientVideoUploadMetadata(visibleQueuedFiles);
+        payload.set('videoMetadata', JSON.stringify(metadata));
+      }
+
+      const result = await uploadMediaQueueAction(initialState, payload);
+      setState(result);
+    });
+  }
+
   return (
-    <form action={formAction} className="studio-form">
+    <form onSubmit={handleSubmit} className="studio-form">
       <div className="panel-head">
         <div>
           <span className="panel-kicker">{config.eyebrow}</span>
@@ -272,9 +294,13 @@ function MediaUploadQueueForm({ mediaType }: { mediaType: MediaUploadMode }) {
         <button
           type="submit"
           className="control-primary-link"
-          disabled={visibleQueuedFiles.length === 0}
+          disabled={visibleQueuedFiles.length === 0 || isUploading}
         >
-          {visibleQueuedFiles.length === 0 ? 'Queue files first' : 'Upload queued assets'}
+          {isUploading
+            ? 'Uploading...'
+            : visibleQueuedFiles.length === 0
+              ? 'Queue files first'
+              : 'Upload queued assets'}
         </button>
       </div>
     </form>

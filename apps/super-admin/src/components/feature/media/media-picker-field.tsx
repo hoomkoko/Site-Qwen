@@ -8,6 +8,8 @@ import {
   uploadMediaInlineAction,
   type MediaUploadQueueState,
 } from '@/app/(protected)/media/actions';
+import { MediaAssetPreview } from '@/components/ui';
+import { collectClientVideoUploadMetadata } from '@/lib/client-video-upload-metadata';
 
 export interface MediaPickerAsset {
   id: string;
@@ -16,6 +18,11 @@ export interface MediaPickerAsset {
   mimeType?: string | null;
   alt?: string | null;
   category?: string | null;
+  width?: number | null;
+  height?: number | null;
+  aspectLabel?: string | null;
+  dominantOrientation?: string | null;
+  automation?: Record<string, unknown> | null;
   heroReady: boolean;
   verticalReady: boolean;
   needsReview?: boolean;
@@ -511,6 +518,10 @@ export function MediaPickerField({
 
     startUpload(async () => {
       try {
+        if (mediaKind === 'video') {
+          const metadata = await collectClientVideoUploadMetadata(Array.from(files));
+          uploadForm.set('videoMetadata', JSON.stringify(metadata));
+        }
         const result = await uploadMediaInlineAction(initialUploadState, uploadForm);
         setUploadState(result);
         const [firstUploadedUrl] = uploadedAssetUrls(result);
@@ -597,13 +608,24 @@ export function MediaPickerField({
               allow="autoplay; encrypted-media; picture-in-picture; web-share"
             />
           ) : mediaKind === 'video' && (selectedAsset || isVideoUrl(url)) ? (
-            <video
-              src={url}
-              className="mpf-preview-video"
-              controls
-              playsInline
-              preload="metadata"
-            />
+            selectedAsset ? (
+              <MediaAssetPreview
+                asset={selectedAsset}
+                alt={previewLabel}
+                className="mpf-preview-video"
+                surface="picker-preview"
+                playback="player"
+                controls
+              />
+            ) : (
+              <video
+                src={url}
+                className="mpf-preview-video"
+                controls
+                playsInline
+                preload="metadata"
+              />
+            )
           ) : mediaKind === 'video' ? (
             <div className="mpf-preview-external">
               <strong>{videoSourceLabel}</strong>
@@ -812,22 +834,19 @@ export function MediaPickerField({
                     title={asset.alt ?? asset.id}
                   >
                     {mediaKind === 'video' || isVideoUrl(asset.url) ? (
-                      <video
-                        src={asset.url}
+                      <MediaAssetPreview
+                        asset={asset}
+                        alt={asset.alt ?? ''}
                         className="mpf-asset-video"
-                        muted
-                        playsInline
-                        preload="metadata"
+                        surface="picker-grid"
                       />
                     ) : (
-                      <Image
-                        src={asset.url}
+                      <MediaAssetPreview
+                        asset={asset}
                         alt={asset.alt ?? ''}
                         className="mpf-asset-img"
-                        unoptimized
-                        loading="lazy"
-                        width={320}
-                        height={180}
+                        sizes="(max-width: 1024px) 50vw, 160px"
+                        surface="picker-grid"
                       />
                     )}
                     <span className="mpf-asset-label">{asset.alt?.trim() || asset.id}</span>
@@ -949,6 +968,10 @@ export function MediaPickerMultiField({
 
     startUpload(async () => {
       try {
+        if (mediaKind === 'video') {
+          const metadata = await collectClientVideoUploadMetadata(Array.from(files));
+          uploadForm.set('videoMetadata', JSON.stringify(metadata));
+        }
         const result = await uploadMediaInlineAction(initialUploadState, uploadForm);
         setUploadState(result);
         const nextUploadedUrls = uploadedAssetUrls(result);
@@ -1037,12 +1060,30 @@ export function MediaPickerMultiField({
                             <DragHandleIcon />
                           </button>
                           {(asset ? isVideoAsset(asset) : isVideoUrl(url)) ? (
-                            <video
-                              src={url}
-                              className="mpf-chip-video"
-                              muted
-                              playsInline
-                              preload="metadata"
+                            asset ? (
+                              <MediaAssetPreview
+                                asset={asset}
+                                alt={assetLabel}
+                                className="mpf-chip-video"
+                                sizes="84px"
+                                surface="picker-chip"
+                              />
+                            ) : (
+                              <video
+                                src={url}
+                                className="mpf-chip-video"
+                                muted
+                                playsInline
+                                preload="metadata"
+                              />
+                            )
+                          ) : asset ? (
+                            <MediaAssetPreview
+                              asset={asset}
+                              alt=""
+                              className="mpf-chip-thumb"
+                              sizes="84px"
+                              surface="picker-chip"
                             />
                           ) : (
                             <Image
@@ -1227,22 +1268,19 @@ export function MediaPickerMultiField({
                       title={asset.alt ?? asset.id}
                     >
                       {isVideoAsset(asset) ? (
-                        <video
-                          src={asset.url}
+                        <MediaAssetPreview
+                          asset={asset}
+                          alt={asset.alt ?? ''}
                           className="mpf-asset-video"
-                          muted
-                          playsInline
-                          preload="metadata"
+                          surface="picker-grid"
                         />
                       ) : (
-                        <Image
-                          src={asset.url}
+                        <MediaAssetPreview
+                          asset={asset}
                           alt={asset.alt ?? ''}
                           className="mpf-asset-img"
-                          unoptimized
-                          loading="lazy"
-                          width={320}
-                          height={180}
+                          sizes="(max-width: 1024px) 50vw, 160px"
+                          surface="picker-grid"
                         />
                       )}
                       {selected ? <span className="mpf-asset-selected-mark">Selected</span> : null}

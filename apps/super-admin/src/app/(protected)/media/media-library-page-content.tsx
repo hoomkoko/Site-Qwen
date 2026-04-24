@@ -8,7 +8,7 @@ import {
   updateMediaReviewAction,
 } from '@/app/(protected)/media/actions';
 import { StatusBadge } from '@/components/shell/status-badge';
-import { ConfirmSubmitButton, MediaImage } from '@/components/ui';
+import { ConfirmSubmitButton, MediaAssetPreview } from '@/components/ui';
 import {
   ControlPageHeader,
   ControlSectionHeader,
@@ -54,52 +54,52 @@ function formatAssetMeta(image: MediaLibraryImage) {
   return `${mediaType} | ${dimensions} | ${sizeLabel} | ${category} | ${aspect}`;
 }
 
-function isVideoLibraryAsset(asset: {
-  mediaType?: string | null;
-  mimeType?: string | null;
-  url: string;
-}) {
-  return (
-    asset.mediaType === 'VIDEO' ||
-    asset.mimeType?.toLowerCase().startsWith('video/') ||
-    /\.(mp4|mov|webm|ogg|ogv|m4v)(\?.*)?$/i.test(asset.url)
-  );
-}
-
 function LibraryAssetPreview({
   asset,
   className,
   sizes,
   ariaHidden,
+  surface,
+  playback = 'still',
 }: {
-  asset: Pick<MediaLibraryImage, 'url' | 'alt' | 'width' | 'height' | 'mediaType' | 'mimeType'>;
+  asset: Pick<
+    MediaLibraryImage,
+    | 'url'
+    | 'alt'
+    | 'width'
+    | 'height'
+    | 'mediaType'
+    | 'mimeType'
+    | 'aspectLabel'
+    | 'dominantOrientation'
+    | 'automation'
+  >;
   className?: string;
   sizes?: string;
   ariaHidden?: boolean;
+  surface:
+    | 'browser-card'
+    | 'inspector'
+    | 'crop-preview'
+    | 'review-card'
+    | 'reorder-thumb'
+    | 'picker-grid'
+    | 'picker-chip'
+    | 'picker-preview'
+    | 'duplicate-card'
+    | 'parity-card';
+  playback?: 'still' | 'player';
 }) {
-  if (isVideoLibraryAsset(asset)) {
-    return (
-      <video
-        src={asset.url}
-        className={className}
-        muted
-        playsInline
-        preload="metadata"
-        controls={!ariaHidden}
-        aria-hidden={ariaHidden || undefined}
-      />
-    );
-  }
-
   return (
-    <MediaImage
-      src={asset.url}
+    <MediaAssetPreview
+      asset={asset}
       alt={asset.alt?.trim() || 'Media asset'}
-      width={asset.width}
-      height={asset.height}
       className={className}
       sizes={sizes}
       ariaHidden={ariaHidden}
+      surface={surface}
+      playback={playback}
+      controls={!ariaHidden}
     />
   );
 }
@@ -211,7 +211,12 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
     <div className="cp-media-inspector-stack">
       {/* Main thumbnail */}
       <div className="media-library-thumb">
-        <LibraryAssetPreview asset={asset} sizes="(max-width: 1024px) 100vw, 420px" />
+        <LibraryAssetPreview
+          asset={asset}
+          sizes="(max-width: 1024px) 100vw, 420px"
+          surface="inspector"
+          playback="player"
+        />
       </div>
 
       {/* Crop previews (P3-04): hero 16:9, card 4:3, vertical 9:16 */}
@@ -219,19 +224,19 @@ function AssetInspector({ asset }: { asset: MediaLibraryImage }) {
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">16:9 hero</span>
           <div className="ml-crop-preview" data-ratio="16-9">
-            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" />
+            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" surface="crop-preview" />
           </div>
         </div>
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">4:3 card</span>
           <div className="ml-crop-preview" data-ratio="4-3">
-            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" />
+            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" surface="crop-preview" />
           </div>
         </div>
         <div className="ml-crop-preview-wrap">
           <span className="ml-crop-label">9:16 vertical</span>
           <div className="ml-crop-preview" data-ratio="9-16">
-            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" />
+            <LibraryAssetPreview asset={asset} ariaHidden sizes="140px" surface="crop-preview" />
           </div>
         </div>
       </div>
@@ -414,6 +419,7 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
                 asset={left}
                 className="ml-dup-thumb"
                 sizes="(max-width: 1024px) 50vw, 220px"
+                surface="duplicate-card"
               />
               <div className="ml-dup-meta">
                 <strong>{left.alt?.trim() || left.id}</strong>
@@ -478,6 +484,7 @@ function DuplicatePairView({ images }: { images: MediaLibraryImage[] }) {
                   asset={right}
                   className="ml-dup-thumb"
                   sizes="(max-width: 1024px) 50vw, 220px"
+                  surface="duplicate-card"
                 />
                 <div className="ml-dup-meta">
                   <strong>{right.alt?.trim() || right.id}</strong>
@@ -736,6 +743,7 @@ export default async function MediaLibraryPageContent({
                         <LibraryAssetPreview
                           asset={image}
                           sizes="(max-width: 1024px) 50vw, 220px"
+                          surface="browser-card"
                         />
                       </div>
                       {density !== 'grid-only' && (

@@ -11,13 +11,17 @@ import {
   quickFlagMediaAction,
   updateMediaReviewAction,
 } from '@/app/(protected)/media/actions';
-import { MediaImage } from '@/components/ui';
+import { MediaAssetPreview } from '@/components/ui';
 
 interface ReviewAsset {
   id: string;
   url: string;
   mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
   mimeType?: string | null;
+  width?: number | null;
+  height?: number | null;
+  aspectLabel?: string | null;
+  dominantOrientation?: string | null;
   alt?: string | null;
   category?: string | null;
   author?: string | null;
@@ -36,14 +40,6 @@ interface ReviewAsset {
   automationSummary: string;
   statusLabel: string;
   statusTone: string;
-}
-
-function isVideoAsset(asset: ReviewAsset) {
-  return (
-    asset.mediaType === 'VIDEO' ||
-    asset.mimeType?.toLowerCase().startsWith('video/') ||
-    /\.(mp4|mov|webm|ogg|ogv|m4v)(\?.*)?$/i.test(asset.url)
-  );
 }
 
 interface MediaLibraryBatchReviewProps {
@@ -215,15 +211,12 @@ export function MediaLibraryBatchReview({ assets }: MediaLibraryBatchReviewProps
 
                 {/* Thumbnail */}
                 <div className="mlbr-thumb">
-                  {isVideoAsset(asset) ? (
-                    <video src={asset.url} muted playsInline preload="metadata" />
-                  ) : (
-                    <MediaImage
-                      src={asset.url}
-                      alt={asset.alt?.trim() || 'Media asset'}
-                      sizes="(max-width: 1024px) 50vw, 280px"
-                    />
-                  )}
+                  <MediaAssetPreview
+                    asset={asset}
+                    alt={asset.alt?.trim() || 'Media asset'}
+                    sizes="(max-width: 1024px) 50vw, 280px"
+                    surface="review-card"
+                  />
                   <div className="mlbr-quick-actions">
                     <form action={quickApproveMediaAction}>
                       <input type="hidden" name="imageId" value={asset.id} />

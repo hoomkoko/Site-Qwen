@@ -1,11 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MediaImage } from '@/components/ui';
+import { MediaAssetPreview } from '@/components/ui';
 
 interface MediaPickerParityAsset {
   id: string;
   url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | 'YOUTUBE_LINK';
+  mimeType?: string | null;
+  width?: number | null;
+  height?: number | null;
+  aspectLabel?: string | null;
+  dominantOrientation?: string | null;
+  automation?: Record<string, unknown> | null;
   alt?: string | null;
   category?: string | null;
   heroReady: boolean;
@@ -275,10 +282,11 @@ export function MediaPickerParityModal({ assets }: { assets: MediaPickerParityAs
                   >
                     <div>
                       <div className="media-picker-thumb">
-                        <MediaImage
-                          src={asset.url}
+                        <MediaAssetPreview
+                          asset={asset}
                           alt={asset.alt?.trim() || 'Media asset'}
                           sizes="(max-width: 1024px) 50vw, 160px"
+                          surface="parity-card"
                         />
                       </div>
                       <strong>{asset.alt?.trim() || asset.id}</strong>

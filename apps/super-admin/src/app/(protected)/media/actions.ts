@@ -88,6 +88,15 @@ interface GalleryImageResponse {
   usageSurfaces?: string[] | null;
 }
 
+interface ClientVideoUploadMetadata {
+  name: string;
+  size: number;
+  lastModified: number;
+  width?: number | null;
+  height?: number | null;
+  durationSeconds?: number | null;
+}
+
 function parseOptionalText(value: FormDataEntryValue | null) {
   if (typeof value !== 'string') return null;
   const normalized = value.trim();
@@ -108,6 +117,53 @@ function parseJsonRecord(value: FormDataEntryValue | null) {
   } catch {
     return null;
   }
+}
+
+function parseVideoUploadMetadata(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return [] as ClientVideoUploadMetadata[];
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) {
+      return [] as ClientVideoUploadMetadata[];
+    }
+
+    return parsed
+      .filter((entry): entry is Record<string, unknown> =>
+        Boolean(entry && typeof entry === 'object')
+      )
+      .map((entry) => ({
+        name: typeof entry.name === 'string' ? entry.name : '',
+        size: typeof entry.size === 'number' && Number.isFinite(entry.size) ? entry.size : 0,
+        lastModified:
+          typeof entry.lastModified === 'number' && Number.isFinite(entry.lastModified)
+            ? entry.lastModified
+            : 0,
+        width: typeof entry.width === 'number' && Number.isFinite(entry.width) ? entry.width : null,
+        height:
+          typeof entry.height === 'number' && Number.isFinite(entry.height) ? entry.height : null,
+        durationSeconds:
+          typeof entry.durationSeconds === 'number' && Number.isFinite(entry.durationSeconds)
+            ? entry.durationSeconds
+            : null,
+      }))
+      .filter((entry) => entry.name.length > 0 && entry.size > 0 && entry.lastModified > 0);
+  } catch {
+    return [] as ClientVideoUploadMetadata[];
+  }
+}
+
+function findVideoUploadMetadata(file: File, items: ClientVideoUploadMetadata[]) {
+  return (
+    items.find(
+      (item) =>
+        item.name === file.name &&
+        item.size === file.size &&
+        item.lastModified === file.lastModified
+    ) ?? null
+  );
 }
 
 function parseOrderedIds(formData: FormData, key: string) {
@@ -257,6 +313,11 @@ function toPickerAsset(asset: GalleryImageResponse) {
     mimeType: asset.mimeType ?? null,
     alt: asset.alt ?? null,
     category: asset.category ?? null,
+    width: asset.width ?? null,
+    height: asset.height ?? null,
+    aspectLabel: asset.aspectLabel ?? null,
+    dominantOrientation: asset.dominantOrientation ?? null,
+    automation: asset.automation ?? null,
     heroReady: hasHeroAutomation(asset, asset.automation),
     verticalReady: hasVerticalAutomation(asset, asset.automation),
     needsReview: needsMediaReview(asset),
@@ -277,12 +338,29 @@ async function uploadAndRegisterMediaFiles(input: {
   category: string | null;
   author: string | null;
   uploadSource: string;
+  videoMetadata?: ClientVideoUploadMetadata[];
 }) {
   const uploadResults = await Promise.allSettled(
     input.files.map(async (file) => {
       const uploadForm = new FormData();
       uploadForm.set('file', file);
       uploadForm.set('mediaType', input.mediaType.toLowerCase());
+
+      const videoMetadata = findVideoUploadMetadata(file, input.videoMetadata ?? []);
+      if (videoMetadata) {
+        if (typeof videoMetadata.width === 'number' && Number.isFinite(videoMetadata.width)) {
+          uploadForm.set('videoWidth', String(videoMetadata.width));
+        }
+        if (typeof videoMetadata.height === 'number' && Number.isFinite(videoMetadata.height)) {
+          uploadForm.set('videoHeight', String(videoMetadata.height));
+        }
+        if (
+          typeof videoMetadata.durationSeconds === 'number' &&
+          Number.isFinite(videoMetadata.durationSeconds)
+        ) {
+          uploadForm.set('videoDuration', String(videoMetadata.durationSeconds));
+        }
+      }
 
       const upload = await fetchAdminGateway<UploadResponse>('/api/upload', {
         method: 'POST',
@@ -370,6 +448,7 @@ export async function uploadMediaQueueAction(
   const categoryRaw = formData.get('category');
   const authorRaw = formData.get('author');
   const mediaType = parseUploadMediaType(formData.get('mediaType'), files);
+  const videoMetadata = parseVideoUploadMetadata(formData.get('videoMetadata'));
   const category =
     typeof categoryRaw === 'string' && categoryRaw.trim().length > 0 ? categoryRaw.trim() : null;
   const author =
@@ -380,6 +459,7 @@ export async function uploadMediaQueueAction(
     category,
     author,
     uploadSource: 'super-admin-upload-queue',
+    videoMetadata,
   });
 
   revalidateMediaLibraryPaths();
@@ -422,12 +502,14 @@ export async function uploadMediaInlineAction(
   const category = parseOptionalText(formData.get('category'));
   const author = parseOptionalText(formData.get('author'));
   const mediaType = parseUploadMediaType(formData.get('mediaType'), files);
+  const videoMetadata = parseVideoUploadMetadata(formData.get('videoMetadata'));
   const { processed, failed, items } = await uploadAndRegisterMediaFiles({
     files,
     mediaType,
     category,
     author,
     uploadSource: 'super-admin-inline-picker',
+    videoMetadata,
   });
 
   revalidateMediaLibraryPaths();
