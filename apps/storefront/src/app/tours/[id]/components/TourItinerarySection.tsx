@@ -38,29 +38,26 @@ export function TourItinerarySection({
 
   return (
     <TourSectionShell id="itinerary" title={uiText('itinerary', 'Itinerary')}>
-      <div className="grid gap-7 md:grid-cols-[minmax(0,0.92fr)_minmax(280px,1fr)] md:items-start">
-        {/* Left: vertical timeline */}
-        <div ref={itineraryRef} className="relative order-1 w-full pl-8">
-          {/* Vertical connector line */}
-          <div className="bg-border absolute top-2 bottom-2 left-[11px] w-0.5" />
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(240px,0.86fr)] md:items-start">
+        <div ref={itineraryRef} className="relative order-1 w-full pl-7">
+          <div className="bg-muted absolute top-2 bottom-2 left-[9px] w-px" />
           {visibleSteps.map((step, i) => (
             <div
               key={i}
               data-itinerary-step
-              className={`relative ${i < visibleSteps.length - 1 ? 'mb-8' : ''}`}
+              className={`relative ${i < visibleSteps.length - 1 ? 'mb-6' : ''}`}
             >
-              {/* Dot */}
-              <span className="border-marine bg-background absolute top-1 -left-[30px] flex h-6 w-6 items-center justify-center rounded-full border-2">
-                <span className="bg-marine h-2 w-2 shrink-0 rounded-full" />
+              <span className="bg-background absolute top-1 -left-[27px] flex h-5 w-5 items-center justify-center rounded-full">
+                <span className="bg-foreground h-2 w-2 shrink-0 rounded-full" />
               </span>
-              <h4 className="text-foreground m-0 text-base font-black">{step.title}</h4>
+              <h4 className="text-foreground m-0 text-sm font-black">{step.title}</h4>
               {step.description && (
-                <p className="text-muted-foreground mt-2 mb-0 text-sm leading-relaxed">
+                <p className="text-muted-foreground mt-1.5 mb-0 text-sm leading-relaxed">
                   {step.description}
                 </p>
               )}
               {(step.duration || step.label) && (
-                <p className="text-muted-foreground/70 mt-1.5 mb-0 flex items-center gap-1.5 text-xs">
+                <p className="text-muted-foreground/80 mt-1.5 mb-0 flex items-center gap-1.5 text-xs">
                   {step.duration && (
                     <>
                       <Clock size={11} /> {step.duration}
@@ -91,8 +88,7 @@ export function TourItinerarySection({
           )}
         </div>
 
-        {/* Right: map */}
-        <div className="tour-itinerary-map-panel border-border bg-muted relative order-2 flex h-[300px] flex-col overflow-hidden rounded-lg border md:h-auto md:min-h-[400px]">
+        <div className="tour-itinerary-map-panel bg-muted relative order-2 flex h-[260px] flex-col overflow-hidden rounded-xl md:h-auto md:min-h-[320px]">
           <div
             className="tour-itinerary-map-canvas min-h-0 flex-1"
             style={{ width: '100%', height: '100%' }}
@@ -101,7 +97,7 @@ export function TourItinerarySection({
           </div>
           {!mapLoaded && (
             <div className="absolute inset-0 z-10 flex items-center justify-center">
-              <div className="bg-background/90 max-w-[280px] rounded-lg p-5 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">
+              <div className="bg-background/90 max-w-[260px] rounded-xl p-4 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">
                 <Map size={40} className="text-marine mx-auto mb-2" />
                 <p className="text-foreground m-0 text-sm font-bold">Interactive Map</p>
                 <p className="text-muted-foreground mt-1 mb-0 text-xs">

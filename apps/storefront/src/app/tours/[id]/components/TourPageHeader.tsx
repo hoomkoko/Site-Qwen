@@ -53,7 +53,6 @@ export function TourPageHeader({
       ? { icon: <BadgeCheck size={15} />, label: summary.confirmationLabel }
       : null,
     summary.durationLabel ? { icon: <Clock3 size={15} />, label: summary.durationLabel } : null,
-    summary.pickupLabel ? { icon: <MapPin size={15} />, label: summary.pickupLabel } : null,
   ].filter((item): item is HeaderTrustFact => Boolean(item));
 
   return (

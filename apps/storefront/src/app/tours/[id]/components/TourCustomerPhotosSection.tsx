@@ -16,18 +16,23 @@ export function TourCustomerPhotosSection({ reviews, onOpen }: Props) {
 
   if (!photos.length) return null;
 
-  const visible = photos.slice(0, 9);
-  const overflow = photos.length - 9;
+  const visible = photos.slice(0, 5);
+  const overflow = photos.length - 5;
 
   return (
-    <div className="mb-8">
-      <h3 className="text-foreground mb-4 text-base font-black">From recent reviews</h3>
-      <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="mb-7">
+      <h3 className="text-foreground mb-3 text-sm font-black">Customer photos</h3>
+      <div className="grid h-[220px] grid-cols-4 grid-rows-2 gap-1 overflow-hidden rounded-xl sm:h-[260px]">
         {visible.map((url, i) => (
           <button
             key={i}
             type="button"
-            className="relative h-24 w-24 shrink-0 cursor-pointer overflow-hidden rounded-lg transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:outline-none"
+            className={[
+              'relative cursor-pointer overflow-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:outline-none',
+              i === 0 ? 'col-span-2 row-span-2' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             onClick={() => onOpen(photos, i)}
             aria-label={`Open photo ${i + 1}`}
           >
@@ -44,8 +49,8 @@ export function TourCustomerPhotosSection({ reviews, onOpen }: Props) {
         {overflow > 0 && (
           <button
             type="button"
-            className="bg-muted text-muted-foreground hover:bg-muted/70 flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sm font-bold transition-colors"
-            onClick={() => onOpen(photos, 9)}
+            className="bg-foreground/70 hover:bg-foreground/80 relative flex cursor-pointer items-center justify-center text-sm font-bold text-white transition-colors"
+            onClick={() => onOpen(photos, 5)}
             aria-label={`Show ${overflow} more photos`}
           >
             +{overflow}

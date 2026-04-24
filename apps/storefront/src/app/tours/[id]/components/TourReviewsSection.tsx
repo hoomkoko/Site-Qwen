@@ -34,19 +34,11 @@ export function TourReviewsSection({
   };
 
   return (
-    <section
-      id="reviews"
-      className="border-border border-t bg-[var(--bg-section-alt)]"
-      aria-labelledby="reviews-heading"
-    >
-      <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6">
-        {/* Section heading */}
-        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <section id="reviews" className="gyg-reviews-section" aria-labelledby="reviews-heading">
+      <div className="mx-auto max-w-[1120px] px-0 py-12 sm:py-14">
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-muted-foreground m-0 text-xs font-bold tracking-wide uppercase">
-              Guest feedback
-            </p>
-            <h2 id="reviews-heading" className="text-foreground m-0 text-2xl font-black">
+            <h2 id="reviews-heading" className="text-foreground m-0 text-xl font-black">
               {uiText('customer_reviews', 'Customer reviews')}
               <span className="text-muted-foreground ml-2 text-lg font-semibold">
                 ({reviewCount})
@@ -57,14 +49,11 @@ export function TourReviewsSection({
 
         {reviews.length > 0 ? (
           <>
-            {/* Customer photos strip */}
             <TourCustomerPhotosSection reviews={reviews} onOpen={onOpenImages} />
 
-            {/* Summary: big number + star bars */}
             <ReviewsSummary avgRating={avgRating} count={reviews.length} reviews={reviews} t={t} />
 
-            {/* Review cards */}
-            <div className="grid gap-3">
+            <div>
               {reviews.map((rev: any, idx: number) => (
                 <ReviewCard
                   key={rev.id || idx}
@@ -75,13 +64,12 @@ export function TourReviewsSection({
               ))}
             </div>
 
-            {/* Load more */}
             {reviewCount > reviews.length && (
-              <div className="mt-8">
+              <div className="mt-6">
                 <Button
                   variant="outline"
                   size="lg"
-                  className="rounded-full px-8"
+                  className="rounded-full px-7"
                   onClick={onLoadMore}
                 >
                   {uiText('show_all_reviews', `Show all ${reviewCount} reviews`).replace(

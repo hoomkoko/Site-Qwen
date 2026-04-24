@@ -17,9 +17,9 @@ interface TourSectionShellProps {
 }
 
 const densityMap: Record<SectionDensity, string> = {
-  tight: 'py-6',
-  default: 'py-8',
-  airy: 'py-10',
+  tight: 'py-5',
+  default: 'py-7',
+  airy: 'py-9',
 };
 
 export function TourSectionShell({
@@ -34,28 +34,23 @@ export function TourSectionShell({
   className,
 }: TourSectionShellProps) {
   return (
-    <section
-      id={id}
-      className={`tour-pdp-section ${densityMap[density]} ${
-        tone === 'plain' ? 'border-border border-b' : ''
-      } ${className ?? ''}`}
-    >
+    <section id={id} className={`tour-pdp-section ${densityMap[density]} ${className ?? ''}`}>
       {tone === 'carded' ? (
-        <Card className="rounded-lg p-4 shadow-[var(--shadow-card)]">
+        <Card className="rounded-xl p-5 shadow-none">
           {title ? (
             <SectionHeader title={title} icon={icon} description={description} action={action} />
           ) : null}
           {children}
         </Card>
       ) : tone === 'soft' ? (
-        <div className="rounded-lg bg-[var(--bg-section-alt)] p-4">
+        <div className="rounded-xl bg-[var(--bg-section-alt)] p-5">
           {title ? (
             <SectionHeader title={title} icon={icon} description={description} action={action} />
           ) : null}
           {children}
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-[168px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[184px_minmax(0,1fr)]">
+        <div className="grid gap-4 md:grid-cols-[150px_minmax(0,1fr)] md:gap-9 lg:grid-cols-[160px_minmax(0,1fr)]">
           {title ? (
             <SectionHeader title={title} icon={icon} description={description} action={action} />
           ) : (
@@ -80,14 +75,14 @@ function SectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 md:pr-3">
+    <div className="flex items-start justify-between gap-4 md:pr-2">
       <div className="min-w-0">
-        <h2 className="text-foreground m-0 flex items-center gap-2 text-sm leading-tight font-black tracking-[0.08em] uppercase">
+        <h2 className="text-foreground m-0 flex items-center gap-2 text-lg leading-tight font-black">
           {icon ? <span className="text-marine shrink-0">{icon}</span> : null}
           {title}
         </h2>
         {description && (
-          <p className="text-muted-foreground m-0 mt-2 text-xs leading-relaxed">{description}</p>
+          <p className="text-muted-foreground m-0 mt-2 text-sm leading-relaxed">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

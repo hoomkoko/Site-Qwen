@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { TourSectionShell } from './TourSectionShell';
 
 interface TourShortDescriptionSectionProps {
   description: string | null;
@@ -11,10 +10,10 @@ export function TourShortDescriptionSection({ description }: TourShortDescriptio
   if (!description) return null;
 
   return (
-    <TourSectionShell id="short-description" title="Overview" density="tight">
-      <p className="text-foreground m-0 max-w-[760px] text-lg leading-8 font-medium sm:text-xl sm:leading-9">
+    <section id="short-description" className="tour-pdp-section gyg-short-description py-5">
+      <p className="text-foreground m-0 max-w-[760px] text-base leading-7 font-semibold">
         {description}
       </p>
-    </TourSectionShell>
+    </section>
   );
 }

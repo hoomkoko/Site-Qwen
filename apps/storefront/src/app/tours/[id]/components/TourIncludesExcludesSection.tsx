@@ -20,19 +20,16 @@ export function TourIncludesExcludesSection({
 
   return (
     <TourSectionShell id="includes" title={uiText('includes', 'Includes')}>
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="grid max-w-[760px] gap-5">
         {inclusions.length > 0 ? (
           <div>
-            <h3 className="text-foreground m-0 mb-4 text-sm font-black tracking-[0.06em] uppercase">
-              Included
-            </h3>
-            <div className="border-border border-t">
+            <div className="grid gap-2">
               {inclusions.map((item, i) => (
                 <div
                   key={`included-${i}`}
-                  className="border-border flex items-start gap-3 border-b py-3 text-sm leading-relaxed"
+                  className="text-foreground flex items-start gap-3 text-sm leading-relaxed"
                 >
-                  <Check size={16} className="text-marine mt-0.5 shrink-0" />
+                  <Check size={16} className="mt-0.5 shrink-0 text-[var(--color-success)]" />
                   <span>{humanizeLabel(item)}</span>
                 </div>
               ))}
@@ -41,16 +38,14 @@ export function TourIncludesExcludesSection({
         ) : null}
         {exclusions.length > 0 ? (
           <div>
-            <h3 className="text-foreground m-0 mb-4 text-sm font-black tracking-[0.06em] uppercase">
-              Not included
-            </h3>
-            <div className="border-border border-t">
+            <h3 className="text-foreground m-0 mb-3 text-sm font-black">Not included</h3>
+            <div className="grid gap-2">
               {exclusions.map((item, i) => (
                 <div
                   key={`excluded-${i}`}
-                  className="border-border flex items-start gap-3 border-b py-3 text-sm leading-relaxed"
+                  className="text-foreground flex items-start gap-3 text-sm leading-relaxed"
                 >
-                  <X size={16} className="text-muted-foreground mt-0.5 shrink-0" />
+                  <X size={16} className="mt-0.5 shrink-0 text-[var(--color-error)]" />
                   <span>{humanizeLabel(item)}</span>
                 </div>
               ))}

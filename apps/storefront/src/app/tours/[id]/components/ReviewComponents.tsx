@@ -57,11 +57,13 @@ interface ReviewsSummaryProps {
 }
 
 export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryProps) {
+  const featuredReview = reviews.find((review) => review?.content || review?.text);
+  const featuredText = featuredReview?.content || featuredReview?.text || '';
+
   return (
-    <div className="border-border bg-card mb-8 grid gap-6 rounded-lg border p-4 sm:grid-cols-[180px_1fr]">
-      {/* Left: big number + stars + count */}
+    <div className="mb-8 grid gap-7 sm:grid-cols-[180px_minmax(0,1fr)]">
       <div>
-        <div className="text-foreground text-5xl leading-none font-black">{avgRating}</div>
+        <div className="text-foreground text-4xl leading-none font-black">{avgRating}</div>
         <RenderStars rating={Number(avgRating)} className="flex gap-0.5 text-amber-400" size={16} />
         <p className="text-muted-foreground mt-2 text-sm">
           {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
@@ -70,28 +72,48 @@ export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryP
         </p>
       </div>
 
-      {/* Right: star bars */}
-      <div className="flex min-w-[200px] flex-1 flex-col justify-center gap-2">
-        {[5, 4, 3, 2, 1].map((star) => {
-          const pct =
-            count > 0
-              ? Math.round(
-                  (reviews.filter((r) => Math.round(r.overallRating) === star).length / count) * 100
-                )
-              : 0;
-          return (
-            <div key={star} className="flex items-center gap-3">
-              <span className="w-3 text-right text-sm font-bold text-slate-500">{star}</span>
-              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-amber-400 transition-[width] duration-500 ease-out"
-                  style={{ width: `${pct}%` }}
-                />
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,0.8fr)]">
+        <div className="flex min-w-[200px] flex-1 flex-col justify-center gap-2">
+          {[5, 4, 3, 2, 1].map((star) => {
+            const pct =
+              count > 0
+                ? Math.round(
+                    (reviews.filter((r) => Math.round(r.overallRating) === star).length / count) *
+                      100
+                  )
+                : 0;
+            return (
+              <div key={star} className="flex items-center gap-3">
+                <span className="w-3 text-right text-sm font-bold text-slate-500">{star}</span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-amber-400 transition-[width] duration-500 ease-out"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <span className="w-8 text-xs text-slate-400">{pct}%</span>
               </div>
-              <span className="w-8 text-xs text-slate-400">{pct}%</span>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+        <div className="rounded-xl bg-[var(--bg-section-alt)] p-4">
+          <h3 className="text-foreground m-0 mb-2 text-sm font-black">What travelers are saying</h3>
+          {featuredText ? (
+            <p className="text-muted-foreground m-0 line-clamp-3 text-sm leading-relaxed">
+              {featuredText}
+            </p>
+          ) : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {['Guide', 'Value', 'Service', 'Organization'].map((label) => (
+              <span
+                key={label}
+                className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[var(--text-body)]"
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -132,9 +154,9 @@ export function ReviewCard({ review: rev, index, onOpenImages }: ReviewCardProps
   const avatarColor = textPalette[index % textPalette.length];
 
   return (
-    <div className="border-border rounded-lg border bg-white p-5">
+    <article className="border-border border-t py-5">
       {/* Header: avatar + name/date + stars */}
-      <div className="mb-4 flex items-start justify-between">
+      <div className="mb-3 flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <div
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-black"
@@ -143,14 +165,10 @@ export function ReviewCard({ review: rev, index, onOpenImages }: ReviewCardProps
             {initials}
           </div>
           <div>
-            <div className="text-foreground text-[0.9375rem] font-bold">
+            <div className="text-foreground text-sm font-bold">
               {rev.user?.name || rev.userName || 'Guest'}
             </div>
-            {subLabel && (
-              <div className="mt-0.5 text-[0.6875rem] font-bold tracking-[0.06em] text-slate-400 uppercase">
-                {subLabel}
-              </div>
-            )}
+            {subLabel && <div className="text-muted-foreground mt-0.5 text-xs">{subLabel}</div>}
           </div>
         </div>
         <RenderStars
@@ -161,7 +179,7 @@ export function ReviewCard({ review: rev, index, onOpenImages }: ReviewCardProps
       </div>
 
       {/* Review text — italic with outer quotes */}
-      <p className="mb-4 text-[0.9375rem] leading-[1.7] text-slate-600">
+      <p className="mb-4 max-w-[760px] text-sm leading-[1.7] text-slate-600">
         {rev.content || rev.text}
       </p>
 
@@ -228,7 +246,7 @@ export function ReviewCard({ review: rev, index, onOpenImages }: ReviewCardProps
           <p className="text-muted-foreground m-0 text-sm leading-relaxed">{rev.adminReply}</p>
         </div>
       )}
-    </div>
+    </article>
   );
 }
 

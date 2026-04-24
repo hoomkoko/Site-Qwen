@@ -1,7 +1,16 @@
 'use client';
 
 import React from 'react';
-import { CheckCircle2, Languages, MapPin, ShieldCheck, Timer, Users } from 'lucide-react';
+import {
+  BadgeCheck,
+  CalendarDays,
+  CheckCircle2,
+  Languages,
+  MapPin,
+  ShieldCheck,
+  Timer,
+  Users,
+} from 'lucide-react';
 import { TourSectionShell } from './TourSectionShell';
 import type { PdpSummary, TourOptionViewModel } from '../lib/pdp-view-model';
 
@@ -20,6 +29,13 @@ export function TourValueSummary({ summary, activeOption, uiText }: TourValueSum
   const logisticsValue = activeOption?.logisticsSummary || summary.pickupLabel;
 
   const factRows: ValueFactRow[] = [
+    summary.cancellationLabel
+      ? {
+          icon: <ShieldCheck size={18} />,
+          label: uiText('free_cancellation', 'Free cancellation'),
+          value: summary.cancellationLabel,
+        }
+      : null,
     summary.durationLabel
       ? {
           icon: <Timer size={17} />,
@@ -27,18 +43,18 @@ export function TourValueSummary({ summary, activeOption, uiText }: TourValueSum
           value: summary.durationLabel,
         }
       : null,
+    summary.ticketTypeLabel
+      ? {
+          icon: <CalendarDays size={17} />,
+          label: uiText('ticket_type', 'Ticket type'),
+          value: summary.ticketTypeLabel,
+        }
+      : null,
     languageValue
       ? {
           icon: <Languages size={17} />,
-          label: uiText('language', 'Language'),
+          label: uiText('guide_language', 'Guide language'),
           value: languageValue,
-        }
-      : null,
-    summary.cancellationLabel
-      ? {
-          icon: <ShieldCheck size={17} />,
-          label: uiText('cancellation', 'Cancellation'),
-          value: summary.cancellationLabel,
         }
       : null,
     logisticsValue
@@ -58,42 +74,36 @@ export function TourValueSummary({ summary, activeOption, uiText }: TourValueSum
           value: summary.confirmationLabel,
         }
       : null,
+    activeOption?.skipTheLineLabel
+      ? {
+          icon: <BadgeCheck size={17} />,
+          label: uiText('skip_the_line', 'Skip the line'),
+          value: activeOption.skipTheLineLabel,
+        }
+      : null,
   ].filter((item): item is ValueFactRow => Boolean(item));
 
   if (factRows.length === 0) return null;
   const visibleRows = factRows.slice(0, 6);
-  const lastDesktopRowStart =
-    visibleRows.length % 2 === 0 ? visibleRows.length - 2 : visibleRows.length - 1;
 
   return (
-    <TourSectionShell id="overview" title={uiText('at_a_glance', 'At a glance')} density="tight">
-      <div className="border-border grid border-y sm:grid-cols-2">
-        {visibleRows.map((row, index) => {
-          const isLeftColumn = index % 2 === 0;
-          const isLastMobileRow = index === visibleRows.length - 1;
-          const isLastDesktopRow = index >= lastDesktopRowStart;
-
-          return (
-            <div
-              key={`${row.label}-${row.value}`}
-              className={`border-border flex min-h-[76px] items-start gap-3 border-b py-4 ${
-                isLastMobileRow ? 'border-b-0' : ''
-              } ${isLeftColumn ? 'sm:border-r sm:pr-5' : 'sm:pl-5'} ${
-                isLastDesktopRow ? 'sm:border-b-0' : ''
-              }`}
-            >
-              <span className="text-marine mt-0.5 shrink-0">{row.icon}</span>
-              <span className="min-w-0">
-                <span className="text-muted-foreground block text-[0.68rem] font-black tracking-[0.08em] uppercase">
-                  {row.label}
-                </span>
-                <span className="text-foreground mt-1 block text-sm leading-relaxed font-semibold">
-                  {row.value}
-                </span>
+    <TourSectionShell
+      id="overview"
+      title={uiText('about_this_activity', 'About this activity')}
+      density="tight"
+    >
+      <div className="grid max-w-[760px] gap-5">
+        {visibleRows.map((row) => (
+          <div key={`${row.label}-${row.value}`} className="flex items-start gap-3">
+            <span className="text-foreground mt-0.5 shrink-0">{row.icon}</span>
+            <span className="min-w-0">
+              <span className="text-foreground block text-sm font-black">{row.label}</span>
+              <span className="text-muted-foreground mt-0.5 block text-sm leading-relaxed">
+                {row.value}
               </span>
-            </div>
-          );
-        })}
+            </span>
+          </div>
+        ))}
       </div>
     </TourSectionShell>
   );

@@ -111,39 +111,35 @@ export function TourBookingSidebar({
   });
 
   return (
-    <div className="grid gap-3">
+    <div className="gyg-booking-stack">
       <div
-        className="border-border bg-card rounded-lg border p-4 shadow-[var(--shadow-card)]"
+        className="gyg-booking-card border-border bg-card rounded-xl border p-4 shadow-[0_10px_26px_rgba(49,66,76,0.08)]"
         data-booking-card
       >
-        <div className="border-border border-b pb-4">
+        <div className="mb-4">
           <div className="mb-1 flex items-center justify-between gap-3">
-            <span className="text-muted-foreground text-xs font-bold tracking-wide uppercase">
-              From
-            </span>
+            <span className="text-muted-foreground text-sm">{uiText('from', 'From')}</span>
             {lowestOffer?.option.isPopular ? (
               <span className="bg-coral/10 text-coral rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold">
-                Likely to sell out
+                {uiText('popular', 'Popular')}
               </span>
             ) : null}
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <span className="text-foreground text-3xl leading-none font-black">
-              {formatPrice(fromDisplay.totalPrice)}
-            </span>
             {fromDisplay.hasDiscount ? (
-              <span className="text-muted-foreground pb-0.5 text-sm line-through">
+              <span className="text-muted-foreground pb-1 text-sm line-through">
                 {formatPrice(fromDisplay.baseTotalPrice)}
               </span>
             ) : null}
+            <span className="text-foreground text-[2rem] leading-none font-black">
+              {formatPrice(fromDisplay.totalPrice)}
+            </span>
+            <span className="text-muted-foreground pb-1 text-sm">{fromUnitLabel}</span>
           </div>
-          <p className="text-muted-foreground m-0 mt-1 text-xs">
-            Lowest available for {fromQuantityLabel}
-            {fromUnitLabel !== '/ person' ? ` ${fromUnitLabel}` : ''}
-          </p>
+          <p className="text-muted-foreground m-0 mt-1 text-xs">{fromQuantityLabel}</p>
         </div>
 
-        <div className="mt-4 grid gap-2">
+        <div className="grid gap-2">
           <button
             type="button"
             ref={guestsPillRef}
@@ -322,7 +318,7 @@ export function TourBookingSidebar({
 
         <button
           type="button"
-          className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-lg py-3 text-base font-bold text-white shadow-md transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+          className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-lg py-3 text-base font-bold text-white shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-70"
           disabled={availabilityChecking}
           onClick={onAvailabilityCheck}
         >
@@ -334,7 +330,7 @@ export function TourBookingSidebar({
         </button>
 
         {availabilityChecked ? (
-          <div className="border-border mt-4 border-t pt-4">
+          <div className="mt-4 rounded-lg bg-[var(--bg-section-alt)] p-3">
             {activeOption ? (
               <p className="text-muted-foreground m-0 mb-2 line-clamp-1 text-xs">
                 Selected:{' '}
@@ -347,9 +343,36 @@ export function TourBookingSidebar({
             </div>
           </div>
         ) : null}
-      </div>
 
-      <TourBookingPolicyCard rows={bookingPolicyRows} />
+        {bookingPolicyRows.length > 0 ? (
+          <div className="mt-4 grid gap-3" data-booking-policy-card>
+            {bookingPolicyRows.map((row) => (
+              <div key={row.title} className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg-success)] text-[var(--color-success)]">
+                  <Check size={13} strokeWidth={3} />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-foreground text-sm leading-5 font-black">{row.title}</div>
+                  <p className="text-muted-foreground m-0 mt-0.5 text-xs leading-relaxed">
+                    {row.description}
+                    {row.href && row.linkLabel ? (
+                      <>
+                        {' '}
+                        <a
+                          href={row.href}
+                          className="text-marine font-bold underline decoration-1 underline-offset-2"
+                        >
+                          {row.linkLabel}
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -359,44 +382,6 @@ interface BookingPolicyRow {
   description: string;
   href?: string;
   linkLabel?: string;
-}
-
-function TourBookingPolicyCard({ rows }: { rows: BookingPolicyRow[] }) {
-  if (rows.length === 0) return null;
-
-  return (
-    <div
-      className="border-border bg-card rounded-lg border p-4 shadow-[var(--shadow-card)]"
-      data-booking-policy-card
-    >
-      <div className="grid gap-5">
-        {rows.map((row) => (
-          <div key={row.title} className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[var(--color-success)] text-[var(--color-success)]">
-              <Check size={18} strokeWidth={3} />
-            </span>
-            <div className="min-w-0">
-              <div className="text-foreground text-[15px] leading-5 font-black">{row.title}</div>
-              <p className="m-0 mt-1 text-[15px] leading-relaxed text-[var(--text-body)]">
-                {row.description}
-                {row.href && row.linkLabel ? (
-                  <>
-                    {' '}
-                    <a
-                      href={row.href}
-                      className="text-marine hover:text-marine/80 font-bold underline decoration-2 underline-offset-2 transition-colors"
-                    >
-                      {row.linkLabel}
-                    </a>
-                  </>
-                ) : null}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function buildBookingPolicyRows({
@@ -523,8 +508,8 @@ function GuestCounter({
 
 function controlClassName(open: boolean) {
   return [
-    'focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-lg border px-4 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none',
-    open ? 'border-marine bg-marine/5' : 'border-transparent bg-muted/60 hover:bg-muted',
+    'focus-visible:ring-marine/40 flex w-full items-center gap-2 rounded-lg border px-3.5 py-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none',
+    open ? 'border-marine bg-marine/5' : 'border-transparent bg-muted/70 hover:bg-muted',
   ].join(' ');
 }
 

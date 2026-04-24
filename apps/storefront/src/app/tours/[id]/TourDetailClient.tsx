@@ -22,6 +22,7 @@ import { TourOptionsSection } from './components/TourOptionsSection';
 import type { OptionAvailabilityUiState } from './components/TourOptionsSection';
 import { TourReviewsSection } from './components/TourReviewsSection';
 import { TourSimilarExperiencesSection } from './components/TourSimilarExperiencesSection';
+import { TourHighlightedReviewsSection } from './components/TourHighlightedReviewsSection';
 import { TourShortDescriptionSection } from './components/TourShortDescriptionSection';
 import { TourValueSummary } from './components/TourValueSummary';
 import { TourHighlightsSection } from './components/TourHighlightsSection';
@@ -493,7 +494,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     async (optionIdx: number): Promise<boolean> => {
       if (!vm) return false;
       const option = vm.options[optionIdx];
-      const selectedAvailability = option ? optionAvailability[option.id] : null;
+      const selectedAvailability = option ? activeDateOptionAvailability[option.id] : null;
 
       if (
         selectedAvailability &&
@@ -554,7 +555,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       if (success) toast(uiText('added_to_cart', 'Added to cart!'), 'success');
       return success;
     },
-    [vm, booking, addToCart, uiText, optionAvailability]
+    [vm, booking, addToCart, uiText, activeDateOptionAvailability]
   );
 
   // Share helpers
@@ -579,6 +580,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const sp = getSectionPresence(vm);
 
   const tourOptions = vm.options;
+  const hasSelectableOptions = tourOptions.length > 1;
   const wishlisted = isInWishlist(vm.identity.id);
   const selectOptionForPdp = (id: string, time?: string | null) => {
     const idx = tourOptions.findIndex((option) => option.id === id);
@@ -619,8 +621,153 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         ).toFixed(1)
       : vm.trust.rating;
 
+  const bookingSidebar = (
+    <TourBookingSidebar
+      vm={vm}
+      booking={booking}
+      formatPrice={formatPrice}
+      availabilityChecked={availabilityChecked}
+      availabilityChecking={availabilityChecking}
+      onAvailabilityCheck={handleAvailabilityCheck}
+      onResetAvailability={() => setAvailabilityChecked(false)}
+      availableDates={dateAvailabilityMap}
+      dateAvailabilityLoading={dateAvailabilityLoading}
+      onDateCalendarRangeChange={handleDateCalendarRangeChange}
+      optionAvailability={activeDateOptionAvailability}
+      uiText={uiText}
+    />
+  );
+
+  const optionsSection = hasSelectableOptions ? (
+    <TourOptionsSection
+      vm={vm}
+      options={tourOptions}
+      counts={booking.counts}
+      selectedTime={booking.selectedTime}
+      selectedLanguage={booking.selectedLang}
+      formatPrice={formatPrice}
+      availabilityChecked={availabilityChecked}
+      optionAvailability={activeDateOptionAvailability}
+      selectedOptionId={booking.activeOption?.id ?? null}
+      selectedDate={bookDate}
+      onSelectOption={(id) => {
+        selectOptionForPdp(id);
+      }}
+      onSelectTime={(id, time) => {
+        selectOptionForPdp(id, time);
+      }}
+      onAddToCart={(id) => {
+        selectOptionForPdp(id);
+        const idx = tourOptions.findIndex((o) => o.id === id);
+        if (idx !== -1) {
+          void handleBookingForOption(idx);
+        }
+      }}
+      onBookNow={(id) => {
+        selectOptionForPdp(id);
+        const idx = tourOptions.findIndex((o) => o.id === id);
+        if (idx !== -1) {
+          void handleBookingForOption(idx).then((success) => {
+            if (success) router.push('/checkout');
+          });
+        }
+      }}
+    />
+  ) : null;
+
+  const editorialSections = (
+    <>
+      <TourShortDescriptionSection description={vm.identity.subtitle} />
+
+      <TourValueSummary summary={vm.summary} activeOption={booking.activeOption} uiText={uiText} />
+
+      {sp.itinerary && (
+        <TourItinerarySection
+          steps={itineraryItems}
+          mapNode={
+            itineraryMapStops.length > 0 ? (
+              <ItineraryMap
+                stops={itineraryMapStops}
+                onLoad={() => setLoadedItineraryMapKey(itineraryMapKey)}
+              />
+            ) : null
+          }
+          itineraryRef={itineraryRef}
+          mapLoaded={itineraryMapStops.length > 0 && loadedItineraryMapKey === itineraryMapKey}
+          uiText={uiText}
+        />
+      )}
+
+      <TourHighlightedReviewsSection
+        reviews={reviews.rawReviews}
+        reviewCount={vm.trust.reviewCount}
+        avgRating={avgRating}
+        uiText={uiText}
+      />
+
+      {vm.content.highlights.length > 0 && (
+        <TourHighlightsSection highlights={vm.content.highlights} uiText={uiText} />
+      )}
+
+      {vm.content.descriptionHtml && (
+        <TourDescriptionSection descriptionHtml={vm.content.descriptionHtml} uiText={uiText} />
+      )}
+
+      {(vm.content.inclusions.length > 0 || vm.content.exclusions.length > 0) && (
+        <TourIncludesExcludesSection
+          inclusions={vm.content.inclusions}
+          exclusions={vm.content.exclusions}
+          uiText={uiText}
+        />
+      )}
+
+      {sp.meeting && (
+        <TourMeetingSection
+          meetingInfo={{
+            pickupAreas: vm.logistics.pickupAreas.map((area) => ({
+              label: area.label,
+              address: area.address,
+            })),
+            meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
+              address: mp.address,
+              instructions: mp.instructions ?? undefined,
+              lat: mp.lat ?? undefined,
+              lng: mp.lng ?? undefined,
+            })),
+          }}
+          uiText={uiText}
+        />
+      )}
+
+      {(sp.important || sp.guideOptions || sp.audioGuide) && (
+        <TourImportantInfoSection
+          whatToBring={vm.content.important.whatToBring}
+          notAllowed={vm.content.important.notAllowed}
+          notSuitableFor={vm.content.important.notSuitableFor}
+          knowBeforeYouGo={vm.content.important.knowBeforeYouGo}
+          guideInfo={vm.guideInfo}
+          audioGuide={vm.audioGuide}
+          uiText={uiText}
+        />
+      )}
+
+      {sp.faqs && (
+        <TourSectionShell id="faqs" title={uiText('faqs', 'FAQs')}>
+          <div className="max-w-[760px] space-y-5">
+            {vm.policyFaqs.map((item) => (
+              <article key={item.q}>
+                <h3 className="text-foreground m-0 mb-2 text-sm font-black">{item.q}</h3>
+                <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
+              </article>
+            ))}
+          </div>
+        </TourSectionShell>
+      )}
+    </>
+  );
+
   return (
-    <div className="tour-pdp-shell mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+    <div className="tour-pdp-shell mx-auto max-w-[1120px] px-4 py-6 sm:px-6">
       {/* Header: breadcrumbs, title, trust row, and actions */}
       <TourPageHeader
         identity={vm.identity}
@@ -635,164 +782,39 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         uiText={uiText}
       />
 
-      {/* Hero media gallery */}
-      <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
-
       <VideoModal
         open={videoModalOpen}
         videoUrl={vm.media.videoUrl || ''}
         onClose={() => setVideoModalOpen(false)}
       />
 
-      {/* Two-column layout */}
-      <TourPdpLayout
-        sidebar={
-          <TourBookingSidebar
-            vm={vm}
-            booking={booking}
-            formatPrice={formatPrice}
-            availabilityChecked={availabilityChecked}
-            availabilityChecking={availabilityChecking}
-            onAvailabilityCheck={handleAvailabilityCheck}
-            onResetAvailability={() => setAvailabilityChecked(false)}
-            availableDates={dateAvailabilityMap}
-            dateAvailabilityLoading={dateAvailabilityLoading}
-            onDateCalendarRangeChange={handleDateCalendarRangeChange}
-            optionAvailability={activeDateOptionAvailability}
+      {hasSelectableOptions ? (
+        <>
+          <TourMediaGallery
+            media={vm.media}
+            title={vm.identity.title}
             uiText={uiText}
+            className="mb-6 lg:max-w-[760px]"
           />
-        }
-      >
-        {/* Short description */}
-        <TourShortDescriptionSection description={vm.identity.subtitle} />
-
-        <TourValueSummary
-          summary={vm.summary}
-          activeOption={booking.activeOption}
-          uiText={uiText}
-        />
-
-        {/* Itinerary */}
-        {sp.itinerary && (
-          <TourItinerarySection
-            steps={itineraryItems}
-            mapNode={
-              itineraryMapStops.length > 0 ? (
-                <ItineraryMap
-                  stops={itineraryMapStops}
-                  onLoad={() => setLoadedItineraryMapKey(itineraryMapKey)}
-                />
-              ) : null
-            }
-            itineraryRef={itineraryRef}
-            mapLoaded={itineraryMapStops.length > 0 && loadedItineraryMapKey === itineraryMapKey}
+          <TourPdpLayout sidebar={bookingSidebar} className="gyg-pdp-layout--with-options">
+            {optionsSection}
+          </TourPdpLayout>
+          <div className="gyg-editorial-flow lg:max-w-[760px]">{editorialSections}</div>
+        </>
+      ) : (
+        <TourPdpLayout sidebar={bookingSidebar} className="gyg-pdp-layout--no-options">
+          <TourMediaGallery
+            media={vm.media}
+            title={vm.identity.title}
             uiText={uiText}
+            className="mb-2"
           />
-        )}
+        </TourPdpLayout>
+      )}
 
-        {/* Highlights */}
-        {vm.content.highlights.length > 0 && (
-          <TourHighlightsSection highlights={vm.content.highlights} uiText={uiText} />
-        )}
-
-        {/* Full description */}
-        {vm.content.descriptionHtml && (
-          <TourDescriptionSection descriptionHtml={vm.content.descriptionHtml} uiText={uiText} />
-        )}
-
-        {/* Includes / excludes */}
-        {(vm.content.inclusions.length > 0 || vm.content.exclusions.length > 0) && (
-          <TourIncludesExcludesSection
-            inclusions={vm.content.inclusions}
-            exclusions={vm.content.exclusions}
-            uiText={uiText}
-          />
-        )}
-
-        {/* Meeting point */}
-        {sp.meeting && (
-          <TourMeetingSection
-            meetingInfo={{
-              pickupAreas: vm.logistics.pickupAreas.map((area) => ({
-                label: area.label,
-                address: area.address,
-              })),
-              meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
-                address: mp.address,
-                instructions: mp.instructions ?? undefined,
-                lat: mp.lat ?? undefined,
-                lng: mp.lng ?? undefined,
-              })),
-            }}
-            uiText={uiText}
-          />
-        )}
-
-        {/* Important information */}
-        {(sp.important || sp.guideOptions || sp.audioGuide) && (
-          <TourImportantInfoSection
-            whatToBring={vm.content.important.whatToBring}
-            notAllowed={vm.content.important.notAllowed}
-            notSuitableFor={vm.content.important.notSuitableFor}
-            knowBeforeYouGo={vm.content.important.knowBeforeYouGo}
-            guideInfo={vm.guideInfo}
-            audioGuide={vm.audioGuide}
-            uiText={uiText}
-          />
-        )}
-
-        {/* FAQs and policies */}
-        {sp.faqs && (
-          <TourSectionShell id="faqs" title={uiText('faqs', 'FAQs')}>
-            <div className="border-border border-t">
-              {vm.policyFaqs.map((item) => (
-                <div key={item.q} className="border-border border-b py-5">
-                  <h3 className="text-foreground m-0 mb-2 text-base font-black">{item.q}</h3>
-                  <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
-                </div>
-              ))}
-            </div>
-          </TourSectionShell>
-        )}
-
-        {/* Tour Options (revealed after Check Availability) */}
-        {sp.options && availabilityChecked && (
-          <TourOptionsSection
-            vm={vm}
-            options={tourOptions}
-            counts={booking.counts}
-            selectedTime={booking.selectedTime}
-            selectedLanguage={booking.selectedLang}
-            formatPrice={formatPrice}
-            availabilityChecked={availabilityChecked}
-            optionAvailability={optionAvailability}
-            selectedOptionId={booking.activeOption?.id ?? null}
-            selectedDate={bookDate}
-            onSelectOption={(id) => {
-              selectOptionForPdp(id);
-            }}
-            onSelectTime={(id, time) => {
-              selectOptionForPdp(id, time);
-            }}
-            onAddToCart={(id) => {
-              selectOptionForPdp(id);
-              const idx = tourOptions.findIndex((o) => o.id === id);
-              if (idx !== -1) {
-                void handleBookingForOption(idx);
-              }
-            }}
-            onBookNow={(id) => {
-              selectOptionForPdp(id);
-              const idx = tourOptions.findIndex((o) => o.id === id);
-              if (idx !== -1) {
-                void handleBookingForOption(idx).then((success) => {
-                  if (success) router.push('/checkout');
-                });
-              }
-            }}
-          />
-        )}
-      </TourPdpLayout>
+      {!hasSelectableOptions ? (
+        <div className="gyg-editorial-flow lg:max-w-[760px]">{editorialSections}</div>
+      ) : null}
 
       {/* Similar experiences */}
       <TourSimilarExperiencesSection

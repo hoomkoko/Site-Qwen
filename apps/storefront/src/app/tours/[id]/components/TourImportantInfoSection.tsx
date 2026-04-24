@@ -30,28 +30,20 @@ interface TourImportantInfoSectionProps {
 interface InfoGroupProps {
   title: string;
   items: string[];
-  dotColor: string;
   icon: React.ReactNode;
 }
 
-function InfoGroup({ title, items, dotColor, icon }: InfoGroupProps) {
+function InfoGroup({ title, items, icon }: InfoGroupProps) {
   if (!items.length) return null;
   return (
     <div>
-      <h3 className="text-foreground m-0 mb-3 flex items-center gap-2 text-sm font-black tracking-[0.06em] uppercase">
+      <h3 className="text-foreground m-0 mb-2 flex items-center gap-2 text-sm font-black">
         {icon}
         {title}
       </h3>
-      <ul className="border-border m-0 list-none border-t p-0">
+      <ul className="m-0 list-disc space-y-1.5 pl-5">
         {items.map((item, i) => (
-          <li
-            key={i}
-            className="border-border text-body flex items-start gap-2.5 border-b py-3 text-sm leading-relaxed"
-          >
-            <span
-              className="mt-[0.35rem] h-2 w-2 shrink-0 rounded-full"
-              style={{ background: dotColor }}
-            />
+          <li key={i} className="text-body text-sm leading-relaxed">
             {humanizeLabel(item)}
           </li>
         ))}
@@ -88,40 +80,33 @@ export function TourImportantInfoSection({
   return (
     <TourSectionShell id="important-info" title={uiText('important_info', 'Important info')}>
       {hasTopGrid && (
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+        <div className="grid max-w-[760px] grid-cols-1 gap-6 sm:grid-cols-2">
           <InfoGroup
             title={uiText('what_to_bring', 'What to bring')}
             items={whatToBring}
-            dotColor="var(--color-info)"
             icon={<Backpack size={18} className="shrink-0 text-[var(--color-info)]" />}
           />
           <InfoGroup
             title={uiText('not_allowed', 'Not allowed')}
             items={notAllowed}
-            dotColor="var(--color-warning)"
             icon={<Ban size={18} className="shrink-0 text-[var(--color-warning)]" />}
           />
           <InfoGroup
             title={uiText('not_suitable_for', 'Not suitable for')}
             items={notSuitableFor}
-            dotColor="var(--color-error)"
             icon={<AlertCircle size={18} className="shrink-0 text-[var(--color-error)]" />}
           />
         </div>
       )}
 
       {knowBeforeYouGo.length > 0 && (
-        <div className={hasTopGrid ? 'border-border mt-6 border-t pt-6' : ''}>
-          <h3 className="text-foreground m-0 mb-3 text-sm font-black tracking-[0.06em] uppercase">
+        <div className={hasTopGrid ? 'mt-6' : 'max-w-[760px]'}>
+          <h3 className="text-foreground m-0 mb-2 text-sm font-black">
             {uiText('know_before_you_go', 'Know before you go')}
           </h3>
-          <ul className="border-border m-0 list-none border-t p-0">
+          <ul className="text-muted-foreground m-0 max-w-[760px] list-disc space-y-1.5 pl-5">
             {knowBeforeYouGo.map((item, i) => (
-              <li
-                key={i}
-                className="border-border text-muted-foreground flex items-start gap-2.5 border-b py-3 text-sm leading-relaxed"
-              >
-                <span className="mt-[0.35rem] h-2 w-2 shrink-0 rounded-full bg-[var(--border-strong)]" />
+              <li key={i} className="text-sm leading-relaxed">
                 {humanizeLabel(item)}
               </li>
             ))}
@@ -130,12 +115,8 @@ export function TourImportantInfoSection({
       )}
 
       {hasGuideInfo && (
-        <div
-          className={
-            hasTopGrid || knowBeforeYouGo.length > 0 ? 'border-border mt-6 border-t pt-6' : ''
-          }
-        >
-          <h3 className="text-foreground m-0 mb-3 text-sm font-black tracking-[0.06em] uppercase">
+        <div className={hasTopGrid || knowBeforeYouGo.length > 0 ? 'mt-6 max-w-[760px]' : ''}>
+          <h3 className="text-foreground m-0 mb-3 text-sm font-black">
             {uiText('guide_options', 'Guide options')}
           </h3>
           {guideInfo?.inPersonType === 'OFFICIAL' ? (
@@ -164,7 +145,7 @@ export function TourImportantInfoSection({
           </div>
 
           {audioGuide?.enabled && (audioGuide.description || audioGuide.languages.length > 0) ? (
-            <div className="border-border mt-5 border-t pt-5">
+            <div className="mt-5">
               <div className="text-foreground mb-2 flex items-center gap-2 text-sm font-semibold">
                 <Headphones size={16} className="text-marine" />
                 {uiText('audio_guide_details', 'Audio guide details')}

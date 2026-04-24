@@ -5,7 +5,6 @@ import {
   AlertCircle,
   CalendarDays,
   Check,
-  Clock,
   Languages,
   MapPin,
   ShieldCheck,
@@ -62,12 +61,11 @@ export function TourOptionsSection({
   if (!options.length) return null;
 
   return (
-    <section className="mb-10 scroll-mt-24" id="options">
-      <div className="mb-4">
-        <p className="text-muted-foreground m-0 text-xs font-bold tracking-wide uppercase">
+    <section className="mb-8 scroll-mt-24" id="options">
+      <div className="mb-3">
+        <h2 className="text-foreground m-0 text-xl leading-tight font-black">
           Choose from {options.length} available option{options.length !== 1 ? 's' : ''}
-        </p>
-        <h2 className="text-foreground m-0 mt-1 text-xl font-black">Select your experience</h2>
+        </h2>
         {selectedDateLabel ? (
           <p className="text-muted-foreground m-0 mt-1 text-sm">{selectedDateLabel}</p>
         ) : null}
@@ -97,9 +95,11 @@ export function TourOptionsSection({
             <article
               key={option.id}
               className={[
-                'bg-card border-border overflow-hidden rounded-lg border transition-colors',
-                isSelected && !state.unavailable ? 'border-marine shadow-[var(--shadow-card)]' : '',
-                state.unavailable ? 'bg-muted/25 opacity-80' : 'hover:border-marine/40',
+                'bg-card overflow-hidden rounded-xl border transition-colors',
+                isSelected && !state.unavailable
+                  ? 'border-marine ring-marine/20 ring-1'
+                  : 'border-border',
+                state.unavailable ? 'bg-muted/25 opacity-80' : 'hover:border-marine/50',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -107,17 +107,17 @@ export function TourOptionsSection({
               data-selected={isSelected ? 'true' : 'false'}
               data-option-card
             >
-              <div className="grid gap-4 p-4 sm:grid-cols-[1fr_auto] sm:p-5">
+              <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_150px] sm:items-start">
                 <div className="min-w-0">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <OptionStatePill state={state} selected={isSelected && !state.unavailable} />
                     {option.isPopular ? (
-                      <span className="bg-coral/10 text-coral rounded-full px-2.5 py-1 text-[0.68rem] font-bold">
-                        Likely to sell out
+                      <span className="bg-coral/10 text-coral rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold">
+                        Popular
                       </span>
                     ) : null}
                     {option.isDefault ? (
-                      <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-[0.68rem] font-bold">
+                      <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold">
                         Recommended
                       </span>
                     ) : null}
@@ -132,7 +132,7 @@ export function TourOptionsSection({
                       if (times[0]) onSelectTime(option.id, times[0]);
                     }}
                   >
-                    <h3 className="text-foreground m-0 text-base font-black sm:text-lg">
+                    <h3 className="text-foreground m-0 text-base leading-snug font-black">
                       {option.title}
                     </h3>
                     {option.description ? (
@@ -142,7 +142,7 @@ export function TourOptionsSection({
                     ) : null}
                   </button>
 
-                  <div className="text-muted-foreground mt-3 grid gap-2 text-sm">
+                  <div className="text-muted-foreground mt-3 grid gap-1.5 text-sm">
                     <CompactFact icon={<Timer size={15} />} value={vm.summary.durationLabel} />
                     <CompactFact icon={<Languages size={15} />} value={languageLabel} />
                     <CompactFact icon={<CalendarDays size={15} />} value={canonicalDateLabel} />
@@ -150,8 +150,8 @@ export function TourOptionsSection({
                   </div>
 
                   {times.length > 0 ? (
-                    <div className="mt-4">
-                      <p className="text-muted-foreground m-0 mb-2 text-xs font-bold tracking-wide uppercase">
+                    <div className="mt-3">
+                      <p className="text-muted-foreground m-0 mb-1.5 text-xs font-bold tracking-wide uppercase">
                         Starting time
                       </p>
                       <div className="flex flex-wrap gap-2" data-time-slot-group={option.id}>
@@ -164,7 +164,7 @@ export function TourOptionsSection({
                               type="button"
                               disabled={disabled}
                               className={[
-                                'rounded-full border px-3 py-1.5 text-sm font-bold transition-colors',
+                                'rounded-md border px-3 py-1.5 text-sm font-bold transition-colors',
                                 slotSelected
                                   ? 'border-marine bg-marine text-white'
                                   : 'border-border bg-card text-foreground hover:border-marine/60',
@@ -187,14 +187,14 @@ export function TourOptionsSection({
                     </div>
                   ) : null}
 
-                  {benefits.length > 0 ? (
-                    <div className="mt-4 grid gap-2">
+                  {benefits.length > 0 && isSelected ? (
+                    <div className="mt-3 grid gap-1.5">
                       {benefits.map((benefit) => (
                         <div
                           key={benefit}
-                          className="flex items-start gap-2 text-sm text-[var(--color-success)]"
+                          className="flex items-start gap-2 text-xs font-semibold text-[var(--color-success)]"
                         >
-                          <Check size={16} className="mt-0.5 shrink-0" />
+                          <Check size={14} className="mt-0.5 shrink-0" />
                           <span>{benefit}</span>
                         </div>
                       ))}
@@ -202,17 +202,17 @@ export function TourOptionsSection({
                   ) : null}
                 </div>
 
-                <div className="flex flex-col justify-between gap-4 sm:min-w-[178px] sm:items-end">
+                <div className="flex flex-col justify-between gap-4 sm:items-end">
                   <div className="sm:text-right">
                     {priceDisplay.hasDiscount ? (
                       <div className="text-muted-foreground text-sm line-through">
                         {formatPrice(priceDisplay.baseTotalPrice)}
                       </div>
                     ) : null}
-                    <div className="text-foreground text-2xl leading-none font-black">
+                    <div className="text-foreground text-xl leading-none font-black">
                       {formatPrice(priceDisplay.totalPrice)}
                     </div>
-                    <div className="text-muted-foreground mt-1 text-xs">
+                    <div className="text-muted-foreground mt-1 text-xs leading-relaxed">
                       {quantityLabel}
                       {unitLabel !== '/ person' ? ` ${unitLabel}` : ''}
                     </div>
@@ -220,11 +220,7 @@ export function TourOptionsSection({
 
                   <div className="grid w-full gap-2 sm:w-auto">
                     {state.unavailable ? (
-                      <Button
-                        variant="outline"
-                        className="rounded-lg border-2 px-4 py-2.5"
-                        disabled
-                      >
+                      <Button variant="outline" className="rounded-lg px-4 py-2.5" disabled>
                         Unavailable
                       </Button>
                     ) : (
@@ -244,7 +240,7 @@ export function TourOptionsSection({
                         </Button>
                         <Button
                           variant="outline"
-                          className="border-marine text-marine hover:bg-marine/5 rounded-lg border-2 px-4 py-2.5 text-sm font-bold"
+                          className="border-marine text-marine hover:bg-marine/5 rounded-lg px-4 py-2.5 text-sm font-bold"
                           onClick={() => {
                             if (times[0] && (!selectedTime || selectedOptionId !== option.id)) {
                               onSelectTime(option.id, times[0]);
@@ -294,6 +290,8 @@ function OptionStatePill({
       </span>
     );
   }
+
+  if (!state.showPill) return null;
 
   return (
     <span
@@ -414,13 +412,15 @@ function getOptionState(
           description: 'Not available for the selected date',
           pillClass: 'bg-[var(--bg-error)] text-[var(--color-error)]',
           icon: <AlertCircle size={13} />,
+          showPill: true,
         }
       : {
           unavailable: false,
-          label: 'Pending',
+          label: '',
           description: 'Availability has not been checked',
-          pillClass: 'bg-muted text-muted-foreground',
-          icon: <Clock size={13} />,
+          pillClass: '',
+          icon: null,
+          showPill: false,
         };
   }
 
@@ -431,6 +431,7 @@ function getOptionState(
       description: 'Limited availability',
       pillClass: 'bg-[var(--bg-warning)] text-[var(--color-warning)]',
       icon: <AlertCircle size={13} />,
+      showPill: true,
     };
   }
 
@@ -441,6 +442,7 @@ function getOptionState(
       description: availability.note || 'This option is blocked for the selected date',
       pillClass: 'bg-muted text-muted-foreground',
       icon: <AlertCircle size={13} />,
+      showPill: true,
     };
   }
 
@@ -451,6 +453,7 @@ function getOptionState(
       description: availability.note || 'Sold out for the selected date',
       pillClass: 'bg-[var(--bg-error)] text-[var(--color-error)]',
       icon: <AlertCircle size={13} />,
+      showPill: true,
     };
   }
 
@@ -460,5 +463,6 @@ function getOptionState(
     description: 'Available for the selected date',
     pillClass: 'bg-[var(--bg-success)] text-[var(--color-success)]',
     icon: <ShieldCheck size={13} />,
+    showPill: true,
   };
 }

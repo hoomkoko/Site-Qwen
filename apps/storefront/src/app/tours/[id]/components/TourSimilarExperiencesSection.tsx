@@ -51,11 +51,10 @@ export function TourSimilarExperiencesSection({
   };
 
   return (
-    <section id="similar" className="border-border border-t" aria-labelledby="similar-heading">
-      <div className="mx-auto max-w-[1280px] px-6 py-16 sm:px-8">
-        {/* Header row */}
-        <div className="mb-6 flex items-center justify-between">
-          <h2 id="similar-heading" className="text-foreground text-xl font-bold">
+    <section id="similar" className="gyg-similar-section" aria-labelledby="similar-heading">
+      <div className="mx-auto max-w-[1120px] px-0 py-10 sm:py-12">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 id="similar-heading" className="text-foreground text-xl font-black">
             {uiText('you_might_also_like', 'You might also like')}
           </h2>
           <div className="flex gap-2">
@@ -78,10 +77,9 @@ export function TourSimilarExperiencesSection({
           </div>
         </div>
 
-        {/* Horizontal scroll rail */}
         <div
           ref={scrollRef}
-          className="grid auto-cols-[minmax(240px,280px)] grid-flow-col gap-4 overflow-x-auto pb-2 [scrollbar-width:none] md:grid-flow-row md:grid-cols-4 [&::-webkit-scrollbar]:hidden"
+          className="grid auto-cols-[minmax(220px,260px)] grid-flow-col gap-3 overflow-x-auto pb-2 [scrollbar-width:none] md:grid-flow-row md:grid-cols-4 [&::-webkit-scrollbar]:hidden"
         >
           {similar.map((st) => {
             const discountedPrice =
@@ -98,8 +96,7 @@ export function TourSimilarExperiencesSection({
                 href={`/tours/${st.slug || st.id}`}
                 className="group text-inherit no-underline"
               >
-                <Card className="h-full overflow-hidden rounded-2xl p-0 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]">
-                  {/* Image */}
+                <Card className="h-full overflow-hidden rounded-xl p-0 shadow-none transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]">
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <Image
                       src={resolveImage(st.mainImage || st.image)}
@@ -108,7 +105,6 @@ export function TourSimilarExperiencesSection({
                       sizes="(max-width: 768px) 80vw, 25vw"
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
-                    {/* Top-rated badge */}
                     {topRated && (
                       <Badge
                         variant="sunset"
@@ -117,7 +113,6 @@ export function TourSimilarExperiencesSection({
                         Top rated
                       </Badge>
                     )}
-                    {/* Wishlist */}
                     <button
                       type="button"
                       className={`absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/50 transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:outline-none ${
@@ -134,8 +129,7 @@ export function TourSimilarExperiencesSection({
                     </button>
                   </div>
 
-                  {/* Body */}
-                  <div className="flex flex-col gap-1.5 p-4">
+                  <div className="flex flex-col gap-1.5 p-3.5">
                     {cat && (
                       <p className="text-muted-foreground m-0 text-[0.625rem] font-bold tracking-[0.15em] uppercase">
                         {cat}
@@ -151,10 +145,7 @@ export function TourSimilarExperiencesSection({
                       </p>
                     )}
 
-                    <div className="border-border my-2 border-t" />
-
-                    {/* Footer */}
-                    <div className="flex items-center justify-between">
+                    <div className="mt-1.5 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-1 text-sm">
                         <Star size={12} fill="var(--color-star)" color="var(--color-star)" />
                         <span className="text-foreground font-bold">

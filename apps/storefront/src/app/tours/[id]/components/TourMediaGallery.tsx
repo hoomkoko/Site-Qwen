@@ -13,9 +13,10 @@ interface TourMediaGalleryProps {
   media: PdpMedia;
   title: string;
   uiText: (key: string, fallback: string) => string;
+  className?: string;
 }
 
-export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps) {
+export function TourMediaGallery({ media, title, uiText, className = '' }: TourMediaGalleryProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState(0);
   const [lightboxGridView, setLightboxGridView] = useState(false);
@@ -54,15 +55,16 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
   };
 
   const hasVerticalVideo = Boolean(media.verticalVideo);
+  const showVideoRail = hasVerticalVideo && gallery.length === 0;
 
   if (gallery.length === 0 && !hasVerticalVideo) return null;
 
   return (
     <>
-      <section className="mb-8 overflow-hidden rounded-lg">
+      <section className={`gyg-media-gallery overflow-hidden rounded-xl ${className}`}>
         {/* Mobile swipeable strip */}
-        <div className="flex gap-3 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
-          {hasVerticalVideo ? (
+        <div className="flex gap-2 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
+          {showVideoRail ? (
             <div className="h-60 w-[46vw] min-w-[168px] shrink-0 overflow-hidden rounded-lg">
               <VerticalVideoRail videoUrl={media.verticalVideo} title={title} uiText={uiText} />
             </div>
@@ -86,14 +88,14 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
 
         {/* Desktop GYG-style grid: hero left + 2×2 thumbnails right */}
         <div
-          className="hidden gap-1.5 overflow-hidden rounded-lg md:grid md:h-[320px] lg:h-[388px]"
+          className="hidden gap-1.5 overflow-hidden rounded-xl md:grid md:h-[318px] lg:h-[330px] xl:h-[340px]"
           style={{
-            gridTemplateColumns: hasVerticalVideo
+            gridTemplateColumns: showVideoRail
               ? 'clamp(168px, 18vw, 236px) minmax(0, 1fr)'
               : 'minmax(0, 1fr)',
           }}
         >
-          {hasVerticalVideo ? (
+          {showVideoRail ? (
             <VerticalVideoRail videoUrl={media.verticalVideo} title={title} uiText={uiText} />
           ) : null}
 
