@@ -22,7 +22,7 @@ describe('DashboardNeedsAttention', () => {
     container = null;
   });
 
-  it('shows only active queue cards and totals their counts', async () => {
+  it('shows only active queue cards without duplicating the total count', async () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -53,7 +53,7 @@ describe('DashboardNeedsAttention', () => {
 
     const links = [...container.querySelectorAll('a.ds-attention-card')];
 
-    expect(container.textContent).toContain('3 items');
+    expect(container.textContent).not.toContain('3 items');
     expect(links).toHaveLength(1);
     expect(container.textContent).toContain('Booking issues');
     expect(container.textContent).toContain('Open queue');

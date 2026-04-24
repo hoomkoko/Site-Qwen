@@ -17,10 +17,8 @@ export interface TodayItem {
 
 export function DashboardTodayPanel({ items }: { items: TodayItem[] }) {
   const todayLabel = new Date().toLocaleDateString('en-GB', {
-    weekday: 'long',
     day: 'numeric',
-    month: 'long',
-    year: 'numeric',
+    month: 'short',
   });
 
   if (items.length === 0) {
@@ -29,7 +27,6 @@ export function DashboardTodayPanel({ items }: { items: TodayItem[] }) {
         <div className="ds-today-header">
           <div>
             <h2>Live today</h2>
-            <p className="ds-section-subtle">No scheduled activity for today.</p>
           </div>
           <span className="ds-today-date">{todayLabel}</span>
         </div>
@@ -42,7 +39,6 @@ export function DashboardTodayPanel({ items }: { items: TodayItem[] }) {
       <div className="ds-today-header">
         <div>
           <h2>Live today</h2>
-          <p className="ds-section-subtle">Current-day pace and commercial intake.</p>
         </div>
         <span className="ds-today-date">{todayLabel}</span>
       </div>

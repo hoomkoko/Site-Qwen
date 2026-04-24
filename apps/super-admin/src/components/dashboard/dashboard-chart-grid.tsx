@@ -223,7 +223,6 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
           <div className="ds-analytics-title-block">
             <span className="ds-analytics-kicker">Revenue trend</span>
             <h2>{formatTRY(data.netRevenue)}</h2>
-            <p>Net revenue after cancellations, with previous-period context when enabled.</p>
           </div>
           <div className="ds-analytics-stat-row">
             <Stat label="Avg / day" value={formatTRY(Math.round(revenueStats.avg))} />
@@ -314,7 +313,6 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
           <div className="ds-analytics-title-block">
             <span className="ds-analytics-kicker">Bookings trend</span>
             <h2>{data.bookingCount.toLocaleString()}</h2>
-            <p>Daily booking intake in the selected range.</p>
           </div>
           <div className="ds-analytics-stat-row">
             <Stat label="Avg / day" value={Math.round(bookingStats.avg).toLocaleString()} />
@@ -377,7 +375,6 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
           <div className="ds-analytics-title-block">
             <span className="ds-analytics-kicker">Conversion funnel</span>
             <h2>{data.funnelOverall}%</h2>
-            <p>From storefront visit to paid booking.</p>
           </div>
           <div className="ds-analytics-stat-row">
             <Stat

@@ -4,22 +4,22 @@
 
 Rebuilt the super-admin dashboard into a cleaner operational control plane with a clearer reading path:
 
-- light editorial header with date controls, comparison toggle, refresh, and contextual actions
-- compact high-priority KPI strip for revenue, bookings, cancellation rate, and pending tasks
-- stronger needs-attention board paired with a smaller live-today panel
-- reduced analytics area with three readable Recharts modules
+- compact editorial header with date controls, comparison toggle, refresh, and contextual actions
+- smaller high-priority KPI strip for revenue, bookings, cancellation rate, and pending tasks
+- tighter needs-attention board paired with a smaller live-today panel
+- reduced analytics area with three compact Recharts modules inspired by the Square UI reference density
 - Pending tasks promoted into the primary work surface with TanStack Table
-- quick actions rebuilt as an operator launchpad
+- quick actions rebuilt as a slim operator launchpad
 - lower support modules kept for recent bookings and tours needing attention
-- sidebar and toolbar moved away from the heavy dark chrome into a lighter storefront-aligned shell
+- toolbar and dashboard surfaces moved into a lighter storefront-aligned shell, while the sidebar navigation keeps the previous cool chrome palette
 
 ## 2. Layout Changes
 
-- Layer A: Dashboard header now has lighter editorial hierarchy, concise operating copy, range metadata, primary actions, and the date range toolbar.
+- Layer A: Dashboard header now has lighter editorial hierarchy, concise operating copy, primary actions, and the date range toolbar without duplicated scope chips.
 - Layer B: KPI cards are compact, clickable, and include comparison state plus micro-trends.
-- Layer C: Needs attention is now the main near-top operational signal area, with Live today kept compact.
-- Layer D: Charts were reduced from four panels to three stronger modules: Revenue trend, Bookings trend, and Conversion funnel.
-- Layer E: Pending tasks is now full-width and visually dominant.
+- Layer C: Needs attention is now the main near-top operational signal area, with Live today kept compact and date-only.
+- Layer D: Charts were reduced into three smaller modules: Revenue trend, Bookings trend, and Conversion funnel.
+- Layer E: Pending tasks remains full-width and dominant, but default density now shows fewer rows with tighter controls.
 - Layer F: Recent bookings and Tours needing attention remain as quieter support modules.
 
 ## 3. Component and Library Changes
@@ -33,10 +33,11 @@ Rebuilt the super-admin dashboard into a cleaner operational control plane with 
 ## 4. Hierarchy and UX Improvements
 
 - Reduced equal-weight card stacking by defining stronger visual roles for header, KPIs, issue cards, chart modules, queue table, launchpad, and support tables.
+- Removed duplicated helper copy and repeated summary chips where the same information already appears in filters, cards, or table counts.
 - Made Pending tasks the central operating surface instead of placing it beside quick actions.
-- Made quick actions more intentional with icons, clear titles, supporting descriptions, and stronger click affordance.
+- Made quick actions more intentional with icons, clear titles, one-line supporting descriptions, and smaller click affordance.
 - Updated lower tables with clearer headers, descriptions, status presentation, and calmer density.
-- Rebalanced the sidebar so persistent navigation no longer overpowers the main dashboard.
+- Rebalanced the dashboard hierarchy while preserving the previous sidebar navigation color treatment.
 
 ## 5. Interaction Improvements
 
@@ -68,6 +69,7 @@ Rebuilt the super-admin dashboard into a cleaner operational control plane with 
 - `apps/super-admin/src/components/dashboard/dashboard-chart-grid.tsx`
 - `apps/super-admin/src/components/dashboard/dashboard-kpi-strip.tsx`
 - `apps/super-admin/src/components/dashboard/dashboard-needs-attention.tsx`
+- `apps/super-admin/src/components/dashboard/dashboard-needs-attention.test.tsx`
 - `apps/super-admin/src/components/dashboard/dashboard-pending-tasks.tsx`
 - `apps/super-admin/src/components/dashboard/dashboard-pending-tasks.test.tsx`
 - `apps/super-admin/src/components/dashboard/dashboard-quick-launch.tsx`
@@ -77,11 +79,11 @@ Rebuilt the super-admin dashboard into a cleaner operational control plane with 
 
 ## 8. Validation Results
 
-- `npm run typecheck --workspace @sealand/super-admin`: passed.
+- `npm run typecheck --workspace @sealand/super-admin`: passed after the compact pass.
 - `npm test --workspace @sealand/super-admin`: passed, 31 files / 84 tests.
 - `npm run lint --workspace @sealand/super-admin`: passed with one existing warning in `src/lib/option-authoring-normalizers.ts`.
-- `npm run build --workspace @sealand/super-admin`: passed.
-- Browser route check: `http://localhost:3002/dashboard` starts successfully but redirects to `/login` without staff credentials. Full authenticated visual inspection was therefore not completed in browser. The dev server is running on port `3002` for logged-in review.
+- `npm run build --workspace @sealand/super-admin`: passed after the compact pass.
+- Browser route check: `/dashboard` redirects to `/login` without staff credentials. Full authenticated visual inspection was therefore not completed in browser.
 
 ## 9. Remaining Follow-Up Suggestions
 
