@@ -26,16 +26,6 @@ function getProxyJwtSecret(): Uint8Array {
 const COOKIE_NAME = 'sealand_token';
 
 const PROTECTED_PATHS = ['/profile'];
-const ADMIN_PATHS = ['/admin'];
-const ADMIN_ROLE_VALUES = [
-  'ADMIN',
-  'SUPER_ADMIN',
-  'EDITOR',
-  'OPERATIONS_MANAGER',
-  'SUPPORT_AGENT',
-  'FINANCE_VIEWER',
-  'CONTENT_MANAGER',
-] as const;
 
 // Rate limiting for sensitive routes.
 const RATE_LIMIT_PATHS = [
@@ -124,7 +114,6 @@ export async function proxy(req: NextRequest) {
 
   // ── 3. Page auth guards ───────────────────────────────────
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
-  const isAdmin = ADMIN_PATHS.some((p) => pathname.startsWith(p));
 
   // Helper: ensure CSRF cookie exists on every response
   function withCsrfCookie(res: NextResponse) {
@@ -139,7 +128,7 @@ export async function proxy(req: NextRequest) {
     return res;
   }
 
-  if (!isProtected && !isAdmin) {
+  if (!isProtected) {
     return withCsrfCookie(NextResponse.next());
   }
 
@@ -149,14 +138,7 @@ export async function proxy(req: NextRequest) {
   }
 
   try {
-    const { payload } = await jwtVerify(token, getProxyJwtSecret());
-
-    if (
-      isAdmin &&
-      !ADMIN_ROLE_VALUES.includes(String(payload.role) as (typeof ADMIN_ROLE_VALUES)[number])
-    ) {
-      return withCsrfCookie(NextResponse.redirect(new URL('/login', req.url)));
-    }
+    await jwtVerify(token, getProxyJwtSecret());
 
     return withCsrfCookie(NextResponse.next());
   } catch {
@@ -169,7 +151,6 @@ export async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     // Auth-guarded pages
-    '/admin/:path*',
     '/profile/:path*',
     // All API routes (CSRF validation + rate limiting)
     '/api/:path*',

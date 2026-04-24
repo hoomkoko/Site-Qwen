@@ -5,7 +5,7 @@ import { requireAdmin, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
 import { adminUpdateUserSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
-import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
+import { hasAdminAccess } from '@sealand/auth';
 
 // PUT /api/admin/users/[id] — admin update user role
 export async function PUT(req: NextRequest, context: { params: Promise<unknown> }) {

@@ -134,7 +134,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const { formatPrice } = useCurrency();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useCart();
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
 
   const uiText = useCallback(
     (key: string, fallback: string) => {
@@ -940,13 +940,11 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         reviews={reviews.rawReviews}
         reviewCount={vm.trust.reviewCount}
         avgRating={avgRating}
-        isAdmin={isAdmin}
         user={user}
         tourId={vm.identity.id}
         t={t}
         onOpenImages={(imgs, i) => reviews.openReviewImages(imgs, i)}
         onLoadMore={reviews.refreshRawReviews}
-        onReplyPosted={reviews.refreshRawReviews}
         onReviewSubmitted={reviews.refreshRawReviews}
       />
 

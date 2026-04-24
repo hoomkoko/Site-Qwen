@@ -13,7 +13,7 @@ import {
   handlePrismaUniqueError,
   logAudit,
 } from '@/lib/api-utils';
-import { buildPostAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
+import { buildPostAuditSnapshot } from '@/lib/control-plane/audit-snapshots';
 import { createPostSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { sanitizePostUploadAssets } from '@/lib/non-gallery-upload-assets';

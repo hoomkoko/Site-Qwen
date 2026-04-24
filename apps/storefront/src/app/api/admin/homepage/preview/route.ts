@@ -7,7 +7,7 @@ import { errorResponse, successResponse } from '@/lib/api-utils';
 import {
   getHomepagePreviewState,
   type HomepagePreviewState,
-} from '@/features/admin/homepage/lib/homepage-admin-store';
+} from '@/lib/control-plane/homepage-store';
 
 export async function GET(req: NextRequest) {
   try {

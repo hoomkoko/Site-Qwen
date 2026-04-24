@@ -10,7 +10,7 @@ import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
   getLatestCatalogEntityVersion,
-} from '@/features/admin/catalog/lib/catalog-version-store';
+} from '@/lib/control-plane/catalog-version-store';
 
 type Params = { params: Promise<{ id: string }> };
 

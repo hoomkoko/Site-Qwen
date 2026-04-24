@@ -24,7 +24,7 @@ import {
   getLatestCatalogEntityVersion,
   isDraftWorkspaceVersionStatus,
   listCatalogEntityVersions,
-} from '@/features/admin/catalog/lib/catalog-version-store';
+} from '@/lib/control-plane/catalog-version-store';
 
 const adminTourDetailSelect = {
   id: true,

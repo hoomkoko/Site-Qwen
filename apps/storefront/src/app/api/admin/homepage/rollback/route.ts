@@ -14,8 +14,8 @@ import {
   createHomepageVersion,
   getHomepageAdminState,
   getHomepageVersionSnapshot,
-} from '@/features/admin/homepage/lib/homepage-admin-store';
-import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
+} from '@/lib/control-plane/homepage-store';
+import { createCatalogEntityVersion } from '@/lib/control-plane/catalog-version-store';
 
 export async function POST(req: NextRequest) {
   const startedAt = Date.now();

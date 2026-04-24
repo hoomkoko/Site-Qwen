@@ -15,7 +15,7 @@ import {
   logAdminOperationSuccess,
 } from '@/lib/admin-operation-telemetry';
 import { prisma } from '@/lib/prisma';
-import { serializeCatalogQaIssue } from '@/features/admin/catalog/lib/catalog-qa-issue-store';
+import { serializeCatalogQaIssue } from '@/lib/control-plane/catalog-qa-issue-store';
 
 type Params = { params: Promise<{ issueId: string }> };
 

@@ -5,7 +5,7 @@ import type { Prisma } from '@/generated/prisma';
 import {
   getHomepagePreviewState,
   type HomepagePreviewState,
-} from '@/features/admin/homepage/lib/homepage-admin-store';
+} from '@/lib/control-plane/homepage-store';
 import { estimateReadingTime, HOME_HERO_FALLBACK } from './homeUtils';
 import type {
   HomeCategory,

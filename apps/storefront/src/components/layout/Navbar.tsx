@@ -15,7 +15,6 @@ import {
   ShoppingCart,
   User,
   Calendar,
-  ShieldCheck,
   LogOut,
   Home,
   Map,
@@ -39,7 +38,7 @@ const currSymbols: Record<string, string> = {
 export default function Navbar() {
   const { t, lang } = useI18n();
   const { currency } = useCurrency();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { cartCount } = useCart();
   const siteSettings = useSiteSettings();
   const waNumber = siteSettings.whatsapp_number || DEFAULT_WHATSAPP;
@@ -400,19 +399,6 @@ export default function Navbar() {
                       >
                         <Heart size={15} /> Wishlist
                       </Link>
-                      {isAdmin && (
-                        <Link
-                          href="/admin"
-                          className="profile-menu-item profile-menu-item--admin"
-                          role="menuitem"
-                          onClick={() => {
-                            setProfileOpen(false);
-                            setMegaOpen(false);
-                          }}
-                        >
-                          <ShieldCheck size={15} /> Admin Panel
-                        </Link>
-                      )}
                     </div>
                     <hr className="profile-divider" />
                     <button

@@ -13,7 +13,6 @@ import { updateReviewSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { persistReviewPhotos } from '@/lib/review-media';
 import { normalizeCategoryRatings, averageCategoryRatings, serializeReview } from '@/lib/reviews';
-import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -53,30 +52,10 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const review = await prisma.review.findUnique({ where: { id } });
     if (!review) return errorResponse('Review not found', 404);
 
-    const isAdmin = hasAdminAccess(user.role);
     const isOwner = review.userId === user.id;
-    if (!isAdmin && !isOwner) return errorResponse('Access denied', 403);
+    if (!isOwner) return errorResponse('Access denied', 403);
 
     const data: Record<string, unknown> = {};
-    const beforeAdminState = {
-      status: review.status,
-      isFeatured: review.isFeatured,
-      adminReply: review.adminReply,
-    };
-
-    if (isAdmin) {
-      if (validatedData.moderationState !== undefined) {
-        data.status = validatedData.moderationState;
-      } else if (validatedData.isApproved !== undefined) {
-        data.status = validatedData.isApproved ? 'approved' : 'pending';
-      }
-      if (validatedData.isFeatured !== undefined) data.isFeatured = validatedData.isFeatured;
-      if (validatedData.adminReply !== undefined) {
-        data.adminReply = validatedData.adminReply;
-        data.adminReplyDate = new Date();
-        data.adminName = user.name || 'Admin';
-      }
-    }
 
     if (isOwner) {
       if (validatedData.rating !== undefined) {
@@ -123,25 +102,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
       data: { rating: agg._avg.overallRating ?? 0, reviewCount: agg._count._all },
     });
 
-    if (isAdmin && Object.keys(data).length > 0) {
-      await logAudit({
-        userId: user.id,
-        userEmail: user.email ?? '',
-        action: 'UPDATE_REVIEW',
-        targetType: 'Review',
-        targetId: id,
-        metadata: {
-          before: beforeAdminState,
-          after: {
-            status: updated.status,
-            isFeatured: updated.isFeatured,
-            adminReply: updated.adminReply,
-          },
-        },
-        ip: getClientIp(req),
-      });
-    }
-
     return successResponse(await serializeReview(updated));
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
@@ -157,7 +117,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
 
     const review = await prisma.review.findUnique({ where: { id } });
     if (!review) return errorResponse('Review not found', 404);
-    if (review.userId !== user.id && !hasAdminAccess(user.role)) {
+    if (review.userId !== user.id) {
       return errorResponse('Access denied', 403);
     }
 
@@ -171,11 +131,6 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       targetId: id,
       metadata: { tourId: review.tourId, rating: review.overallRating },
       ip: getClientIp(req),
-    });
-    log('info', 'ADMIN_ACTION', {
-      userId: user.id,
-      ip: getClientIp(req),
-      details: { action: 'DELETE_REVIEW', targetId: id },
     });
 
     // Recalculate tour rating

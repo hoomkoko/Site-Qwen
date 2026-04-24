@@ -1,7 +1,6 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
@@ -11,22 +10,22 @@ import {
   logAdminOperationFailure,
   logAdminOperationSuccess,
 } from '@/lib/admin-operation-telemetry';
-import { applyTourPublishFromSnapshot } from '@/features/admin/catalog/lib/catalog-release-engine';
+import { applyTourPublishFromSnapshot } from '@/lib/control-plane/catalog-release-engine';
 import {
   serializeCatalogQaIssue,
   syncCatalogQaIssuesForTour,
-} from '@/features/admin/catalog/lib/catalog-qa-issue-store';
+} from '@/lib/control-plane/catalog-qa-issue-store';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
   getLatestCatalogEntityVersion,
-} from '@/features/admin/catalog/lib/catalog-version-store';
+} from '@/lib/control-plane/catalog-version-store';
 import {
   createCatalogRelease,
   recordCatalogReleaseApproval,
   updateCatalogReleaseStatus,
   upsertCatalogReleaseBySourceVersion,
-} from '@/features/admin/catalog/lib/catalog-release-store';
+} from '@/lib/control-plane/catalog-release-store';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -327,7 +326,6 @@ export async function POST(req: NextRequest, { params }: Params) {
     });
 
     await revalidateTourPublicSurfaces(id);
-    revalidatePath('/admin');
 
     logAdminOperationSuccess({
       operation: 'tour.release.action',

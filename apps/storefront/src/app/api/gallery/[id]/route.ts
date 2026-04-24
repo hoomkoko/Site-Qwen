@@ -8,7 +8,7 @@ import { updateGallerySchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { unlink } from 'fs/promises';
 import { join } from 'path';
-import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
+import { createCatalogEntityVersion } from '@/lib/control-plane/catalog-version-store';
 import { attachDuplicateInsights } from '@/lib/media-automation';
 
 type Params = { params: Promise<{ id: string }> };

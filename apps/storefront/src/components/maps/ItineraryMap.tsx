@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type NormalizedItineraryStop } from '@/lib/map-utils';
-import { TourLeafletMap, type TourMapPin } from './TourLeafletMap';
+import { TourGoogleMap, type TourMapPin } from './TourGoogleMap';
 
 interface Props {
   stops: NormalizedItineraryStop[];
@@ -56,5 +56,5 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
 
   if (pins.length === 0) return null;
 
-  return <TourLeafletMap pins={pins} showRoute routeColor="#c56161" onReady={handleReady} />;
+  return <TourGoogleMap pins={pins} showRoute routeColor="#c56161" onReady={handleReady} />;
 }

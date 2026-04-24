@@ -4,11 +4,11 @@ import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { prisma } from '@/lib/prisma';
 import {
+  adminRoleValues,
   getAdminCapabilities,
   getAdminRoleLabel,
   hasAdminAccess,
-} from '@/features/admin/shared/utils/permissions';
-import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
+} from '@sealand/auth';
 
 const roleDescriptions: Record<string, string> = {
   CUSTOMER: 'Public storefront customers without access to the admin workspace.',

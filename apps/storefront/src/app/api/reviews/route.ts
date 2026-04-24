@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, getCurrentUser, AuthError } from '@/lib/auth';
+import { requireAuth, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
@@ -14,7 +14,6 @@ import {
 import { createReviewSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { averageCategoryRatings, serializeReview } from '@/lib/reviews';
-import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
 // GET /api/reviews — public, filterable by tourId
 export async function GET(req: NextRequest) {
@@ -25,17 +24,7 @@ export async function GET(req: NextRequest) {
     const featured = req.nextUrl.searchParams.get('featured');
     const minRating = req.nextUrl.searchParams.get('minRating');
 
-    // Check if admin is requesting all (including unapproved)
-    let showAll = false;
-    try {
-      const user = await getCurrentUser();
-      if (hasAdminAccess(user?.role)) showAll = true;
-    } catch {
-      /* not logged in, fine */
-    }
-
-    const where: Record<string, unknown> = {};
-    if (!showAll) where.status = 'approved';
+    const where: Record<string, unknown> = { status: 'approved' };
     if (tourId) where.tourId = tourId;
     if (featured === 'true') where.isFeatured = true;
     if (minRating) {

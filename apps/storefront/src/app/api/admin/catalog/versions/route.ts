@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
-import { serializeCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
+import { serializeCatalogEntityVersion } from '@/lib/control-plane/catalog-version-store';
 
 export async function GET(req: NextRequest) {
   try {

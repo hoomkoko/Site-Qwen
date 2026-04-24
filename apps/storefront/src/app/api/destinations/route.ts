@@ -11,7 +11,7 @@ import {
   handlePrismaUniqueError,
   logAudit,
 } from '@/lib/api-utils';
-import { buildDestinationAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
+import { buildDestinationAuditSnapshot } from '@/lib/control-plane/audit-snapshots';
 import { createDestinationSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 

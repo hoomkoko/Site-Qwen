@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { type NormalizedMeetingPoint } from '@/lib/map-utils';
-import { TourLeafletMap, type TourMapPin } from './TourLeafletMap';
+import { TourGoogleMap, type TourMapPin } from './TourGoogleMap';
 
 interface Props {
   points: NormalizedMeetingPoint[];
@@ -24,5 +24,5 @@ export default function MeetingPointMap({ points }: Props) {
 
   if (pins.length === 0) return null;
 
-  return <TourLeafletMap pins={pins} defaultZoom={14} />;
+  return <TourGoogleMap pins={pins} defaultZoom={14} />;
 }

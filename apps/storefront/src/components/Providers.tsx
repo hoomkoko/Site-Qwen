@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { AuthProvider } from '@/context/AuthContext';
 import { I18nProvider } from '@/context/I18nContext';
 import { CurrencyProvider } from '@/context/CurrencyContext';
@@ -69,27 +68,6 @@ function BackToTop() {
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
-  const pathname = usePathname();
-  const isAdmin = pathname?.startsWith('/admin');
-
-  useEffect(() => {
-    if (typeof document === 'undefined') {
-      return;
-    }
-
-    if (isAdmin) {
-      document.body.setAttribute('data-admin-surface', 'true');
-      document.documentElement.setAttribute('data-admin-surface', 'true');
-    } else {
-      document.body.removeAttribute('data-admin-surface');
-      document.documentElement.removeAttribute('data-admin-surface');
-    }
-
-    return () => {
-      document.body.removeAttribute('data-admin-surface');
-      document.documentElement.removeAttribute('data-admin-surface');
-    };
-  }, [isAdmin]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setReady(true));
@@ -141,18 +119,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         <CurrencyProvider>
           <SiteSettingsProvider>
             <CartProvider>
-              {isAdmin ? (
-                children
-              ) : (
-                <div className="public-site-shell">
-                  <Navbar />
-                  <main id="main-content" className="public-site-main">
-                    {children}
-                  </main>
-                  <Footer />
-                  <BackToTop />
-                </div>
-              )}
+              <div className="public-site-shell">
+                <Navbar />
+                <main id="main-content" className="public-site-main">
+                  {children}
+                </main>
+                <Footer />
+                <BackToTop />
+              </div>
               <ToastContainer />
             </CartProvider>
           </SiteSettingsProvider>

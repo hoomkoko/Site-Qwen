@@ -12,7 +12,7 @@ import {
 import { updateBookingSchema, validateBody } from '@/lib/validations';
 import { sendBookingStatusEmail } from '@/lib/email';
 import { log } from '@/lib/logger';
-import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
+import { hasAdminAccess } from '@sealand/auth';
 import {
   adjustOptionBookedSlotsForBooking,
   extractOptionIdFromSelection,

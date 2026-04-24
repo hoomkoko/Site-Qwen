@@ -10,7 +10,7 @@ import {
   logAudit,
   getClientIp,
 } from '@/lib/api-utils';
-import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
+import { adminRoleValues } from '@sealand/auth';
 import { log } from '@/lib/logger';
 import { sanitizeUserUploadAvatar } from '@/lib/non-gallery-upload-assets';
 

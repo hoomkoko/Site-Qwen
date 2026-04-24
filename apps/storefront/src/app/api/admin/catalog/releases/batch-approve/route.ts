@@ -15,11 +15,11 @@ import {
   logAdminOperationSuccess,
 } from '@/lib/admin-operation-telemetry';
 import { prisma } from '@/lib/prisma';
-import { syncCatalogQaIssuesForTour } from '@/features/admin/catalog/lib/catalog-qa-issue-store';
+import { syncCatalogQaIssuesForTour } from '@/lib/control-plane/catalog-qa-issue-store';
 import {
   recordCatalogReleaseApproval,
   upsertCatalogReleaseBySourceVersion,
-} from '@/features/admin/catalog/lib/catalog-release-store';
+} from '@/lib/control-plane/catalog-release-store';
 
 export async function POST(req: NextRequest) {
   const startedAt = Date.now();

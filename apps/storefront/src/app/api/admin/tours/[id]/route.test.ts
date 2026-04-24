@@ -61,7 +61,7 @@ vi.mock('@/lib/api-utils', () => ({
   getClientIp: () => '127.0.0.1',
 }));
 
-vi.mock('@/features/admin/catalog/lib/catalog-version-store', () => ({
+vi.mock('@/lib/control-plane/catalog-version-store', () => ({
   catalogDraftWorkspaceStatuses: ['draft', 'in_review', 'approved', 'scheduled'],
   createCatalogEntityVersion: createCatalogEntityVersionMock,
   getLatestCatalogEntityVersion: getLatestCatalogEntityVersionMock,
