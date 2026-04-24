@@ -7,6 +7,7 @@ import {
   logAdminOperationSuccess,
 } from '@/lib/admin-operation-telemetry';
 import { completeAdminJobRun, failAdminJobRun, startAdminJobRun } from '@/lib/admin-job-runs';
+import { revalidateTourPublicSurfaces } from '@/lib/catalog-cache';
 import { executeScheduledCatalogReleases } from '@/features/admin/catalog/lib/catalog-release-engine';
 
 // POST /api/admin/process-catalog-releases
@@ -46,6 +47,12 @@ export async function POST(req: NextRequest) {
       recordsTouched: result.published + result.failed,
       metadata: result,
     });
+
+    await Promise.all(
+      result.results
+        .filter((entry) => entry.status === 'published')
+        .map((entry) => revalidateTourPublicSurfaces(entry.tourId))
+    );
 
     logAdminOperationSuccess({
       operation: 'catalog.release.process-scheduled',

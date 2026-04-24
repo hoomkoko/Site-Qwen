@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import Image from 'next/image';
+import { Play } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
-import { getEmbedUrl, getVideoPlatform } from './pdpUtils';
+import { getEmbedUrl, getVideoPlatform, getYouTubeThumbnailUrl } from './pdpUtils';
 
 interface VerticalVideoRailProps {
   videoUrl: string | null;
@@ -11,7 +13,11 @@ interface VerticalVideoRailProps {
 }
 
 export function VerticalVideoRail({ videoUrl, title, uiText }: VerticalVideoRailProps) {
+  const [isFrameActive, setIsFrameActive] = useState(false);
   const platform = useMemo(() => getVideoPlatform(videoUrl ?? ''), [videoUrl]);
+  const youtubePoster = useMemo(() => {
+    return platform === 'youtube' && videoUrl ? getYouTubeThumbnailUrl(videoUrl) : null;
+  }, [platform, videoUrl]);
 
   if (!videoUrl) {
     return null;
@@ -19,10 +25,6 @@ export function VerticalVideoRail({ videoUrl, title, uiText }: VerticalVideoRail
 
   return (
     <aside className="relative h-full min-h-0 overflow-hidden rounded-2xl bg-slate-950 text-white">
-      <span className="absolute top-3 left-3 z-10 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-black/48 px-3 py-1 text-[11px] font-semibold tracking-wide text-white/88 uppercase backdrop-blur">
-        {uiText('vertical_video', 'Vertical video')}
-      </span>
-
       <div className="relative h-full min-h-[280px] bg-black">
         {platform === 'mp4' ? (
           <video
@@ -34,7 +36,7 @@ export function VerticalVideoRail({ videoUrl, title, uiText }: VerticalVideoRail
             playsInline
             preload="metadata"
           />
-        ) : (
+        ) : isFrameActive ? (
           <iframe
             src={getEmbedUrl(videoUrl, {
               autoplay: true,
@@ -46,6 +48,28 @@ export function VerticalVideoRail({ videoUrl, title, uiText }: VerticalVideoRail
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
           />
+        ) : (
+          <button
+            type="button"
+            className="relative flex h-full w-full items-center justify-center overflow-hidden bg-slate-950 text-white transition-opacity hover:opacity-95"
+            onClick={() => setIsFrameActive(true)}
+            aria-label={uiText('play_vertical_video', 'Play vertical video')}
+          >
+            {youtubePoster ? (
+              <Image
+                src={youtubePoster}
+                alt=""
+                fill
+                sizes="(min-width: 768px) 236px, 46vw"
+                className="object-cover"
+                unoptimized
+              />
+            ) : null}
+            <span className="absolute inset-0 bg-black/25" />
+            <span className="relative z-10 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/92 text-slate-950 shadow-lg backdrop-blur transition-transform hover:scale-105">
+              <Play size={20} fill="currentColor" aria-hidden="true" />
+            </span>
+          </button>
         )}
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-4">

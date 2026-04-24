@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
+import { revalidateTourPublicSurfaces } from '@/lib/catalog-cache';
 import {
   logAdminOperationFailure,
   logAdminOperationSuccess,
@@ -325,8 +326,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       ip: getClientIp(req),
     });
 
-    revalidatePath('/');
-    revalidatePath('/tours');
+    await revalidateTourPublicSurfaces(id);
     revalidatePath('/admin');
 
     logAdminOperationSuccess({

@@ -114,4 +114,51 @@ describe('buildViewModel canonical PDP aggregation', () => {
     expect(vm.pricing.pricingType).toBe('PER_PACKAGE');
     expect(vm.pricing.isGroupPackage).toBe(true);
   });
+
+  it('collapses duplicated daily run rows into one customer-facing option card', () => {
+    const vm = buildViewModel(
+      {
+        id: 'tour-1',
+        slug: 'bosphorus',
+        title: 'Bosphorus Cruise',
+        price: 999,
+        tourOptions: [
+          {
+            id: 'run-1',
+            title: 'Morning cruise',
+            price: 80,
+            pricingType: 'PER_PERSON',
+            status: 'active',
+            sortOrder: 1,
+            timeSlots: ['09:00'],
+            scheduleRules: {
+              recurrence: { frequency: 'daily', startDate: '2026-05-01', endDate: '2026-05-01' },
+              operatingWindows: [{ startTime: '09:00', daysOfWeek: [] }],
+            },
+          },
+          {
+            id: 'run-2',
+            title: 'Morning cruise',
+            price: 80,
+            pricingType: 'PER_PERSON',
+            status: 'active',
+            sortOrder: 2,
+            timeSlots: ['09:00'],
+            scheduleRules: {
+              recurrence: { frequency: 'daily', startDate: '2026-05-02', endDate: '2026-05-02' },
+              operatingWindows: [{ startTime: '09:00', daysOfWeek: [] }],
+            },
+          },
+        ],
+      },
+      [],
+      [],
+      'tour-1',
+      text
+    );
+
+    expect(vm.options).toHaveLength(1);
+    expect(vm.options[0].id).toBe('run-1');
+    expect(vm.options[0].title).toBe('Morning cruise');
+  });
 });

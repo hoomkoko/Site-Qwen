@@ -11,6 +11,11 @@ import {
   getClientIp,
 } from '@/lib/api-utils';
 import { applyOptionPayloadToSnapshot } from '@/lib/canonical-tour-option';
+import { revalidateTourPublicSurfaces } from '@/lib/catalog-cache';
+import {
+  archiveLiveTourOption,
+  upsertLiveTourOptionFromSnapshot,
+} from '@/features/admin/catalog/lib/catalog-release-engine';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
@@ -99,7 +104,14 @@ export async function PUT(req: NextRequest, { params }: Params) {
         createdByEmail: admin.email,
       });
 
-      return { option: updated, version };
+      const liveOption = await upsertLiveTourOptionFromSnapshot({
+        tx,
+        tourId,
+        optionId,
+        snapshot: updated,
+      });
+
+      return { option: updated, version, liveOption };
     });
 
     await logAudit({
@@ -117,6 +129,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
       },
       ip: getClientIp(req),
     });
+
+    await revalidateTourPublicSurfaces(tourId);
 
     return successResponse(result.option);
   } catch (err) {
@@ -143,7 +157,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
         isDefault: false,
       };
 
-      return createCatalogEntityVersion({
+      const archivedVersion = await createCatalogEntityVersion({
         tx,
         entityType: 'TourOption',
         entityId: optionId,
@@ -156,6 +170,10 @@ export async function DELETE(req: NextRequest, { params }: Params) {
         createdById: admin.id,
         createdByEmail: admin.email,
       });
+
+      await archiveLiveTourOption({ tx, tourId, optionId });
+
+      return archivedVersion;
     });
 
     await logAudit({
@@ -167,6 +185,8 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       metadata: { tourId, title: existing.title, before: existing, version },
       ip: getClientIp(req),
     });
+
+    await revalidateTourPublicSurfaces(tourId);
 
     return successResponse({ message: 'Option moved to archived draft state.' });
   } catch (err) {

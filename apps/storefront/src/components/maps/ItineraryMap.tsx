@@ -1,23 +1,8 @@
 'use client';
 
-import { GoogleMap, Marker, Polyline, InfoWindow } from '@react-google-maps/api';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useGoogleMaps } from './GoogleMapWrapper';
-import { DEFAULT_CENTER, type NormalizedItineraryStop } from '@/lib/map-utils';
-
-const containerStyle: React.CSSProperties = { width: '100%', height: '100%' };
-
-const polylineOptions = {
-  strokeColor: '#c56161',
-  strokeOpacity: 0.8,
-  strokeWeight: 4,
-};
-
-const polylineBgOptions = {
-  strokeColor: '#c56161',
-  strokeOpacity: 0.1,
-  strokeWeight: 10,
-};
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { type NormalizedItineraryStop } from '@/lib/map-utils';
+import { TourLeafletMap, type TourMapPin } from './TourLeafletMap';
 
 interface Props {
   stops: NormalizedItineraryStop[];
@@ -25,17 +10,15 @@ interface Props {
 }
 
 export default function ItineraryMap({ stops, onLoad }: Props) {
-  const { isLoaded } = useGoogleMaps();
-  const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const hasReportedReadyRef = useRef(false);
 
-  /* Build unique coords — shift duplicates slightly so markers don't overlap */
   const adjustedStops = useMemo(() => {
     const used: Record<string, number> = {};
-    return stops.map((s) => {
-      const key = `${s.lat.toFixed(6)},${s.lng.toFixed(6)}`;
-      let lat = s.lat;
-      let lng = s.lng;
+    return stops.map((stop) => {
+      const key = `${stop.lat.toFixed(6)},${stop.lng.toFixed(6)}`;
+      let lat = stop.lat;
+      let lng = stop.lng;
+
       if (used[key]) {
         lat += 0.00015 * used[key];
         lng += 0.00015 * used[key];
@@ -43,7 +26,8 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
       } else {
         used[key] = 1;
       }
-      return { ...s, lat, lng };
+
+      return { ...stop, lat, lng };
     });
   }, [stops]);
 
@@ -51,78 +35,26 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
     hasReportedReadyRef.current = false;
   }, [adjustedStops]);
 
-  const path = useMemo(
-    () => adjustedStops.map((s) => ({ lat: s.lat, lng: s.lng })),
+  const pins = useMemo<TourMapPin[]>(
+    () =>
+      adjustedStops.map((stop, index) => ({
+        lat: stop.lat,
+        lng: stop.lng,
+        title: stop.title,
+        info: stop.info,
+        glyph: String(index + 1),
+        color: stop.type === 'pin-start' || index === 0 ? '#ff5a5f' : '#c56161',
+      })),
     [adjustedStops]
   );
 
-  const bounds = useMemo(() => {
-    if (!isLoaded || adjustedStops.length === 0) return null;
-    const b = new google.maps.LatLngBounds();
-    adjustedStops.forEach((s) => b.extend({ lat: s.lat, lng: s.lng }));
-    return b;
-  }, [isLoaded, adjustedStops]);
+  const handleReady = useCallback(() => {
+    if (hasReportedReadyRef.current) return;
+    hasReportedReadyRef.current = true;
+    onLoad?.();
+  }, [onLoad]);
 
-  if (!isLoaded) return null;
-  if (adjustedStops.length === 0) return null;
+  if (pins.length === 0) return null;
 
-  return (
-    <GoogleMap
-      mapContainerStyle={containerStyle}
-      center={bounds ? undefined : DEFAULT_CENTER}
-      zoom={12}
-      onLoad={(map) => {
-        if (bounds) map.fitBounds(bounds, 50);
-      }}
-      onTilesLoaded={() => {
-        if (hasReportedReadyRef.current) return;
-        hasReportedReadyRef.current = true;
-        onLoad?.();
-      }}
-      options={{
-        scrollwheel: false,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: false,
-      }}
-    >
-      {adjustedStops.map((stop, idx) => {
-        const isStart = stop.type === 'pin-start' || idx === 0;
-        return (
-          <Marker
-            key={idx}
-            position={{ lat: stop.lat, lng: stop.lng }}
-            label={{
-              text: String(idx + 1),
-              color: '#fff',
-              fontWeight: '700',
-              fontSize: '13px',
-            }}
-            icon={{
-              path: google.maps.SymbolPath.CIRCLE,
-              scale: 16,
-              fillColor: isStart ? '#ff5a5f' : '#c56161',
-              fillOpacity: 1,
-              strokeColor: '#fff',
-              strokeWeight: 3,
-            }}
-            title={`${idx + 1}. ${stop.title}`}
-            onClick={() => setActiveIdx(idx)}
-          >
-            {activeIdx === idx && stop.info && (
-              <InfoWindow onCloseClick={() => setActiveIdx(null)}>
-                <div style={{ maxWidth: 220, padding: '2px 0' }}>
-                  <strong style={{ fontSize: 13, color: '#1e293b' }}>{stop.title}</strong>
-                  <p style={{ fontSize: 12, color: '#475569', margin: '4px 0 0' }}>{stop.info}</p>
-                </div>
-              </InfoWindow>
-            )}
-          </Marker>
-        );
-      })}
-
-      <Polyline path={path} options={polylineBgOptions} />
-      <Polyline path={path} options={polylineOptions} />
-    </GoogleMap>
-  );
+  return <TourLeafletMap pins={pins} showRoute routeColor="#c56161" onReady={handleReady} />;
 }

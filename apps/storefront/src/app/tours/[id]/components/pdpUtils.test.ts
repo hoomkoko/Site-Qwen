@@ -23,7 +23,7 @@ describe('pdp video helpers', () => {
         loop: true,
       })
     ).toBe(
-      'https://www.youtube.com/embed/short987?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=short987'
+      'https://www.youtube-nocookie.com/embed/short987?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=short987'
     );
   });
 });

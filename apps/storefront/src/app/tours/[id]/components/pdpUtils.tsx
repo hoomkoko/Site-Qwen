@@ -12,8 +12,9 @@ export function humanizeLabel(value: string): string {
 export function extractYouTubeId(url: string): string {
   try {
     const parsed = new URL(url);
+    const hostname = parsed.hostname.toLowerCase();
 
-    if (parsed.hostname.includes('youtu.be')) {
+    if (hostname === 'youtu.be' || hostname.endsWith('.youtu.be')) {
       return parsed.pathname.replace(/^\/+/, '').split('/')[0] || '';
     }
 
@@ -25,7 +26,12 @@ export function extractYouTubeId(url: string): string {
       return parsed.pathname.split('/embed/')[1]?.split('/')[0] || '';
     }
 
-    if (parsed.hostname.includes('youtube.com')) {
+    if (
+      hostname === 'youtube.com' ||
+      hostname.endsWith('.youtube.com') ||
+      hostname === 'youtube-nocookie.com' ||
+      hostname.endsWith('.youtube-nocookie.com')
+    ) {
       return parsed.searchParams.get('v') || '';
     }
   } catch {
@@ -37,7 +43,7 @@ export function extractYouTubeId(url: string): string {
 export function getVideoPlatform(
   url: string
 ): 'youtube' | 'instagram' | 'tiktok' | 'mp4' | 'unknown' {
-  if (/youtube\.com|youtu\.be/i.test(url)) return 'youtube';
+  if (/youtube(?:-nocookie)?\.com|youtu\.be/i.test(url)) return 'youtube';
   if (/instagram\.com/i.test(url)) return 'instagram';
   if (/tiktok\.com/i.test(url)) return 'tiktok';
   if (/\.(mp4|mov|webm|ogg|m4v)(\?.*)?$/i.test(url)) return 'mp4';
@@ -79,7 +85,7 @@ export function getEmbedUrl(
     if (platform === 'youtube') {
       const vid = extractYouTubeId(url);
       if (vid) {
-        return appendEmbedParams(`https://www.youtube.com/embed/${vid}`, {
+        return appendEmbedParams(`https://www.youtube-nocookie.com/embed/${vid}`, {
           autoplay: options?.autoplay,
           mute: options?.muted,
           playsinline: 1,
@@ -110,6 +116,11 @@ export function getEmbedUrl(
     /* ignore */
   }
   return url;
+}
+
+export function getYouTubeThumbnailUrl(url: string): string | null {
+  const videoId = extractYouTubeId(url);
+  return videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
 }
 
 export function resolveImage(

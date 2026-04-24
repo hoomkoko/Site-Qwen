@@ -147,7 +147,7 @@ describe('tour video flow', () => {
     expect(document.body.querySelector('iframe[title="Tour Video"]')).toBeNull();
   });
 
-  it('renders the vertical video inside the media gallery with muted loop autoplay', async () => {
+  it('renders the vertical video as a lazy poster without the storefront label', async () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -172,16 +172,28 @@ describe('tour video flow', () => {
       );
     });
 
+    expect(container.querySelector('aside iframe')).toBeNull();
+    expect(container.textContent).not.toContain('Vertical video');
+    expect(container.textContent).not.toContain('Minimize');
+
+    const playButton = container.querySelector(
+      'aside button[aria-label="Play vertical video"]'
+    ) as HTMLButtonElement | null;
+    expect(playButton).toBeTruthy();
+
+    await act(async () => {
+      playButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
     const verticalIframe = container.querySelector(
       'aside iframe[title="Bosphorus Sunset Cruise vertical video"]'
     );
 
     expect(verticalIframe).toBeTruthy();
     expect(verticalIframe?.getAttribute('src')).toContain('/embed/short987');
+    expect(verticalIframe?.getAttribute('src')).toContain('youtube-nocookie.com');
     expect(verticalIframe?.getAttribute('src')).toContain('autoplay=1');
     expect(verticalIframe?.getAttribute('src')).toContain('mute=1');
     expect(verticalIframe?.getAttribute('src')).toContain('loop=1');
-    expect(container.textContent).toContain('Vertical video');
-    expect(container.textContent).not.toContain('Minimize');
   });
 });

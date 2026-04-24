@@ -11,7 +11,9 @@ import {
   logAudit,
   getClientIp,
 } from '@/lib/api-utils';
+import { revalidateTourPublicSurfaces } from '@/lib/catalog-cache';
 import { mergeCanonicalOptionContent, toJsonField } from '@/lib/canonical-tour-option';
+import { upsertLiveTourOptionFromSnapshot } from '@/features/admin/catalog/lib/catalog-release-engine';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
@@ -176,7 +178,14 @@ export async function POST(req: NextRequest, { params }: Params) {
         createdByEmail: admin.email,
       });
 
-      return { option: optionSnapshot, version };
+      const liveOption = await upsertLiveTourOptionFromSnapshot({
+        tx,
+        tourId,
+        optionId: option.id,
+        snapshot: optionSnapshot,
+      });
+
+      return { option: optionSnapshot, version, liveOption };
     });
 
     await logAudit({
@@ -194,6 +203,8 @@ export async function POST(req: NextRequest, { params }: Params) {
       },
       ip: getClientIp(req),
     });
+
+    await revalidateTourPublicSurfaces(tourId);
 
     return successResponse(result.option, 201);
   } catch (err) {

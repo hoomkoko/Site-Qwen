@@ -309,6 +309,44 @@ async function normalizeDefaultOption(tx: PrismaScope, tourId: string) {
   });
 }
 
+export async function upsertLiveTourOptionFromSnapshot(params: {
+  tx: PrismaScope;
+  tourId: string;
+  optionId: string;
+  snapshot: Record<string, unknown>;
+}) {
+  const snapshot = normalizeCatalogSnapshot({
+    ...params.snapshot,
+    id: params.optionId,
+    tourId: params.tourId,
+  });
+
+  const option = await params.tx.tourOption.upsert({
+    where: { id: params.optionId },
+    update: buildOptionUpdateData(snapshot),
+    create: buildOptionCreateData(snapshot, params.optionId, params.tourId),
+  });
+
+  await normalizeDefaultOption(params.tx, params.tourId);
+  await syncTourPricingFromOptions(params.tx, params.tourId);
+
+  return option;
+}
+
+export async function archiveLiveTourOption(params: {
+  tx: PrismaScope;
+  tourId: string;
+  optionId: string;
+}) {
+  await params.tx.tourOption.updateMany({
+    where: { id: params.optionId, tourId: params.tourId },
+    data: { status: 'inactive', isDefault: false },
+  });
+
+  await normalizeDefaultOption(params.tx, params.tourId);
+  await syncTourPricingFromOptions(params.tx, params.tourId);
+}
+
 export async function applyTourPublishFromSnapshot(params: {
   tx: PrismaScope;
   tourId: string;
