@@ -104,6 +104,39 @@ function toStringArray(value: unknown) {
     : [];
 }
 
+function asJsonObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function getTourContentDestinationId(value: unknown) {
+  const tourContent = asJsonObject(value);
+  const taxonomy = asJsonObject(tourContent.taxonomy);
+  return typeof taxonomy.destinationId === 'string' ? taxonomy.destinationId : null;
+}
+
+function mergeDestinationIntoTourContent(
+  tourContent: unknown,
+  destinationId: string | null | undefined,
+  shouldApplyDestination: boolean
+) {
+  if (!shouldApplyDestination) {
+    return tourContent ?? null;
+  }
+
+  const content = asJsonObject(tourContent);
+  const taxonomy = asJsonObject(content.taxonomy);
+
+  return {
+    ...content,
+    taxonomy: {
+      ...taxonomy,
+      destinationId: destinationId || null,
+    },
+  };
+}
+
 function mapTourStatusToVersionStatus(status?: string | null) {
   switch ((status ?? '').toLowerCase()) {
     case 'inactive':
@@ -173,9 +206,20 @@ export async function GET(_req: NextRequest, { params }: Params) {
       : tour;
 
     const sanitizedTour = await sanitizeTourGalleryMediaSnapshot(prisma, mergedTour);
+    const sanitizedTourRecord = sanitizedTour as unknown as { destinationId?: unknown };
+    const hasSnapshotDestinationId = Object.prototype.hasOwnProperty.call(
+      sanitizedTourRecord,
+      'destinationId'
+    );
+    const destinationId = hasSnapshotDestinationId
+      ? typeof sanitizedTourRecord.destinationId === 'string'
+        ? sanitizedTourRecord.destinationId
+        : null
+      : getTourContentDestinationId(sanitizedTour.tourContent);
 
     return successResponse({
       ...sanitizedTour,
+      destinationId,
       tourOptions: mergedOptions,
       reviews: await Promise.all(tour.reviews.map((review) => serializeReview(review))),
       versions,
@@ -223,6 +267,12 @@ export async function PUT(req: NextRequest, { params }: Params) {
     };
 
     const result = await prisma.$transaction(async (tx) => {
+      const destinationIdProvided = Object.prototype.hasOwnProperty.call(body, 'destinationId');
+      const nextTourContent = mergeDestinationIntoTourContent(
+        data.tourContent !== undefined ? data.tourContent : (baseSnapshot.tourContent ?? null),
+        data.destinationId,
+        destinationIdProvided
+      );
       const tourSnapshot = await sanitizeTourGalleryMediaSnapshot(tx, {
         ...baseSnapshot,
         title: data.title ?? baseSnapshot.title ?? existing.title,
@@ -281,8 +331,10 @@ export async function PUT(req: NextRequest, { params }: Params) {
         guideInfo: data.guideInfo !== undefined ? data.guideInfo : (baseSnapshot.guideInfo ?? null),
         meetingInfo:
           data.meetingInfo !== undefined ? data.meetingInfo : (baseSnapshot.meetingInfo ?? null),
-        tourContent:
-          data.tourContent !== undefined ? data.tourContent : (baseSnapshot.tourContent ?? null),
+        tourContent: nextTourContent,
+        destinationId: destinationIdProvided
+          ? (data.destinationId ?? null)
+          : getTourContentDestinationId(nextTourContent),
         durationParams:
           data.durationParams !== undefined
             ? data.durationParams

@@ -46,6 +46,7 @@ export function TourStudioWorkspace({
             showInternalHeader={false}
             showInternalSectionNav={false}
             onSectionChange={setFocusedSection}
+            onSaveSuccess={() => router.refresh()}
             onOpenOptions={(optionId) =>
               optionId ? handleOpenOption(optionId) : handleOpenOptions()
             }

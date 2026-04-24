@@ -234,4 +234,45 @@ describe('PUT /api/admin/tours/[id]', () => {
       }),
     });
   });
+
+  it('persists destination into tourContent taxonomy and keeps the selected location', async () => {
+    const request = new Request('http://localhost/api/admin/tours/tour-1', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        locationId: 'loc-istanbul',
+        destinationId: 'dest-istanbul',
+      }),
+    });
+
+    const response = await PUT(request as never, {
+      params: Promise.resolve({ id: 'tour-1' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: 'tour-1' },
+      data: expect.objectContaining({
+        locationId: 'loc-istanbul',
+        tourContent: {
+          taxonomy: {
+            destinationId: 'dest-istanbul',
+          },
+        },
+      }),
+    });
+    expect(createCatalogEntityVersionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        snapshot: expect.objectContaining({
+          locationId: 'loc-istanbul',
+          destinationId: 'dest-istanbul',
+          tourContent: {
+            taxonomy: {
+              destinationId: 'dest-istanbul',
+            },
+          },
+        }),
+      })
+    );
+  });
 });

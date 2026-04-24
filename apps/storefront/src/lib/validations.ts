@@ -177,6 +177,7 @@ export const createTourSchema = z.object({
   endDate: z.string().optional().nullable(),
   categoryId: z.string().optional().nullable(),
   locationId: z.string().optional().nullable(),
+  destinationId: z.string().optional().nullable(),
 });
 
 export const updateTourSchema = createTourSchema.partial();

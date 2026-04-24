@@ -234,6 +234,32 @@ describe('updateTourStudioAction', () => {
       endAtMeetingPoint: false,
     });
   });
+
+  it('persists location and destination from the locations step', async () => {
+    fetchAdminGatewayMock.mockResolvedValueOnce({} as never);
+
+    const formData = new FormData();
+    formData.set('tourId', 'tour-1');
+    formData.set('title', 'Bosphorus Sunset Cruise');
+    formData.set('status', 'draft');
+    formData.set('locationId', 'loc-istanbul');
+    formData.set('destinationId', 'dest-istanbul');
+
+    const result = await updateTourStudioAction({ status: 'idle', message: '' }, formData);
+
+    expect(result.status).toBe('success');
+
+    const [, init] = fetchAdminGatewayMock.mock.calls[0] ?? [];
+    const body = JSON.parse(String(init?.body)) as {
+      locationId?: string | null;
+      destinationId?: string | null;
+      tourContent?: { taxonomy?: { destinationId?: string | null } };
+    };
+
+    expect(body.locationId).toBe('loc-istanbul');
+    expect(body.destinationId).toBe('dest-istanbul');
+    expect(body.tourContent?.taxonomy?.destinationId).toBe('dest-istanbul');
+  });
 });
 
 describe('updateTourInlineFieldAction', () => {

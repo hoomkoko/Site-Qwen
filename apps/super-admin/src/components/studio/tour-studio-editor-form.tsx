@@ -308,6 +308,10 @@ export function TourStudioEditorForm({
   const [titleValue, setTitleValue] = useState<string>(studio.tour.title);
   const [subtitleValue, setSubtitleValue] = useState<string>(studio.subtitle ?? '');
   const [highlightsValue, setHighlightsValue] = useState<string>(joinLines(studio.highlights));
+  const [destinationIdValue, setDestinationIdValue] = useState<string>(
+    () => studio.destinationId ?? ''
+  );
+  const [locationIdValue, setLocationIdValue] = useState<string>(() => studio.locationId ?? '');
   const [slugValue, setSlugValue] = useState<string>(
     studio.slug?.trim() || generateSlugFromTitle(studio.tour.title)
   );
@@ -399,7 +403,18 @@ export function TourStudioEditorForm({
     [selectedTrustLabels]
   );
 
-  const sectionStatus = useMemo(() => getTourStudioSectionCompletion(studio), [studio]);
+  const completionStudio = useMemo(
+    () => ({
+      ...studio,
+      destinationId: destinationIdValue || null,
+      locationId: locationIdValue || null,
+    }),
+    [destinationIdValue, locationIdValue, studio]
+  );
+  const sectionStatus = useMemo(
+    () => getTourStudioSectionCompletion(completionStudio),
+    [completionStudio]
+  );
   const completionPct = getCompletionPercent(sectionStatus);
   const currentSectionIndex = TOUR_STUDIO_SECTIONS.findIndex(([id]) => id === currentSection);
   const nextSection =
@@ -901,7 +916,14 @@ export function TourStudioEditorForm({
                 <div className="studio-form-grid studio-form-grid-compact studio-readable-fields">
                   <label className="field">
                     <span>Destination</span>
-                    <select name="destinationId" defaultValue={studio.destinationId ?? ''}>
+                    <select
+                      name="destinationId"
+                      value={destinationIdValue}
+                      onChange={(event) => {
+                        setDestinationIdValue(event.currentTarget.value);
+                        markDirty();
+                      }}
+                    >
                       <option value="">Select destination</option>
                       {studio.destinations.map((destination) => (
                         <option key={destination.id} value={destination.id}>
@@ -912,7 +934,14 @@ export function TourStudioEditorForm({
                   </label>
                   <label className="field">
                     <span>Primary location</span>
-                    <select name="locationId" defaultValue={studio.locationId ?? ''}>
+                    <select
+                      name="locationId"
+                      value={locationIdValue}
+                      onChange={(event) => {
+                        setLocationIdValue(event.currentTarget.value);
+                        markDirty();
+                      }}
+                    >
                       <option value="">Select location</option>
                       {studio.locations.map((location) => (
                         <option key={location.id} value={location.id}>

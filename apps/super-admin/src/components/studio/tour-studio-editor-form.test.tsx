@@ -184,4 +184,57 @@ describe('TourStudioEditorForm', () => {
       container.textContent.indexOf('Horizontal Video URL')
     );
   });
+
+  it('keeps destination and location selects controlled while editing the locations step', async () => {
+    const studio = createEmptyTourStudio({
+      destinations: [
+        { id: 'dest-istanbul', name: 'Istanbul' },
+        { id: 'dest-cappadocia', name: 'Cappadocia' },
+      ],
+      locations: [
+        { id: 'loc-kabatas', name: 'Kabatas', country: 'Turkey' },
+        { id: 'loc-goreme', name: 'Goreme', country: 'Turkey' },
+      ],
+    });
+    studio.destinationId = 'dest-istanbul';
+    studio.locationId = 'loc-kabatas';
+
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <TourStudioEditorForm
+          studio={studio}
+          requestedSection="locations"
+          showInternalHeader={false}
+        />
+      );
+    });
+
+    const destinationSelect = container.querySelector(
+      'select[name="destinationId"]'
+    ) as HTMLSelectElement | null;
+    const locationSelect = container.querySelector(
+      'select[name="locationId"]'
+    ) as HTMLSelectElement | null;
+
+    expect(destinationSelect?.value).toBe('dest-istanbul');
+    expect(locationSelect?.value).toBe('loc-kabatas');
+
+    await act(async () => {
+      if (destinationSelect) {
+        destinationSelect.value = 'dest-cappadocia';
+        destinationSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (locationSelect) {
+        locationSelect.value = 'loc-goreme';
+        locationSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+
+    expect(destinationSelect?.value).toBe('dest-cappadocia');
+    expect(locationSelect?.value).toBe('loc-goreme');
+  });
 });

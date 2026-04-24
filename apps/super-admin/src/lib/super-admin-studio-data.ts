@@ -69,6 +69,7 @@ interface PublicTourDetailRecord {
   tourContent?: unknown;
   categoryId?: string | null;
   locationId?: string | null;
+  destinationId?: string | null;
   category?: { id?: string | null; name?: string | null } | null;
   location?: { id?: string | null; name?: string | null } | null;
   videoUrl?: string | null;
@@ -515,7 +516,7 @@ function extractTaxonomyContent(detail: PublicTourDetailRecord) {
 }
 
 function extractDestinationId(detail: PublicTourDetailRecord) {
-  return asString(extractTaxonomyContent(detail)?.destinationId);
+  return asString(detail.destinationId) ?? asString(extractTaxonomyContent(detail)?.destinationId);
 }
 
 export interface DerivedTourOperationalSummary {

@@ -96,6 +96,33 @@ function asJsonObject(value: unknown): Record<string, unknown> {
     : {};
 }
 
+function getTourContentDestinationId(value: unknown) {
+  const tourContent = asJsonObject(value);
+  const taxonomy = asJsonObject(tourContent.taxonomy);
+  return typeof taxonomy.destinationId === 'string' ? taxonomy.destinationId : null;
+}
+
+function mergeDestinationIntoTourContent(
+  tourContent: unknown,
+  destinationId: string | null | undefined,
+  shouldApplyDestination: boolean
+) {
+  if (!shouldApplyDestination) {
+    return tourContent ?? null;
+  }
+
+  const content = asJsonObject(tourContent);
+  const taxonomy = asJsonObject(content.taxonomy);
+
+  return {
+    ...content,
+    taxonomy: {
+      ...taxonomy,
+      destinationId: destinationId || null,
+    },
+  };
+}
+
 function mergeTourSnapshotForAdminList<
   T extends {
     id: string;
@@ -108,13 +135,25 @@ function mergeTourSnapshotForAdminList<
   },
 >(tour: T, draftSnapshot?: Record<string, unknown>) {
   if (!draftSnapshot) {
-    return tour;
+    return {
+      ...tour,
+      destinationId: getTourContentDestinationId(tour.tourContent),
+    };
   }
 
   const liveTourContent = asJsonObject(tour.tourContent);
   const liveAdmin = asJsonObject(liveTourContent.admin);
   const draftTourContent = asJsonObject(draftSnapshot.tourContent);
   const draftAdmin = asJsonObject(draftTourContent.admin);
+  const draftHasDestinationId = Object.prototype.hasOwnProperty.call(
+    draftSnapshot,
+    'destinationId'
+  );
+  const destinationId = draftHasDestinationId
+    ? typeof draftSnapshot.destinationId === 'string'
+      ? draftSnapshot.destinationId
+      : null
+    : getTourContentDestinationId(draftSnapshot.tourContent ?? tour.tourContent);
   const liveTrashedAt =
     typeof liveAdmin.trashedAt === 'string' && liveAdmin.trashedAt.trim().length > 0
       ? liveAdmin.trashedAt
@@ -128,6 +167,7 @@ function mergeTourSnapshotForAdminList<
       liveTrashedAt || tour.status === 'inactive'
         ? tour.status
         : (draftSnapshot.status ?? tour.status),
+    destinationId,
     tourContent: {
       ...liveTourContent,
       ...draftTourContent,
@@ -347,6 +387,12 @@ export async function POST(req: NextRequest) {
         images: data.images || [],
         gallery: data.gallery || [],
       });
+      const destinationIdProvided = Object.prototype.hasOwnProperty.call(body, 'destinationId');
+      const tourContent = mergeDestinationIntoTourContent(
+        data.tourContent,
+        data.destinationId,
+        destinationIdProvided
+      );
 
       const tour = await tx.tour.create({
         data: {
@@ -390,7 +436,7 @@ export async function POST(req: NextRequest) {
           addons: data.addons || Prisma.DbNull,
           guideInfo: data.guideInfo || Prisma.DbNull,
           meetingInfo: data.meetingInfo || Prisma.DbNull,
-          tourContent: data.tourContent || Prisma.DbNull,
+          tourContent: tourContent || Prisma.DbNull,
           durationParams: data.durationParams || Prisma.DbNull,
           startDate,
           endDate,
@@ -404,7 +450,13 @@ export async function POST(req: NextRequest) {
         tx,
         entityType: 'Tour',
         entityId: tour.id,
-        snapshot: tour,
+        snapshot: {
+          ...tour,
+          destinationId: destinationIdProvided
+            ? (data.destinationId ?? null)
+            : getTourContentDestinationId(tourContent),
+          tourContent,
+        },
         status: data.status === 'inactive' ? 'archived' : 'draft',
         createdById: admin.id,
         createdByEmail: admin.email,
