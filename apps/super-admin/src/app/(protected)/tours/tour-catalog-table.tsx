@@ -19,6 +19,7 @@ import type {
   TourLifecycleState,
   TourVisibility,
 } from '@/lib/super-admin-data';
+import { formatInteger } from '@/lib/format-helpers';
 
 // ─── Chips and indicators ─────────────────────────────────────────────────────
 
@@ -795,7 +796,7 @@ function TourInspectorDrawer({
             value={`${tour.optionsCount} option${tour.optionsCount !== 1 ? 's' : ''}`}
           />
           <DrawerFact label="Price band" value={tour.priceBand} />
-          <DrawerFact label="Bookings" value={tour.bookingsCount.toLocaleString()} />
+          <DrawerFact label="Bookings" value={formatInteger(tour.bookingsCount)} />
           <DrawerFact label="Net revenue" value={tour.netRevenue} />
         </DrawerFactGrid>
       </DrawerSection>
@@ -1050,7 +1051,7 @@ function TourRow({
       </td>
 
       <td className="col-bookings">
-        <span className="tour-stat-value">{tour.bookingsCount.toLocaleString()}</span>
+        <span className="tour-stat-value">{formatInteger(tour.bookingsCount)}</span>
       </td>
 
       <td className="col-revenue">

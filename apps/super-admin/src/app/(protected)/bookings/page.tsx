@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/control-plane-primitives';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import {
+  getBookingsRenderedAtMs,
   getBookingMetrics,
   listBookings,
   type BookingIssueFilter,
@@ -53,6 +54,7 @@ interface PageProps {
 export default async function BookingsPage({ searchParams }: PageProps) {
   await requireSuperAdminSurfaceAccess('bookings');
 
+  const renderedAtMs = getBookingsRenderedAtMs();
   const params = await searchParams;
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const status = (params.status ?? '') as BookingStatus | '';
@@ -210,6 +212,7 @@ export default async function BookingsPage({ searchParams }: PageProps) {
         page={page}
         totalPages={pagination.totalPages}
         baseQuery={tableQuery.toString()}
+        renderedAtMs={renderedAtMs}
       />
     </ControlListPageLayout>
   );

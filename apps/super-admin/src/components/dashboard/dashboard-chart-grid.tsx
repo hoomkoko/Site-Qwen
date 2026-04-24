@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import type { StorefrontFunnelStage } from '@/lib/super-admin-analytics';
+import { formatInteger } from '@/lib/format-helpers';
 import { SafeResponsiveChart } from '@/components/data/safe-responsive-chart';
 import {
   Area,
@@ -103,7 +104,7 @@ function TrendTooltip({
         <span>Revenue</span>
         <span>{formatTRY(point.revenue)}</span>
         <span>Bookings</span>
-        <span>{point.bookings.toLocaleString()}</span>
+        <span>{formatInteger(point.bookings)}</span>
         <span>Cancellation</span>
         <span>{formatPercent(point.cancellation)}</span>
         {point.compareRevenue !== null ? (
@@ -115,7 +116,7 @@ function TrendTooltip({
         {point.compareBookings !== null ? (
           <>
             <span>Previous bookings</span>
-            <span>{point.compareBookings.toLocaleString()}</span>
+            <span>{formatInteger(point.compareBookings)}</span>
           </>
         ) : null}
       </div>
@@ -133,7 +134,7 @@ function FunnelTooltip({ active, payload }: { active?: boolean; payload?: Toolti
       <strong>{point.label}</strong>
       <div className="ds-chart-tooltip-grid">
         <span>Count</span>
-        <span>{point.count.toLocaleString()}</span>
+        <span>{formatInteger(point.count)}</span>
         {point.conversionPctFromPrevious !== null ? (
           <>
             <span>Conversion</span>
@@ -312,13 +313,15 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
         <div className="ds-analytics-panel-head">
           <div className="ds-analytics-title-block">
             <span className="ds-analytics-kicker">Bookings trend</span>
-            <h2>{data.bookingCount.toLocaleString()}</h2>
+            <h2>{formatInteger(data.bookingCount)}</h2>
           </div>
           <div className="ds-analytics-stat-row">
-            <Stat label="Avg / day" value={Math.round(bookingStats.avg).toLocaleString()} />
+            <Stat label="Avg / day" value={formatInteger(Math.round(bookingStats.avg))} />
             <Stat
               label="Peak day"
-              value={`${data.labels[bookingStats.bestIndex] ?? '-'} - ${bookingStats.bestValue.toLocaleString()}`}
+              value={`${data.labels[bookingStats.bestIndex] ?? '-'} - ${formatInteger(
+                bookingStats.bestValue
+              )}`}
             />
           </div>
         </div>

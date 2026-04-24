@@ -15,12 +15,13 @@ export interface TodayItem {
   detail?: string;
 }
 
-export function DashboardTodayPanel({ items }: { items: TodayItem[] }) {
-  const todayLabel = new Date().toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-  });
-
+export function DashboardTodayPanel({
+  items,
+  todayLabel,
+}: {
+  items: TodayItem[];
+  todayLabel: string;
+}) {
   if (items.length === 0) {
     return (
       <section className="ds-today-panel" aria-label="Today">

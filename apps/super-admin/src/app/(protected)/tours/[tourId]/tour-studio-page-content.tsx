@@ -16,8 +16,39 @@ interface TourStudioPageProps {
   }>;
 }
 
+function getLoadErrorMessage(error: unknown) {
+  if (error instanceof AdminGatewayError) {
+    return error.message;
+  }
+
+  return 'Tour Studio could not prepare this tour record. The error has been logged with the requested tour identifier.';
+}
+
+function TourStudioLoadError({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="cp-page">
+      <ControlPageHeader
+        eyebrow="Tours / Studio"
+        title="Tour editor"
+        description="Tour data is currently unavailable."
+      />
+      <ErrorState title={title} description={description} />
+    </div>
+  );
+}
+
 export default async function TourStudioPageContent({ params, searchParams }: TourStudioPageProps) {
-  await requireSuperAdminSurfaceAccess('tours');
+  const accessResult = await requireSuperAdminSurfaceAccess('tours').catch((error) => error);
+
+  if (accessResult instanceof AdminGatewayError) {
+    return (
+      <TourStudioLoadError title="Admin gateway unavailable" description={accessResult.message} />
+    );
+  }
+
+  if (accessResult instanceof Error) {
+    throw accessResult;
+  }
 
   const { tourId } = await params;
   const feedback = await searchParams;
@@ -26,20 +57,20 @@ export default async function TourStudioPageContent({ params, searchParams }: To
   );
 
   const studio = await getSuperAdminTourStudio(tourId).catch((error) => {
-    if (error instanceof AdminGatewayError) return error;
-    throw error;
+    console.error('TOUR_STUDIO_LOAD_FAILED', {
+      tourId,
+      message: error instanceof Error ? error.message : 'Unknown error',
+      name: error instanceof Error ? error.name : typeof error,
+    });
+    return error instanceof Error ? error : new Error('Unknown Tour Studio load failure.');
   });
 
-  if (studio instanceof AdminGatewayError) {
+  if (studio instanceof Error) {
     return (
-      <div className="cp-page">
-        <ControlPageHeader
-          eyebrow="Tours / Studio"
-          title="Tour editor"
-          description="Tour data is currently unavailable."
-        />
-        <ErrorState title="Tour unavailable" description={studio.message} />
-      </div>
+      <TourStudioLoadError
+        title={studio instanceof AdminGatewayError ? 'Tour unavailable' : 'Tour data error'}
+        description={getLoadErrorMessage(studio)}
+      />
     );
   }
 

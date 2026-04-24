@@ -57,12 +57,15 @@ const SLA_THRESHOLDS = {
   confirmed: { critical: 48 * 60, overdue: 24 * 60, dueSoon: 12 * 60 },
 } as const;
 
-function computeSla(booking: BookingRecord): { level: SlaLevel; label: string } | null {
+function computeSla(
+  booking: BookingRecord,
+  nowMs: number
+): { level: SlaLevel; label: string } | null {
   if (booking.status !== 'pending' && booking.status !== 'confirmed') return null;
   if (booking.issues.length === 0 && booking.status === 'confirmed') return null;
 
   const thresholds = SLA_THRESHOLDS[booking.status];
-  const ageMinutes = Math.round((Date.now() - new Date(booking.createdAt).getTime()) / 60000);
+  const ageMinutes = Math.round((nowMs - new Date(booking.createdAt).getTime()) / 60000);
 
   if (ageMinutes >= thresholds.critical) {
     return { level: 'critical', label: 'SLA critical' };
@@ -76,8 +79,8 @@ function computeSla(booking: BookingRecord): { level: SlaLevel; label: string } 
   return { level: 'on-track', label: 'On track' };
 }
 
-export function SlaBadge({ booking }: { booking: BookingRecord }) {
-  const sla = computeSla(booking);
+export function SlaBadge({ booking, nowMs }: { booking: BookingRecord; nowMs: number }) {
+  const sla = computeSla(booking, nowMs);
   if (!sla) return null;
 
   return (

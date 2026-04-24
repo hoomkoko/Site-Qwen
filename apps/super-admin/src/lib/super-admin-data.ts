@@ -8,6 +8,7 @@ import type {
 } from '@sealand/admin-sdk';
 
 import { fetchAdminGateway } from './admin-gateway';
+import { formatCurrencyAmount, normalizeCurrencyCode } from './format-helpers';
 
 export type TourLifecycleState = 'draft' | 'validated' | 'published';
 export type ReadinessState = 'ready' | 'watch' | 'blocked';
@@ -21,6 +22,7 @@ export interface TourReadinessItem {
 
 export interface SuperAdminTourRecord {
   id: string;
+  slug: string | null;
   title: string;
   catalogStatus: string;
   isTrashed: boolean;
@@ -81,14 +83,6 @@ export interface AuditFeedItem {
   summary?: Record<string, unknown> | null;
 }
 
-function formatCurrency(amount: number, currency = 'TRY') {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 function formatPriceBand(record: AdminGatewayTourRecord) {
   const options = record.tourOptions ?? [];
   const activeOptions = options.filter((option) => {
@@ -100,16 +94,16 @@ function formatPriceBand(record: AdminGatewayTourRecord) {
     return { label: 'Unavailable / incomplete', mode: 'incomplete' as const };
   }
 
-  const currency = (record.currency ?? '').trim().toUpperCase();
+  const currency = normalizeCurrencyCode(record.currency);
   const optionCurrencies = new Set(
     activeOptions
-      .map((option) => (option.currency ?? record.currency ?? '').trim().toUpperCase())
+      .map((option) => normalizeCurrencyCode(option.currency ?? record.currency))
       .filter((value) => value.length > 0)
   );
 
   if (
-    !currency ||
-    (optionCurrencies.size > 0 && (optionCurrencies.size !== 1 || !optionCurrencies.has(currency)))
+    optionCurrencies.size > 0 &&
+    (optionCurrencies.size !== 1 || !optionCurrencies.has(currency))
   ) {
     return { label: 'Unavailable / incomplete', mode: 'incomplete' as const };
   }
@@ -126,11 +120,11 @@ function formatPriceBand(record: AdminGatewayTourRecord) {
   }
 
   if (values[0] === values[values.length - 1]) {
-    return { label: formatCurrency(values[0], currency), mode: 'single' as const };
+    return { label: formatCurrencyAmount(values[0], currency), mode: 'single' as const };
   }
 
   return {
-    label: `${formatCurrency(values[0], currency)} to ${formatCurrency(values[values.length - 1], currency)}`,
+    label: `${formatCurrencyAmount(values[0], currency)} to ${formatCurrencyAmount(values[values.length - 1], currency)}`,
     mode: 'range' as const,
   };
 }
@@ -395,6 +389,7 @@ function mapGatewayTour(record: AdminGatewayTourRecord): SuperAdminTourRecord {
 
   return {
     id: record.id,
+    slug: record.slug ?? null,
     title: record.title,
     catalogStatus,
     isTrashed: Boolean(trashedAt) || isLegacyArchived,

@@ -139,6 +139,7 @@ export interface BookingsDataTableProps {
   page: number;
   totalPages: number;
   baseQuery: string;
+  renderedAtMs: number;
 }
 
 const PAYMENT_STATUS_LABELS: Record<BookingRecord['paymentStatus'], string> = {
@@ -161,6 +162,7 @@ export function BookingsDataTable({
   page,
   totalPages,
   baseQuery,
+  renderedAtMs,
 }: BookingsDataTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [drawerBooking, setDrawerBooking] = useState<BookingDetail | null>(null);
@@ -338,7 +340,7 @@ export function BookingsDataTable({
                   </div>
                 </td>
                 <td>
-                  <SlaBadge booking={booking} />
+                  <SlaBadge booking={booking} nowMs={renderedAtMs} />
                 </td>
                 <td className="col-status">
                   <div className="booking-state-stack">

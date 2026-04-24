@@ -5,6 +5,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { FormSubmitButton } from '@/components/forms/form-submit-button';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { formatInteger } from '@/lib/format-helpers';
 import { buildFeatureFlagFormState, toDatetimeLocalValue } from './settings-config';
 import { normalizeAllocations, type FeatureFlagRecord } from './feature-flags-shared';
 
@@ -238,14 +239,12 @@ export function FeatureFlagEditor({
           {selectedFlag ? (
             <section className="sa-settings-flag-stats">
               <div className="sa-settings-stat-row">
-                <Badge variant="info">
-                  {selectedFlag.stats?.totalVisitors?.toLocaleString() ?? '0'}
-                </Badge>
+                <Badge variant="info">{formatInteger(selectedFlag.stats?.totalVisitors)}</Badge>
                 <span>Visitors tracked</span>
               </div>
               <div className="sa-settings-stat-row">
                 <Badge variant="accent">
-                  {selectedFlag.stats?.totalConversions?.toLocaleString() ?? '0'}
+                  {formatInteger(selectedFlag.stats?.totalConversions)}
                 </Badge>
                 <span>Conversions tracked</span>
               </div>
