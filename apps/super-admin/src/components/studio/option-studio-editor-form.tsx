@@ -70,16 +70,9 @@ export type OptionStudioSubmitIntent =
   | { type: 'exit' }
   | { type: 'continue'; nextSection: OptionEditorSectionId };
 
-type AvailabilitySubstepId =
-  | 'entry'
-  | 'schedule'
-  | 'pricing-categories'
-  | 'capacity'
-  | 'price'
-  | 'addons';
+type AvailabilitySubstepId = 'schedule' | 'pricing-categories' | 'capacity' | 'price' | 'addons';
 
 const AVAILABILITY_SUBSTEPS: Array<{ id: AvailabilitySubstepId; label: string }> = [
-  { id: 'entry', label: 'Entry screen' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'pricing-categories', label: 'Pricing Categories' },
   { id: 'capacity', label: 'Capacity' },
@@ -235,6 +228,35 @@ function buildLiveSnapshotFromFormData(args: {
 
 type OptionAddonPricingMode = 'per_person' | 'per_booking' | 'quantity_based';
 type TravelerPricingDefaults = Partial<Record<OptionTravelerCategoryId, number | null>>;
+type PricingCategoryMode = 'same_for_everyone' | 'category_based';
+type PricingCategoryKind = 'traveler' | 'restricted';
+
+type PricingCategoryDraft = {
+  id: string;
+  label: string;
+  kind: PricingCategoryKind;
+  travelerType: OptionTravelerCategoryId | null;
+  minAge: string;
+  maxAge: string;
+  permitted: boolean;
+  freeOfCharge: boolean;
+  mustBeAccompanied: boolean;
+};
+
+type CategoryPriceTierDraft = {
+  id: string;
+  categoryId: string;
+  from: string;
+  to: string;
+  customerPays: string;
+  commissionPercent: string;
+  payout: string;
+};
+
+const DEFAULT_PRICING_COMMISSION_PERCENT = '30';
+const DEFAULT_PRICE_TIER_MAX_PARTY_SIZE = '20';
+
+const SOURCE_TRUTH_STANDARD_PRICING_CATEGORIES = OPTION_TRAVELER_CATEGORIES;
 
 function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode {
   if (typeof value === 'boolean') {
@@ -338,21 +360,6 @@ function getInitialTravelerCategoryIds({
   return OPTION_TRAVELER_CATEGORIES.map((ageRange) => ageRange.id).filter((ageRangeId) =>
     initialIds.has(ageRangeId)
   );
-}
-
-function getTravelerPriceFieldName(ageRangeId: OptionTravelerCategoryId) {
-  switch (ageRangeId) {
-    case 'adult':
-      return 'price';
-    case 'child':
-      return 'childPrice';
-    case 'infant':
-      return 'infantPrice';
-    case 'senior':
-      return 'seniorPrice';
-    case 'youth':
-      return 'youthPrice';
-  }
 }
 
 function parsePricingTiersToRows(tiers: unknown): RowData[] {
@@ -601,8 +608,265 @@ const SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES = [
   { id: 'eu_citizens', label: 'EU Citizens (with ID)' },
 ] as const;
 
-const STANDARD_TRAVELER_CATEGORIES: Array<(typeof OPTION_TRAVELER_CATEGORIES)[number]> =
-  OPTION_TRAVELER_CATEGORIES.filter((ageRange) => ageRange.id !== 'adult');
+const PRICING_CATEGORY_SELECT_OPTIONS = [
+  ...SOURCE_TRUTH_STANDARD_PRICING_CATEGORIES.map((category) => ({
+    id: category.id,
+    label: category.label,
+    kind: 'traveler' as const,
+  })),
+  ...SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.map((category) => ({
+    id: category.id,
+    label: category.label,
+    kind: 'restricted' as const,
+  })),
+];
+
+const PRICING_CATEGORY_ADVANCED_FIELDS: Array<{
+  key: 'permitted' | 'freeOfCharge' | 'mustBeAccompanied';
+  label: string;
+}> = [
+  { key: 'permitted', label: 'Is this category permitted?' },
+  { key: 'freeOfCharge', label: 'Is this category free of charge?' },
+  { key: 'mustBeAccompanied', label: 'Must be accompanied?' },
+];
+
+function getDefaultPricingCategoryDraft(categoryId: string): PricingCategoryDraft | null {
+  const travelerCategory = getOptionTravelerCategory(categoryId);
+  if (travelerCategory) {
+    return {
+      id: travelerCategory.id,
+      label: travelerCategory.label,
+      kind: 'traveler',
+      travelerType: travelerCategory.id,
+      minAge: toInputValue(travelerCategory.minAge ?? ''),
+      maxAge: toInputValue(travelerCategory.maxAge ?? 99),
+      permitted: true,
+      freeOfCharge: false,
+      mustBeAccompanied: travelerCategory.id === 'child' || travelerCategory.id === 'infant',
+    };
+  }
+
+  const specialCategory = SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.find(
+    (category) => category.id === categoryId
+  );
+  if (!specialCategory) return null;
+
+  return {
+    id: specialCategory.id,
+    label: specialCategory.label,
+    kind: 'restricted',
+    travelerType: null,
+    minAge: '',
+    maxAge: '',
+    permitted: true,
+    freeOfCharge: false,
+    mustBeAccompanied: false,
+  };
+}
+
+function normalizePricingCategoryDraft(row: Record<string, unknown>): PricingCategoryDraft | null {
+  const rowId = asString(row.id) || asString(row.travelerType) || asString(row.categoryId);
+  const defaults = getDefaultPricingCategoryDraft(rowId);
+  if (!defaults) return null;
+
+  const travelerType =
+    asTravelerCategory(row.travelerType ?? row.ageRangeId) ?? defaults.travelerType;
+
+  return {
+    ...defaults,
+    id: defaults.id,
+    label: asString(row.label) || defaults.label,
+    kind: defaults.kind,
+    travelerType,
+    minAge: toInputValue(row.minAge ?? defaults.minAge),
+    maxAge: toInputValue(row.maxAge ?? defaults.maxAge),
+    permitted: asBoolean(row.permitted, defaults.permitted),
+    freeOfCharge: asBoolean(row.freeOfCharge ?? row.isFree, defaults.freeOfCharge),
+    mustBeAccompanied: asBoolean(
+      row.mustBeAccompanied ?? row.requiresAccompaniment,
+      defaults.mustBeAccompanied
+    ),
+  };
+}
+
+function dedupePricingCategories(categories: PricingCategoryDraft[]) {
+  const seen = new Set<string>();
+  return categories.filter((category) => {
+    if (seen.has(category.id)) return false;
+    seen.add(category.id);
+    return true;
+  });
+}
+
+function getInitialPricingCategoryDrafts({
+  pricingContent,
+  initialTravelerCategoryIds,
+  pricingTierRows,
+}: {
+  pricingContent: Record<string, unknown> | null;
+  initialTravelerCategoryIds: OptionTravelerCategoryId[];
+  pricingTierRows: RowData[];
+}) {
+  const savedCategories = asRecordArray(pricingContent?.pricingCategories)
+    .map(normalizePricingCategoryDraft)
+    .filter((category): category is PricingCategoryDraft => Boolean(category));
+
+  if (savedCategories.length > 0) {
+    return dedupePricingCategories(savedCategories);
+  }
+
+  const derivedCategoryIds = new Set<string>(
+    initialTravelerCategoryIds.length > 0 ? initialTravelerCategoryIds : ['adult']
+  );
+
+  for (const row of pricingTierRows) {
+    const specialCategoryId = findSpecialPricingCategoryId(asString(row.label));
+    if (specialCategoryId) {
+      derivedCategoryIds.add(specialCategoryId);
+    }
+  }
+
+  return dedupePricingCategories(
+    [...derivedCategoryIds]
+      .map((categoryId) => getDefaultPricingCategoryDraft(categoryId))
+      .filter((category): category is PricingCategoryDraft => Boolean(category))
+  );
+}
+
+function getInitialPricingCategoryMode({
+  pricingContent,
+  categories,
+}: {
+  pricingContent: Record<string, unknown> | null;
+  categories: PricingCategoryDraft[];
+}) {
+  const savedMode = asString(pricingContent?.pricingCategoryMode);
+  if (savedMode === 'category_based' || savedMode === 'same_for_everyone') {
+    return savedMode;
+  }
+
+  return categories.length > 1 ? 'category_based' : 'same_for_everyone';
+}
+
+function getDefaultTierPriceForCategory(
+  category: PricingCategoryDraft,
+  travelerPricingDefaults: TravelerPricingDefaults,
+  specialPricingCategoryRows: Map<string, RowData>
+) {
+  if (category.freeOfCharge) return '0';
+  if (category.travelerType) {
+    return toInputValue(travelerPricingDefaults[category.travelerType] ?? '');
+  }
+
+  return toInputValue(specialPricingCategoryRows.get(category.id)?.amount ?? '');
+}
+
+function normalizeCategoryPriceTierDraft(
+  row: Record<string, unknown>,
+  index: number
+): CategoryPriceTierDraft | null {
+  const categoryId = asString(row.categoryId);
+  if (!categoryId) return null;
+
+  return {
+    id: asString(row.id) || createRowId('category-tier', index),
+    categoryId,
+    from: toInputValue(row.from ?? row.minPartySize ?? '1'),
+    to: toInputValue(row.to ?? row.maxPartySize ?? DEFAULT_PRICE_TIER_MAX_PARTY_SIZE),
+    customerPays: toInputValue(row.customerPays ?? row.amount ?? row.price),
+    commissionPercent: toInputValue(
+      row.commissionPercent ?? row.commission ?? DEFAULT_PRICING_COMMISSION_PERCENT
+    ),
+    payout: toInputValue(row.payout ?? row.supplierPayout ?? ''),
+  };
+}
+
+function buildInitialCategoryPriceTiers({
+  pricingContent,
+  categories,
+  travelerPricingDefaults,
+  specialPricingCategoryRows,
+}: {
+  pricingContent: Record<string, unknown> | null;
+  categories: PricingCategoryDraft[];
+  travelerPricingDefaults: TravelerPricingDefaults;
+  specialPricingCategoryRows: Map<string, RowData>;
+}) {
+  const savedTiers = asRecordArray(pricingContent?.categoryPriceTiers)
+    .map(normalizeCategoryPriceTierDraft)
+    .filter((tier): tier is CategoryPriceTierDraft => Boolean(tier));
+  const tiersByCategory = new Map<string, CategoryPriceTierDraft[]>();
+
+  for (const tier of savedTiers) {
+    tiersByCategory.set(tier.categoryId, [...(tiersByCategory.get(tier.categoryId) ?? []), tier]);
+  }
+
+  return categories.flatMap((category, index) => {
+    const existing = tiersByCategory.get(category.id);
+    if (existing?.length) return existing;
+
+    return [
+      {
+        id: createRowId(`category-tier-${category.id}`, index),
+        categoryId: category.id,
+        from: '1',
+        to: DEFAULT_PRICE_TIER_MAX_PARTY_SIZE,
+        customerPays: getDefaultTierPriceForCategory(
+          category,
+          travelerPricingDefaults,
+          specialPricingCategoryRows
+        ),
+        commissionPercent: DEFAULT_PRICING_COMMISSION_PERCENT,
+        payout: '',
+      },
+    ];
+  });
+}
+
+function getSellablePricingCategories(
+  mode: PricingCategoryMode,
+  categories: PricingCategoryDraft[]
+) {
+  const activeCategories =
+    mode === 'same_for_everyone'
+      ? categories.filter((category) => category.id === 'adult').slice(0, 1)
+      : categories;
+
+  if (activeCategories.length > 0) return activeCategories;
+
+  const adultCategory = getDefaultPricingCategoryDraft('adult');
+  return adultCategory ? [adultCategory] : [];
+}
+
+function syncCategoryPriceTiersForCategories(
+  tiers: CategoryPriceTierDraft[],
+  categories: PricingCategoryDraft[],
+  travelerPricingDefaults: TravelerPricingDefaults,
+  specialPricingCategoryRows: Map<string, RowData>
+) {
+  const categoryIds = new Set(categories.map((category) => category.id));
+  const next = tiers.filter((tier) => categoryIds.has(tier.categoryId));
+  const existingCategoryIds = new Set(next.map((tier) => tier.categoryId));
+
+  for (const category of categories) {
+    if (existingCategoryIds.has(category.id)) continue;
+    next.push({
+      id: createRowId(`category-tier-${category.id}`, next.length),
+      categoryId: category.id,
+      from: '1',
+      to: DEFAULT_PRICE_TIER_MAX_PARTY_SIZE,
+      customerPays: getDefaultTierPriceForCategory(
+        category,
+        travelerPricingDefaults,
+        specialPricingCategoryRows
+      ),
+      commissionPercent: DEFAULT_PRICING_COMMISSION_PERCENT,
+      payout: '',
+    });
+  }
+
+  return next;
+}
 
 function normalizeLooseLabel(value: string | null | undefined) {
   return (value ?? '')
@@ -670,7 +934,7 @@ export function OptionStudioEditorForm({
   const [currentSection, setCurrentSection] = useState<OptionEditorSectionId>(
     normalizeOptionEditorSectionId(initialSection)
   );
-  const [availabilitySubstep, setAvailabilitySubstep] = useState<AvailabilitySubstepId>('entry');
+  const [availabilitySubstep, setAvailabilitySubstep] = useState<AvailabilitySubstepId>('schedule');
 
   const { isDirty, isSubmitting, markDirty, markClean, markSubmitting, markSubmitComplete } =
     useUnsavedChanges();
@@ -704,10 +968,6 @@ export function OptionStudioEditorForm({
   const [scheduleHasEndDate, setScheduleHasEndDate] = useState(
     Boolean(asString(recurrence?.endDate))
   );
-  const [selectedAgeRangeIds, setSelectedAgeRangeIds] = useState<OptionTravelerCategoryId[]>(
-    initialTravelerCategoryIds
-  );
-  const selectedAgeRangeIdSet = useMemo(() => new Set(selectedAgeRangeIds), [selectedAgeRangeIds]);
   const shouldAutoDefault = isCreate && (optionCount ?? 0) === 0;
   const travelerSpecificPricingDeemphasized = [
     'PER_GROUP',
@@ -853,49 +1113,176 @@ export function OptionStudioEditorForm({
     }
     return mapped;
   }, [pricingTierRows]);
+  const [pricingCategories, setPricingCategories] = useState<PricingCategoryDraft[]>(() =>
+    getInitialPricingCategoryDrafts({
+      pricingContent,
+      initialTravelerCategoryIds,
+      pricingTierRows,
+    })
+  );
+  const [pricingCategoryMode, setPricingCategoryMode] = useState<PricingCategoryMode>(() =>
+    getInitialPricingCategoryMode({ pricingContent, categories: pricingCategories })
+  );
+  const [showPricingCategoryAdvanced, setShowPricingCategoryAdvanced] = useState(() =>
+    asBoolean(pricingContent?.showPricingCategoryAdvanced)
+  );
+  const [categoryPriceTiers, setCategoryPriceTiers] = useState<CategoryPriceTierDraft[]>(() =>
+    buildInitialCategoryPriceTiers({
+      pricingContent,
+      categories: pricingCategories,
+      travelerPricingDefaults,
+      specialPricingCategoryRows,
+    })
+  );
+  const sellablePricingCategories = useMemo(
+    () => getSellablePricingCategories(pricingCategoryMode, pricingCategories),
+    [pricingCategoryMode, pricingCategories]
+  );
+  const sellablePricingCategoryIds = useMemo(
+    () => new Set(sellablePricingCategories.map((category) => category.id)),
+    [sellablePricingCategories]
+  );
+  const effectiveAgeRangeIds = useMemo(
+    () =>
+      sellablePricingCategories
+        .map((category) => category.travelerType)
+        .filter((category): category is OptionTravelerCategoryId => Boolean(category))
+        .filter((category, index, values) => values.indexOf(category) === index),
+    [sellablePricingCategories]
+  );
+  const selectedAgeRangeIdSet = useMemo(
+    () => new Set(effectiveAgeRangeIds),
+    [effectiveAgeRangeIds]
+  );
+  const pricingCategoryById = useMemo(
+    () => new Map(sellablePricingCategories.map((category) => [category.id, category])),
+    [sellablePricingCategories]
+  );
+  const activeCategoryPriceTiers = useMemo(
+    () => categoryPriceTiers.filter((tier) => sellablePricingCategoryIds.has(tier.categoryId)),
+    [categoryPriceTiers, sellablePricingCategoryIds]
+  );
+  const serializedCategoryPriceTiers = useMemo(
+    () =>
+      activeCategoryPriceTiers.map((tier) => {
+        const category = pricingCategoryById.get(tier.categoryId);
+        return category?.freeOfCharge ? { ...tier, customerPays: '0' } : tier;
+      }),
+    [activeCategoryPriceTiers, pricingCategoryById]
+  );
+  const childAccompanimentRequired = useMemo(
+    () =>
+      sellablePricingCategories.some(
+        (category) => category.travelerType === 'child' && category.mustBeAccompanied
+      ),
+    [sellablePricingCategories]
+  );
+  const selectedPricingCategoryOption = useMemo(
+    () =>
+      PRICING_CATEGORY_SELECT_OPTIONS.find(
+        (category) => !pricingCategories.some((current) => current.id === category.id)
+      ),
+    [pricingCategories]
+  );
+  const [categoryToAdd, setCategoryToAdd] = useState(selectedPricingCategoryOption?.id ?? '');
 
-  const updateSpecialPricingCategory = (
-    categoryId: (typeof SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES)[number]['id'],
-    next: { enabled?: boolean; amount?: string }
-  ) => {
-    const category = SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.find((item) => item.id === categoryId);
-    if (!category) return;
-
-    setPricingTierRows((currentRows) => {
-      const nextRows = [...currentRows];
-      const existingIndex = nextRows.findIndex(
-        (row) => findSpecialPricingCategoryId(asString(row.label)) === categoryId
-      );
-
-      if (next.enabled === false) {
-        if (existingIndex >= 0) nextRows.splice(existingIndex, 1);
-        return nextRows;
-      }
-
-      const existingRow = existingIndex >= 0 ? nextRows[existingIndex] : null;
-      const updatedRow: RowData = {
-        id:
-          asString(existingRow?.id) ||
-          createRowId(`pricing-category-${categoryId}`, currentRows.length),
-        label: category.label,
-        amount: next.amount ?? toInputValue(existingRow?.amount),
-        kind: asString(existingRow?.kind) || 'base',
-        appliesTo: asString(existingRow?.appliesTo),
-        minPartySize: toInputValue(existingRow?.minPartySize),
-        maxPartySize: toInputValue(existingRow?.maxPartySize),
-        description: asString(existingRow?.description),
-      };
-
-      if (existingIndex >= 0) {
-        nextRows[existingIndex] = updatedRow;
-      } else {
-        nextRows.push(updatedRow);
-      }
-
-      return nextRows;
-    });
+  const updatePricingCategories = (nextCategories: PricingCategoryDraft[]) => {
+    const normalizedCategories = dedupePricingCategories(nextCategories);
+    setPricingCategories(normalizedCategories);
+    setCategoryPriceTiers((currentTiers) =>
+      syncCategoryPriceTiersForCategories(
+        currentTiers,
+        normalizedCategories,
+        travelerPricingDefaults,
+        specialPricingCategoryRows
+      )
+    );
     markDirty();
   };
+
+  const updatePricingCategory = (
+    categoryId: string,
+    updater: (category: PricingCategoryDraft) => PricingCategoryDraft
+  ) => {
+    updatePricingCategories(
+      pricingCategories.map((category) =>
+        category.id === categoryId ? updater(category) : category
+      )
+    );
+  };
+
+  const addPricingCategory = (categoryId: string) => {
+    if (!categoryId || pricingCategories.some((category) => category.id === categoryId)) return;
+    const nextCategory = getDefaultPricingCategoryDraft(categoryId);
+    if (!nextCategory) return;
+
+    updatePricingCategories([...pricingCategories, nextCategory]);
+    setPricingCategoryMode('category_based');
+    const nextOption = PRICING_CATEGORY_SELECT_OPTIONS.find(
+      (category) =>
+        category.id !== categoryId &&
+        !pricingCategories.some((current) => current.id === category.id)
+    );
+    setCategoryToAdd(nextOption?.id ?? '');
+  };
+
+  const removePricingCategory = (categoryId: string) => {
+    const nextCategories = pricingCategories.filter((category) => category.id !== categoryId);
+    updatePricingCategories(
+      nextCategories.length > 0
+        ? nextCategories
+        : [getDefaultPricingCategoryDraft('adult')].filter(
+            (category): category is PricingCategoryDraft => Boolean(category)
+          )
+    );
+  };
+
+  const updateCategoryPriceTier = (
+    tierId: string,
+    updater: (tier: CategoryPriceTierDraft) => CategoryPriceTierDraft
+  ) => {
+    setCategoryPriceTiers((currentTiers) =>
+      currentTiers.map((tier) => (tier.id === tierId ? updater(tier) : tier))
+    );
+    markDirty();
+  };
+
+  const addCategoryPriceTier = (categoryId: string) => {
+    const categoryTiers = categoryPriceTiers.filter((tier) => tier.categoryId === categoryId);
+    const lastTier = categoryTiers.at(-1);
+    const nextFrom =
+      lastTier?.to && Number.isFinite(Number(lastTier.to)) ? String(Number(lastTier.to) + 1) : '1';
+    setCategoryPriceTiers((currentTiers) => [
+      ...currentTiers,
+      {
+        id: createRowId(`category-tier-${categoryId}`, currentTiers.length),
+        categoryId,
+        from: nextFrom,
+        to: DEFAULT_PRICE_TIER_MAX_PARTY_SIZE,
+        customerPays: '',
+        commissionPercent: DEFAULT_PRICING_COMMISSION_PERCENT,
+        payout: '',
+      },
+    ]);
+    markDirty();
+  };
+
+  const removeCategoryPriceTier = (tierId: string) => {
+    setCategoryPriceTiers((currentTiers) => currentTiers.filter((tier) => tier.id !== tierId));
+    markDirty();
+  };
+
+  const getCategoryPrimaryPrice = (categoryId: string, fallback: number | null | undefined) => {
+    const category = pricingCategoryById.get(categoryId);
+    if (category?.freeOfCharge) return '0';
+
+    const tierValue = activeCategoryPriceTiers.find(
+      (tier) => tier.categoryId === categoryId
+    )?.customerPays;
+    const value = typeof tierValue === 'string' ? tierValue.trim() : '';
+    return value.length > 0 ? value : toInputValue(fallback ?? 0);
+  };
+
   useEffect(() => {
     if (state.status === 'success') {
       const submitIntent = submitIntentRef.current;
@@ -1329,129 +1716,6 @@ export function OptionStudioEditorForm({
           </div>
 
           <section
-            id="option-pricing-basis"
-            className="studio-guided-section"
-            data-collapsed={
-              currentSection !== 'availability-pricing' || availabilitySubstep !== 'entry'
-                ? 'true'
-                : undefined
-            }
-            aria-hidden={
-              currentSection !== 'availability-pricing' || availabilitySubstep !== 'entry'
-            }
-          >
-            <div className="studio-guided-section-head">
-              <h3>Availability &amp; Pricing</h3>
-              <StatusBadge tone={sectionStatus['availability-pricing']}>
-                {sectionStatus['availability-pricing']}
-              </StatusBadge>
-            </div>
-            <div className="ts-option-step-cluster-head">
-              <h4>Entry screen</h4>
-              <p>This will apply to all the schedules added to this option.</p>
-            </div>
-            <div className="studio-form-grid">
-              <div className="field field-span-full">
-                <span>How do you set your availability?</span>
-                <div className="studio-checkbox-grid">
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="availabilityType"
-                      value="START_TIME"
-                      checked={availabilityTypeState === 'START_TIME'}
-                      onChange={(event) => {
-                        setAvailabilityTypeState(
-                          event.target.value as 'START_TIME' | 'OPENING_HOURS'
-                        );
-                        markDirty();
-                      }}
-                    />
-                    <span>
-                      Time slots
-                      <small className="field-hint">
-                        Example: walking tour starting at 9:00 AM, 11:00 AM, and 2:00 PM
-                      </small>
-                    </span>
-                  </label>
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="availabilityType"
-                      value="OPENING_HOURS"
-                      checked={availabilityTypeState === 'OPENING_HOURS'}
-                      onChange={(event) => {
-                        setAvailabilityTypeState(
-                          event.target.value as 'START_TIME' | 'OPENING_HOURS'
-                        );
-                        markDirty();
-                      }}
-                    />
-                    <span>
-                      Opening hours
-                      <small className="field-hint">
-                        Example: museum open from Mon to Sat, between 9:00 AM and 7:00 PM
-                      </small>
-                    </span>
-                  </label>
-                </div>
-              </div>
-              <div className="field field-span-full">
-                <span>How do you set your prices?</span>
-                <div className="studio-checkbox-grid">
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="pricingType"
-                      value="PER_PERSON"
-                      checked={pricingTypeState === 'PER_PERSON'}
-                      onChange={(event) => {
-                        setPricingTypeState(event.target.value);
-                        markDirty();
-                      }}
-                    />
-                    <span>
-                      Price per person
-                      <small className="field-hint">
-                        Set different prices for adults, youth, child, etc.
-                      </small>
-                    </span>
-                  </label>
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="pricingType"
-                      value="PER_GROUP"
-                      checked={
-                        pricingTypeState === 'PER_GROUP' || pricingTypeState === 'PER_VEHICLE'
-                      }
-                      onChange={() => {
-                        setPricingTypeState('PER_GROUP');
-                        markDirty();
-                      }}
-                    />
-                    <span>
-                      Price per group/vehicle
-                      <small className="field-hint">
-                        Set different prices based on group size, vehicle type, etc.
-                      </small>
-                    </span>
-                  </label>
-                </div>
-              </div>
-              <div className="field field-span-full">
-                <button
-                  type="button"
-                  className="control-secondary-link"
-                  onClick={() => setAvailabilitySubstep('schedule')}
-                >
-                  Add new schedule
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <section
             id="option-pricing-categories"
             className="studio-guided-section"
             data-collapsed={
@@ -1474,100 +1738,233 @@ export function OptionStudioEditorForm({
             <div className="ts-option-step-cluster-head">
               <h4>Pricing Categories</h4>
               <p>
-                Choose the pricing categories this option offers. The availability source uses one
-                base category plus optional traveler and restricted-access categories.
+                Tell SeaLand which participant categories are sold for this option before setting
+                the exact tier prices.
               </p>
             </div>
-            <div className="field field-span-full">
-              <span>Base category</span>
-              <p className="field-hint">
-                Every option keeps one default base category. Its actual amount is set in the
-                <strong> Price</strong> step.
-              </p>
-              <div className="studio-checkbox-grid">
-                <label className="studio-checkbox" data-active="true">
-                  <input type="checkbox" checked readOnly />
-                  <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
-                </label>
+            <input type="hidden" name="pricingCategoryMode" value={pricingCategoryMode} />
+            <input
+              type="hidden"
+              name="pricingCategories"
+              value={JSON.stringify(pricingCategories)}
+            />
+            <input
+              type="hidden"
+              name="categoryPriceTiers"
+              value={JSON.stringify(serializedCategoryPriceTiers)}
+            />
+            {effectiveAgeRangeIds.map((ageRangeId) => (
+              <input key={ageRangeId} type="hidden" name="ageRangeIds" value={ageRangeId} />
+            ))}
+            <div className="ts-pricing-category-panel">
+              <div className="field field-span-full">
+                <span>Tell us more about your prices:</span>
+                <div className="ts-pricing-radio-stack">
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="_pricingCategoryModeUi"
+                      value="same_for_everyone"
+                      checked={pricingCategoryMode === 'same_for_everyone'}
+                      onChange={() => {
+                        setPricingCategoryMode('same_for_everyone');
+                        markDirty();
+                      }}
+                    />
+                    <span>The price is the same for everyone, eg: per participant</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="_pricingCategoryModeUi"
+                      value="category_based"
+                      checked={pricingCategoryMode === 'category_based'}
+                      onChange={() => {
+                        setPricingCategoryMode('category_based');
+                        markDirty();
+                      }}
+                    />
+                    <span>Price depends on category, e.g. child, senior, military etc</span>
+                  </label>
+                </div>
               </div>
-              <input type="hidden" name="ageRangeIds" value="adult" />
-            </div>
+              <div className="ts-pricing-info-callout" role="note">
+                <span aria-hidden="true">i</span>
+                <p>
+                  Offering multiple participant types can boost bookings by up to 3x compared with
+                  activities with only one participant type.
+                </p>
+              </div>
+              <div className="field field-span-full">
+                <span>Price unit</span>
+                <div className="studio-checkbox-grid">
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="pricingType"
+                      value="PER_PERSON"
+                      checked={pricingTypeState === 'PER_PERSON'}
+                      onChange={(event) => {
+                        setPricingTypeState(event.target.value);
+                        markDirty();
+                      }}
+                    />
+                    <span>Price per person</span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="pricingType"
+                      value="PER_GROUP"
+                      checked={
+                        pricingTypeState === 'PER_GROUP' || pricingTypeState === 'PER_VEHICLE'
+                      }
+                      onChange={() => {
+                        setPricingTypeState('PER_GROUP');
+                        markDirty();
+                      }}
+                    />
+                    <span>Price per group/vehicle</span>
+                  </label>
+                </div>
+              </div>
 
-            <div className="field field-span-full">
-              <span>Standard traveler categories</span>
-              <p className="field-hint">Keep traveler age ranges only inside Pricing Categories.</p>
-              <div className="studio-checkbox-grid">
-                {STANDARD_TRAVELER_CATEGORIES.map((ageRange) => {
-                  const ageRangeMeta = ageRange as {
-                    id: OptionTravelerCategoryId;
-                    label: string;
-                    minAge: number | null;
-                    maxAge: number | null;
-                  };
-                  const isSelected = selectedAgeRangeIds.includes(ageRange.id);
-
-                  return (
-                    <label key={ageRangeMeta.id} className="studio-checkbox">
+              {pricingCategoryMode === 'category_based' ? (
+                <div className="ts-pricing-category-workspace">
+                  <div className="ts-pricing-category-toolbar">
+                    <strong>Pricing categories:</strong>
+                    <label className="ts-switch-field">
+                      <span>
+                        {showPricingCategoryAdvanced
+                          ? 'Hide advanced settings'
+                          : 'Show advanced settings'}
+                      </span>
                       <input
                         type="checkbox"
-                        name="ageRangeIds"
-                        value={ageRangeMeta.id}
-                        checked={isSelected}
+                        checked={showPricingCategoryAdvanced}
                         onChange={(event) => {
-                          setSelectedAgeRangeIds((currentIds) => {
-                            if (event.target.checked) {
-                              return [...currentIds, ageRangeMeta.id].filter(
-                                (value, index, values) => values.indexOf(value) === index
-                              );
-                            }
-
-                            return currentIds.filter((value) => value !== ageRangeMeta.id);
-                          });
+                          setShowPricingCategoryAdvanced(event.target.checked);
+                          markDirty();
                         }}
                       />
-                      <span>
-                        {ageRangeMeta.label}
-                        {ageRangeMeta.minAge !== null || ageRangeMeta.maxAge !== null ? (
-                          <small className="field-hint">
-                            {ageRangeMeta.minAge ?? 0}
-                            {ageRangeMeta.maxAge !== null ? ` to ${ageRangeMeta.maxAge}` : '+'}{' '}
-                            years
-                          </small>
-                        ) : null}
-                      </span>
                     </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="field field-span-full">
-              <span>Restricted-access categories from source</span>
-              <p className="field-hint">
-                The supplied availability document includes the additional categories below.
-              </p>
-              <div className="studio-form-grid">
-                {SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.map((category) => {
-                  const row = specialPricingCategoryRows.get(category.id);
-
-                  return (
-                    <div key={category.id} className="field field-span-full">
-                      <label className="studio-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(row)}
-                          onChange={(event) =>
-                            updateSpecialPricingCategory(category.id, {
-                              enabled: event.target.checked,
-                            })
-                          }
-                        />
-                        <span>{category.label}</span>
-                      </label>
-                    </div>
-                  );
-                })}
-              </div>
+                  </div>
+                  <div className="ts-pricing-category-list">
+                    {sellablePricingCategories.map((category) => (
+                      <div key={category.id} className="ts-pricing-category-card">
+                        <div className="ts-pricing-category-identity">
+                          <strong>{category.label}</strong>
+                          {category.kind === 'traveler' ? (
+                            <div className="ts-age-range-controls">
+                              <span>Age range</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max="120"
+                                value={category.minAge}
+                                onChange={(event) =>
+                                  updatePricingCategory(category.id, (current) => ({
+                                    ...current,
+                                    minAge: event.target.value,
+                                  }))
+                                }
+                                aria-label={`${category.label} minimum age`}
+                              />
+                              <span>to</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max="120"
+                                value={category.maxAge}
+                                onChange={(event) =>
+                                  updatePricingCategory(category.id, (current) => ({
+                                    ...current,
+                                    maxAge: event.target.value,
+                                  }))
+                                }
+                                aria-label={`${category.label} maximum age`}
+                              />
+                            </div>
+                          ) : (
+                            <p className="field-hint">Restricted-access category</p>
+                          )}
+                        </div>
+                        {showPricingCategoryAdvanced ? (
+                          <div className="ts-pricing-category-advanced">
+                            <strong>Advanced settings</strong>
+                            {PRICING_CATEGORY_ADVANCED_FIELDS.map(({ key, label }) => {
+                              const value = category[key];
+                              return (
+                                <div key={key} className="ts-yes-no-field">
+                                  <span>{label}</span>
+                                  <label>
+                                    <input
+                                      type="radio"
+                                      name={`${category.id}-${key}`}
+                                      checked={value}
+                                      onChange={() =>
+                                        updatePricingCategory(category.id, (current) => ({
+                                          ...current,
+                                          [key]: true,
+                                        }))
+                                      }
+                                    />
+                                    Yes
+                                  </label>
+                                  <label>
+                                    <input
+                                      type="radio"
+                                      name={`${category.id}-${key}`}
+                                      checked={!value}
+                                      onChange={() =>
+                                        updatePricingCategory(category.id, (current) => ({
+                                          ...current,
+                                          [key]: false,
+                                        }))
+                                      }
+                                    />
+                                    No
+                                  </label>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="ts-remove-text-button"
+                          onClick={() => removePricingCategory(category.id)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="ts-add-pricing-category">
+                    <select
+                      value={categoryToAdd}
+                      onChange={(event) => setCategoryToAdd(event.target.value)}
+                      aria-label="Pricing category to add"
+                    >
+                      {PRICING_CATEGORY_SELECT_OPTIONS.filter(
+                        (category) =>
+                          !pricingCategories.some((current) => current.id === category.id)
+                      ).map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="control-secondary-link"
+                      onClick={() => addPricingCategory(categoryToAdd)}
+                    >
+                      Add pricing category
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </section>
 
@@ -1594,6 +1991,51 @@ export function OptionStudioEditorForm({
               <p>Build the operating schedule for this option.</p>
             </div>
             <div className="studio-form-grid">
+              <div className="field field-span-full">
+                <span>How do you set your availability?</span>
+                <div className="studio-checkbox-grid">
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="_availabilityTypeUi"
+                      value="START_TIME"
+                      checked={availabilityTypeState === 'START_TIME'}
+                      onChange={(event) => {
+                        setAvailabilityTypeState(
+                          event.target.value as 'START_TIME' | 'OPENING_HOURS'
+                        );
+                        markDirty();
+                      }}
+                    />
+                    <span>
+                      Time slots
+                      <small className="field-hint">
+                        Example: walking tour starting at 9:00 AM, 11:00 AM, and 2:00 PM
+                      </small>
+                    </span>
+                  </label>
+                  <label className="studio-checkbox">
+                    <input
+                      type="radio"
+                      name="_availabilityTypeUi"
+                      value="OPENING_HOURS"
+                      checked={availabilityTypeState === 'OPENING_HOURS'}
+                      onChange={(event) => {
+                        setAvailabilityTypeState(
+                          event.target.value as 'START_TIME' | 'OPENING_HOURS'
+                        );
+                        markDirty();
+                      }}
+                    />
+                    <span>
+                      Opening hours
+                      <small className="field-hint">
+                        Example: museum open from Mon to Sat, between 9:00 AM and 7:00 PM
+                      </small>
+                    </span>
+                  </label>
+                </div>
+              </div>
               <input type="hidden" name="availabilityType" value={availabilityTypeState} />
               <input
                 type="hidden"
@@ -1801,108 +2243,172 @@ export function OptionStudioEditorForm({
                 custom rules or date-based overrides.
               </p>
             </div>
-            <div className="studio-form-grid">
-              <label className="field">
-                <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  name="price"
-                  defaultValue={option.price ?? ''}
-                />
-              </label>
-              <input
-                type="hidden"
-                name="originalPrice"
-                value={toInputValue(option.originalPrice)}
-              />
-              <input type="hidden" name="discountPct" value={toInputValue(option.discountPct)} />
-            </div>
+            <input
+              type="hidden"
+              name="price"
+              value={getCategoryPrimaryPrice('adult', option.price)}
+            />
+            <input
+              type="hidden"
+              name="childPrice"
+              value={
+                selectedAgeRangeIdSet.has('child')
+                  ? getCategoryPrimaryPrice('child', option.childPrice)
+                  : ''
+              }
+            />
+            <input
+              type="hidden"
+              name="infantPrice"
+              value={
+                selectedAgeRangeIdSet.has('infant')
+                  ? getCategoryPrimaryPrice('infant', option.infantPrice)
+                  : ''
+              }
+            />
+            <input
+              type="hidden"
+              name="seniorPrice"
+              value={
+                selectedAgeRangeIdSet.has('senior')
+                  ? getCategoryPrimaryPrice('senior', travelerPricingDefaults.senior)
+                  : ''
+              }
+            />
+            <input
+              type="hidden"
+              name="youthPrice"
+              value={
+                selectedAgeRangeIdSet.has('youth')
+                  ? getCategoryPrimaryPrice('youth', travelerPricingDefaults.youth)
+                  : ''
+              }
+            />
+            <input
+              type="hidden"
+              name="childMustBeWithAdult"
+              value={childAccompanimentRequired ? 'on' : ''}
+            />
+            <input type="hidden" name="originalPrice" value={toInputValue(option.originalPrice)} />
+            <input type="hidden" name="discountPct" value={toInputValue(option.discountPct)} />
 
-            {pricingTypeState === 'PER_PERSON' ? (
-              <div className="field field-span-full">
-                <span>Traveler category prices</span>
-                <p className="field-hint">
-                  Only the categories selected in <strong>Pricing Categories</strong> are shown
-                  here.
-                </p>
-                <div className="studio-form-grid">
-                  {STANDARD_TRAVELER_CATEGORIES.filter((ageRange) =>
-                    selectedAgeRangeIdSet.has(ageRange.id)
-                  ).map((ageRange) => (
-                    <label key={`${ageRange.id}-price`} className="field">
-                      <span>{ageRange.label} price</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        name={getTravelerPriceFieldName(ageRange.id)}
-                        defaultValue={travelerPricingDefaults[ageRange.id] ?? ''}
-                        data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
-                      />
-                    </label>
-                  ))}
-                  {selectedAgeRangeIdSet.has('child') ? (
-                    <div className="field field-span-full">
-                      <label className="studio-checkbox">
-                        <input
-                          type="checkbox"
-                          name="childMustBeWithAdult"
-                          defaultChecked={asBoolean(pricingContent?.childMustBeWithAdult)}
-                        />
-                        <span>Children must be accompanied by an adult</span>
-                      </label>
-                    </div>
-                  ) : (
-                    <input type="hidden" name="childMustBeWithAdult" value="" />
-                  )}
-                  {SOURCE_TRUTH_SPECIAL_PRICING_CATEGORIES.filter((category) =>
-                    specialPricingCategoryRows.has(category.id)
-                  ).map((category) => {
-                    const row = specialPricingCategoryRows.get(category.id);
-                    return (
-                      <label key={`${category.id}-price`} className="field">
-                        <span>{category.label} price</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={toInputValue(row?.amount)}
-                          onChange={(event) =>
-                            updateSpecialPricingCategory(category.id, {
-                              enabled: true,
-                              amount: event.target.value,
-                            })
-                          }
-                        />
-                      </label>
-                    );
-                  })}
+            <div className="ts-category-price-editor">
+              <div className="ts-price-editor-heading">
+                <div>
+                  <strong>Set the price for your activity</strong>
+                  <p className="field-hint">
+                    Include all taxes in what the customer pays for your activity.
+                  </p>
                 </div>
+                <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
               </div>
-            ) : (
-              <>
-                <input type="hidden" name="childPrice" value="" />
-                <input type="hidden" name="infantPrice" value="" />
-                <input type="hidden" name="seniorPrice" value="" />
-                <input type="hidden" name="youthPrice" value="" />
-                <input type="hidden" name="childMustBeWithAdult" value="" />
-              </>
-            )}
-
-            {!selectedAgeRangeIdSet.has('child') ? (
-              <input type="hidden" name="childPrice" value="" />
-            ) : null}
-            {!selectedAgeRangeIdSet.has('infant') ? (
-              <input type="hidden" name="infantPrice" value="" />
-            ) : null}
-            {!selectedAgeRangeIdSet.has('senior') ? (
-              <input type="hidden" name="seniorPrice" value="" />
-            ) : null}
-            {!selectedAgeRangeIdSet.has('youth') ? (
-              <input type="hidden" name="youthPrice" value="" />
-            ) : null}
+              {sellablePricingCategories.map((category) => {
+                const categoryTiers = activeCategoryPriceTiers.filter(
+                  (tier) => tier.categoryId === category.id
+                );
+                return (
+                  <div key={`${category.id}-price-editor`} className="ts-category-price-group">
+                    <h5>{category.label}</h5>
+                    <div
+                      className="ts-tier-price-grid"
+                      role="group"
+                      aria-label={`${category.label} prices`}
+                    >
+                      <span>Number of people</span>
+                      <span>Customer pays</span>
+                      <span>Commission</span>
+                      <span>Pay out per {category.label.toLowerCase()}</span>
+                      <span aria-hidden="true" />
+                      {categoryTiers.map((tier, tierIndex) => (
+                        <div key={tier.id} className="ts-tier-price-row">
+                          <div className="ts-tier-party-size">
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={tier.from}
+                              onChange={(event) =>
+                                updateCategoryPriceTier(tier.id, (current) => ({
+                                  ...current,
+                                  from: event.target.value,
+                                }))
+                              }
+                              aria-label={`${category.label} tier ${tierIndex + 1} minimum people`}
+                            />
+                            <span>to</span>
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={tier.to}
+                              onChange={(event) =>
+                                updateCategoryPriceTier(tier.id, (current) => ({
+                                  ...current,
+                                  to: event.target.value,
+                                }))
+                              }
+                              aria-label={`${category.label} tier ${tierIndex + 1} maximum people`}
+                            />
+                          </div>
+                          <label className="ts-money-input">
+                            <span>EUR</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={category.freeOfCharge ? '0' : tier.customerPays}
+                              disabled={category.freeOfCharge}
+                              data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
+                              onChange={(event) =>
+                                updateCategoryPriceTier(tier.id, (current) => ({
+                                  ...current,
+                                  customerPays: event.target.value,
+                                }))
+                              }
+                              aria-label={`${category.label} customer pays`}
+                            />
+                          </label>
+                          <label className="ts-money-input ts-readonly-input">
+                            <input
+                              type="text"
+                              value={`${tier.commissionPercent || DEFAULT_PRICING_COMMISSION_PERCENT}%`}
+                              readOnly
+                              aria-label={`${category.label} commission`}
+                            />
+                          </label>
+                          <label className="ts-money-input ts-readonly-input">
+                            <input
+                              type="text"
+                              value={tier.payout}
+                              readOnly
+                              aria-label={`${category.label} payout`}
+                            />
+                          </label>
+                          {categoryTiers.length > 1 ? (
+                            <button
+                              type="button"
+                              className="ts-remove-tier-button"
+                              onClick={() => removeCategoryPriceTier(tier.id)}
+                            >
+                              Remove
+                            </button>
+                          ) : (
+                            <span aria-hidden="true" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="control-secondary-link ts-tier-add-button"
+                      onClick={() => addCategoryPriceTier(category.id)}
+                    >
+                      Tier price
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
 
             <div className="field field-span-full">
               <span>Custom pricing rules</span>

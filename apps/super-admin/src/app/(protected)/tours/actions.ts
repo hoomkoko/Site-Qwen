@@ -354,6 +354,107 @@ function parsePricingDateBlockRows(value: FormDataEntryValue | null) {
     });
 }
 
+function parseBooleanPayload(value: unknown, fallback = false) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (['yes', 'true', 'on', '1'].includes(normalized)) return true;
+    if (['no', 'false', 'off', '0'].includes(normalized)) return false;
+  }
+  return fallback;
+}
+
+function parseNumberPayload(value: unknown) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parsePricingCategoryMode(value: FormDataEntryValue | null) {
+  return parseOptionalText(value) === 'category_based' ? 'category_based' : 'same_for_everyone';
+}
+
+function parsePricingCategoryRows(value: FormDataEntryValue | null) {
+  return parseJsonRows<{
+    id?: string;
+    label?: string;
+    kind?: string;
+    travelerType?: string | null;
+    minAge?: unknown;
+    maxAge?: unknown;
+    permitted?: unknown;
+    freeOfCharge?: unknown;
+    isFree?: unknown;
+    mustBeAccompanied?: unknown;
+    requiresAccompaniment?: unknown;
+  }>(value)
+    .map((row) => {
+      const id = parseOptionalText(row.id);
+      if (!id) return null;
+      const travelerCategory = getOptionTravelerCategory(parseOptionalText(row.travelerType) ?? id);
+      const label =
+        parseOptionalText(row.label) ?? travelerCategory?.label ?? id.replaceAll('_', ' ');
+      const minAge = parseNumberPayload(row.minAge);
+      const maxAge = parseNumberPayload(row.maxAge);
+
+      return {
+        id,
+        label,
+        kind: travelerCategory ? 'traveler' : 'restricted',
+        travelerType: travelerCategory?.id ?? null,
+        minAge,
+        maxAge,
+        permitted: parseBooleanPayload(row.permitted, true),
+        freeOfCharge: parseBooleanPayload(row.freeOfCharge ?? row.isFree, false),
+        mustBeAccompanied: parseBooleanPayload(
+          row.mustBeAccompanied ?? row.requiresAccompaniment,
+          false
+        ),
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .slice(0, 12);
+}
+
+function parseCategoryPriceTierRows(value: FormDataEntryValue | null) {
+  return parseJsonRows<{
+    id?: string;
+    categoryId?: string;
+    from?: unknown;
+    to?: unknown;
+    customerPays?: unknown;
+    amount?: unknown;
+    price?: unknown;
+    commissionPercent?: unknown;
+    commission?: unknown;
+    payout?: unknown;
+    supplierPayout?: unknown;
+  }>(value)
+    .map((row, index) => {
+      const categoryId = parseOptionalText(row.categoryId);
+      if (!categoryId) return null;
+      const minPartySize = parseNumberPayload(row.from);
+      const maxPartySize = parseNumberPayload(row.to);
+      const customerPays = parseNumberPayload(row.customerPays ?? row.amount ?? row.price);
+      const commissionPercent = parseNumberPayload(row.commissionPercent ?? row.commission);
+      const payout = parseNumberPayload(row.payout ?? row.supplierPayout);
+
+      return {
+        id: parseOptionalText(row.id) ?? `category-tier-${index + 1}`,
+        categoryId,
+        minPartySize,
+        maxPartySize,
+        customerPays,
+        amount: customerPays,
+        commissionPercent: commissionPercent ?? 30,
+        payout,
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .slice(0, 60);
+}
+
 function parseTokenList(value: FormDataEntryValue | null) {
   if (typeof value !== 'string' || value.trim().length === 0) {
     return [];
@@ -533,22 +634,32 @@ type TravelerCategoryId = OptionTravelerCategoryId;
 
 function buildTravelerTypePricing(
   ageRangeIds: TravelerCategoryId[],
-  prices: Record<TravelerCategoryId, number | null>
+  prices: Record<TravelerCategoryId, number | null>,
+  pricingCategories: ReturnType<typeof parsePricingCategoryRows> = []
 ) {
   const selectedAgeRangeIds = new Set(ageRangeIds);
+  const pricingCategoryByTravelerType = new Map(
+    pricingCategories
+      .filter((category) => category.travelerType)
+      .map((category) => [category.travelerType, category])
+  );
 
   return ageRangeIds
     .filter((ageRangeId) => selectedAgeRangeIds.has(ageRangeId))
     .map((ageRangeId) => {
       const category = getOptionTravelerCategory(ageRangeId);
       if (!category) return null;
+      const categorySettings = pricingCategoryByTravelerType.get(category.id);
+      const isFree =
+        categorySettings?.freeOfCharge === true ||
+        (category.id === 'infant' && prices[category.id] === 0);
 
       return {
         travelerType: category.id,
         ageRangeId: category.id,
         label: category.label,
-        price: prices[category.id],
-        isFree: category.id === 'infant' && prices[category.id] === 0,
+        price: isFree ? 0 : prices[category.id],
+        isFree,
       };
     })
     .filter((row): row is NonNullable<typeof row> => Boolean(row));
@@ -854,21 +965,39 @@ async function buildOptionPayload(formData: FormData) {
     : parseCheckbox(formData.get('pickupOverrideEnabled'));
   const pickupAreas = parsePickupAreaRows(formData.get('pickupAreas'));
   const pickupGeofence = parsePickupGeofence(formData.get('pickupGeofence'));
-  const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds')) as TravelerCategoryId[];
+  const pricingCategoryMode = parsePricingCategoryMode(formData.get('pricingCategoryMode'));
+  const pricingCategories = parsePricingCategoryRows(formData.get('pricingCategories'));
+  const categoryPriceTiers = parseCategoryPriceTierRows(formData.get('categoryPriceTiers'));
+  const ageRangeIdsFromCategories = pricingCategories
+    .map((category) => category.travelerType)
+    .filter((category): category is TravelerCategoryId => Boolean(category));
+  const submittedAgeRangeIds = parseTextListValues(
+    formData.getAll('ageRangeIds')
+  ) as TravelerCategoryId[];
+  const ageRangeIds =
+    submittedAgeRangeIds.length > 0 ? submittedAgeRangeIds : ageRangeIdsFromCategories;
   const basePrice = parseOptionalNumber(formData.get('price')) ?? 0;
   const childPrice = parseOptionalNumber(formData.get('childPrice'));
   const infantPrice = parseOptionalNumber(formData.get('infantPrice'));
   const seniorPrice = parseOptionalNumber(formData.get('seniorPrice'));
   const youthPrice = parseOptionalNumber(formData.get('youthPrice'));
   const pricingType = parseOptionalText(formData.get('pricingType')) ?? 'PER_PERSON';
-  const childMustBeWithAdult = parseCheckbox(formData.get('childMustBeWithAdult'));
-  const travelerTypePricing = buildTravelerTypePricing(ageRangeIds, {
-    adult: basePrice,
-    child: childPrice,
-    infant: infantPrice,
-    senior: seniorPrice,
-    youth: youthPrice,
-  });
+  const childMustBeWithAdult =
+    parseCheckbox(formData.get('childMustBeWithAdult')) ||
+    pricingCategories.some(
+      (category) => category.travelerType === 'child' && category.mustBeAccompanied
+    );
+  const travelerTypePricing = buildTravelerTypePricing(
+    ageRangeIds,
+    {
+      adult: basePrice,
+      child: childPrice,
+      infant: infantPrice,
+      senior: seniorPrice,
+      youth: youthPrice,
+    },
+    pricingCategories
+  );
   const internalLabel = parseOptionalText(formData.get('internalLabel'));
   const privateFlag = parseOptionalText(formData.get('privateActivity')) === 'yes';
   const durationOverride = parseOptionalText(formData.get('durationOverride'));
@@ -1128,9 +1257,12 @@ async function buildOptionPayload(formData: FormData) {
       },
       pricing: {
         pricingBasis: pricingType,
+        pricingCategoryMode,
+        pricingCategories,
         ageRangeIds,
         travelerTypePricing,
         childMustBeWithAdult,
+        categoryPriceTiers,
         pricingDateBlocks: parsePricingDateBlockRows(formData.get('pricingDateBlocks')),
       },
       operations: {

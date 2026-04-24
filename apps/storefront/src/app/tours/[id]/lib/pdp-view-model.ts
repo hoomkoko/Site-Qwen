@@ -82,6 +82,10 @@ export interface PdpTravelerPrice {
   price: number | null;
   isFree: boolean;
   ageRangeId: string | null;
+  minAge?: number | null;
+  maxAge?: number | null;
+  permitted?: boolean;
+  mustBeAccompanied?: boolean;
 }
 
 export interface PdpPricingTier {
@@ -92,6 +96,8 @@ export interface PdpPricingTier {
   appliesTo: string | null;
   minPartySize: number | null;
   maxPartySize: number | null;
+  commissionPercent?: number | null;
+  payout?: number | null;
 }
 
 export interface PdpPickupArea {

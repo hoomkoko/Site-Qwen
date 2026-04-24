@@ -115,6 +115,100 @@ describe('buildViewModel canonical PDP aggregation', () => {
     expect(vm.pricing.isGroupPackage).toBe(true);
   });
 
+  it('normalizes super-admin category pricing tiers for the PDP', () => {
+    const vm = buildViewModel(
+      {
+        id: 'tour-1',
+        slug: 'bosphorus',
+        title: 'Bosphorus Cruise',
+        tourOptions: [
+          {
+            id: 'category-option',
+            title: 'Category priced option',
+            price: 120,
+            childPrice: 75,
+            pricingType: 'PER_PERSON',
+            status: 'active',
+            isDefault: true,
+            optionContent: {
+              pricing: {
+                pricingCategoryMode: 'category_based',
+                pricingCategories: [
+                  {
+                    id: 'adult',
+                    label: 'Adult',
+                    travelerType: 'adult',
+                    minAge: 8,
+                    maxAge: 99,
+                    permitted: true,
+                    freeOfCharge: false,
+                  },
+                  {
+                    id: 'infant',
+                    label: 'Infant',
+                    travelerType: 'infant',
+                    minAge: 0,
+                    maxAge: 2,
+                    permitted: true,
+                    freeOfCharge: true,
+                    mustBeAccompanied: true,
+                  },
+                ],
+                travelerTypePricing: [
+                  { travelerType: 'adult', label: 'Adult', price: 120 },
+                  { travelerType: 'infant', label: 'Infant', price: 0, isFree: true },
+                ],
+                categoryPriceTiers: [
+                  {
+                    categoryId: 'adult',
+                    minPartySize: 1,
+                    maxPartySize: 10,
+                    customerPays: 120,
+                    commissionPercent: 30,
+                  },
+                  {
+                    categoryId: 'infant',
+                    minPartySize: 1,
+                    maxPartySize: 10,
+                    customerPays: 0,
+                    commissionPercent: 30,
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+      [],
+      [],
+      'tour-1',
+      text
+    );
+
+    expect(
+      vm.options[0].travelerTypePricing.find((row) => row.travelerType === 'infant')
+    ).toMatchObject({
+      isFree: true,
+      minAge: 0,
+      maxAge: 2,
+      mustBeAccompanied: true,
+    });
+    expect(vm.options[0].pricingTiers).toEqual([
+      expect.objectContaining({
+        label: 'Adult',
+        amount: 120,
+        minPartySize: 1,
+        maxPartySize: 10,
+        commissionPercent: 30,
+      }),
+      expect.objectContaining({
+        label: 'Infant',
+        amount: 0,
+        description: 'Free of charge',
+      }),
+    ]);
+  });
+
   it('keeps draft option rows sellable but hides inactive and archived rows', () => {
     const vm = buildViewModel(
       {

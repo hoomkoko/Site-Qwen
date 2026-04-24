@@ -321,7 +321,8 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
       const travelerTypePricing = normalizeTravelerPricing(
         pricing?.travelerTypePricing,
         asNumber(option.price) ?? 0,
-        asNumber(option.childPrice)
+        asNumber(option.childPrice),
+        pricing?.pricingCategories
       );
       const infantPrice = travelerTypePricing.find((row) => row.travelerType === 'infant')?.price;
       const pickupAreas = normalizePickupAreas(logistics?.pickupAreas);
@@ -371,7 +372,10 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
         sortOrder: asNumber(option.sortOrder) ?? 0,
         status: asString(option.status) ?? 'active',
         travelerTypePricing,
-        pricingTiers: normalizePricingTiers(option.pricingTiers),
+        pricingTiers: [
+          ...normalizePricingTiers(option.pricingTiers),
+          ...normalizeCategoryPriceTiers(pricing?.categoryPriceTiers, pricing?.pricingCategories),
+        ],
         pricingDateBlocks: asRecordArray(pricing?.pricingDateBlocks),
         scheduleRules,
         capacityRules,
@@ -609,20 +613,36 @@ function normalizeBookingQuestions(raw: unknown, optionId?: string): PdpBookingQ
 function normalizeTravelerPricing(
   raw: unknown,
   adultPrice: number,
-  childPrice: number | null
+  childPrice: number | null,
+  pricingCategoriesRaw?: unknown
 ): PdpTravelerPrice[] {
+  const pricingCategoryByTravelerType = new Map(
+    asRecordArray(pricingCategoriesRaw)
+      .map((category) => {
+        const travelerType = firstString(category.travelerType, category.ageRangeId, category.id);
+        if (!travelerType) return null;
+        return [travelerType, category] as const;
+      })
+      .filter((entry): entry is readonly [string, Record<string, unknown>] => Boolean(entry))
+  );
   const rows = asRecordArray(raw)
-    .map((row) => {
+    .map((row): PdpTravelerPrice | null => {
       const travelerType = firstString(row.travelerType, row.category, row.type, row.id);
       if (!travelerType) return null;
       const price = asNumber(row.price) ?? asNumber(row.amount);
+      const category = pricingCategoryByTravelerType.get(travelerType);
+      const isFree = asBoolean(row.isFree) ?? asBoolean(category?.freeOfCharge) ?? price === 0;
       return {
         travelerType,
-        label: firstString(row.label, travelerType) ?? travelerType,
-        price,
-        isFree: asBoolean(row.isFree) ?? price === 0,
+        label: firstString(row.label, category?.label, travelerType) ?? travelerType,
+        price: isFree ? 0 : price,
+        isFree,
         ageRangeId: firstString(row.ageRangeId, row.id),
-      } satisfies PdpTravelerPrice;
+        minAge: asNumber(category?.minAge),
+        maxAge: asNumber(category?.maxAge),
+        permitted: asBoolean(category?.permitted) !== false,
+        mustBeAccompanied: asBoolean(category?.mustBeAccompanied) ?? false,
+      };
     })
     .filter((row): row is PdpTravelerPrice => Boolean(row));
 
@@ -635,6 +655,7 @@ function normalizeTravelerPricing(
       price: adultPrice,
       isFree: adultPrice === 0,
       ageRangeId: 'adult',
+      permitted: true,
     },
   ];
   if (childPrice !== null) {
@@ -644,6 +665,7 @@ function normalizeTravelerPricing(
       price: childPrice,
       isFree: childPrice === 0,
       ageRangeId: 'child',
+      permitted: true,
     });
   }
   return fallbackRows;
@@ -651,7 +673,7 @@ function normalizeTravelerPricing(
 
 function normalizePricingTiers(raw: unknown): PdpPricingTier[] {
   return asRecordArray(raw)
-    .map((tier) => {
+    .map((tier): PdpPricingTier | null => {
       const label = firstString(tier.label, tier.name);
       if (!label) return null;
       return {
@@ -662,7 +684,48 @@ function normalizePricingTiers(raw: unknown): PdpPricingTier[] {
         appliesTo: firstString(tier.appliesTo),
         minPartySize: asNumber(tier.minPartySize),
         maxPartySize: asNumber(tier.maxPartySize),
-      } satisfies PdpPricingTier;
+        commissionPercent: asNumber(tier.commissionPercent),
+        payout: asNumber(tier.payout),
+      };
+    })
+    .filter((tier): tier is PdpPricingTier => Boolean(tier));
+}
+
+function normalizeCategoryPriceTiers(
+  raw: unknown,
+  pricingCategoriesRaw: unknown
+): PdpPricingTier[] {
+  const categoryById = new Map(
+    asRecordArray(pricingCategoriesRaw)
+      .map((category) => {
+        const id = firstString(category.id, category.travelerType, category.ageRangeId);
+        if (!id) return null;
+        return [id, category] as const;
+      })
+      .filter((entry): entry is readonly [string, Record<string, unknown>] => Boolean(entry))
+  );
+
+  return asRecordArray(raw)
+    .map((tier): PdpPricingTier | null => {
+      const categoryId = firstString(tier.categoryId, tier.appliesTo);
+      if (!categoryId) return null;
+      const category = categoryById.get(categoryId);
+      const label = firstString(category?.label, tier.label, categoryId) ?? categoryId;
+      const isFree = asBoolean(category?.freeOfCharge) ?? false;
+      const amount = isFree ? 0 : (asNumber(tier.customerPays) ?? asNumber(tier.amount));
+      if (amount === null) return null;
+
+      return {
+        label,
+        amount,
+        kind: 'category_tier',
+        description: isFree ? 'Free of charge' : null,
+        appliesTo: categoryId,
+        minPartySize: asNumber(tier.minPartySize ?? tier.from),
+        maxPartySize: asNumber(tier.maxPartySize ?? tier.to),
+        commissionPercent: asNumber(tier.commissionPercent),
+        payout: asNumber(tier.payout),
+      };
     })
     .filter((tier): tier is PdpPricingTier => Boolean(tier));
 }
