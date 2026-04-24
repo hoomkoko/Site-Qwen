@@ -526,32 +526,46 @@ function parseScheduleWindowRows(value: FormDataEntryValue | null) {
       daysOfWeek: string[];
       note: string;
     }>(value)
-      .filter((row) => row.label)
-      .map((row) => ({
-        label: row.label,
-        startTime: row.startTime || null,
-        endTime: row.endTime || null,
-        daysOfWeek: Array.isArray(row.daysOfWeek) ? normalizeWeekdayCodes(row.daysOfWeek) : [],
-        note: row.note || null,
-      }));
+      .map((row, index) => {
+        const daysOfWeek = Array.isArray(row.daysOfWeek)
+          ? normalizeWeekdayCodes(row.daysOfWeek)
+          : [];
+        const label = parseOptionalText(row.label);
+        const startTime = parseOptionalText(row.startTime);
+        const endTime = parseOptionalText(row.endTime);
+        const note = parseOptionalText(row.note);
+        if (!label && !startTime && !endTime && daysOfWeek.length === 0 && !note) {
+          return null;
+        }
+
+        return {
+          label: label ?? `Window ${index + 1}`,
+          startTime,
+          endTime,
+          daysOfWeek,
+          note,
+        };
+      })
+      .filter((row): row is NonNullable<typeof row> => Boolean(row));
   }
   // Legacy pipe-delimited fallback
-  return parseDelimitedRows(value, (parts) => {
+  return parseDelimitedRows(value, (parts, index) => {
     const [label, startTime, endTime, daysRaw, note] = parts;
-    if (!label) {
+    const daysOfWeek = daysRaw
+      ? daysRaw
+          .split(',')
+          .map((item) => normalizeWeekdayCode(item))
+          .filter((item): item is NonNullable<typeof item> => item !== null)
+      : [];
+    if (!label && !startTime && !endTime && daysOfWeek.length === 0 && !note) {
       return null;
     }
 
     return {
-      label,
+      label: label || `Window ${index + 1}`,
       startTime: startTime || null,
       endTime: endTime || null,
-      daysOfWeek: daysRaw
-        ? daysRaw
-            .split(',')
-            .map((item) => normalizeWeekdayCode(item))
-            .filter((item): item is NonNullable<typeof item> => item !== null)
-        : [],
+      daysOfWeek,
       note: note || null,
     };
   });

@@ -36,7 +36,7 @@ export const pricingTierSchema = z.object({
 });
 
 export const optionScheduleWindowSchema = z.object({
-  label: z.string().trim().min(1).max(120),
+  label: z.string().trim().max(120).optional().nullable(),
   startTime: z.string().trim().max(40).optional().nullable(),
   endTime: z.string().trim().max(40).optional().nullable(),
   daysOfWeek: z.array(weekdayCodeSchema).max(7).optional().default([]),

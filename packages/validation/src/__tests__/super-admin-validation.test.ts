@@ -202,6 +202,40 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
   assert.equal(parsed.success, true);
 });
 
+test('super-admin option update schema accepts unlabeled schedule windows with time rules', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_456',
+    title: 'Morning cruise',
+    status: 'draft',
+    price: 95,
+    pricingType: 'PER_PERSON',
+    ageRangeIds: ['adult'],
+    travelerTypePricing: [{ travelerType: 'adult', ageRangeId: 'adult', price: 95 }],
+    languages: ['English'],
+    pricingTiers: [],
+    scheduleRules: {
+      recurrence: {
+        frequency: 'selected_days',
+        daysOfWeek: ['MO', 'WE', 'FR'],
+        startDate: '2026-05-28',
+      },
+      operatingWindows: [
+        {
+          startTime: '08:30',
+          endTime: '12:30',
+          daysOfWeek: ['MO', 'WE', 'FR'],
+        },
+      ],
+      blackoutDates: [],
+    },
+  });
+
+  assert.equal(parsed.success, true);
+});
+
 test('option update schema rejects deprecated refund-tier policy fields', async () => {
   const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
 

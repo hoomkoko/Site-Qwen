@@ -7,8 +7,6 @@ import type { TourOptionViewModel } from '../lib/pdp-view-model';
 
 interface Props {
   options: TourOptionViewModel[];
-  selectedDate: string;
-  selectedTime: string;
   formatPrice: (n: number) => string;
   onSelectOption: (id: string) => void;
   onAddToCart: (id: string) => void;
@@ -25,10 +23,17 @@ function DetailLine({ label, value }: { label: string; value: string | null | un
   );
 }
 
+function formatDateKey(dateKey: string) {
+  return new Date(`${dateKey}T00:00:00`).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 export function TourOptionsSection({
   options,
-  selectedDate,
-  selectedTime,
   formatPrice,
   onSelectOption,
   onAddToCart,
@@ -51,6 +56,8 @@ export function TourOptionsSection({
       <div className="flex flex-col gap-3">
         {options.map((option) => {
           const isExpanded = expandedId === option.id;
+          const firstConfiguredTime = option.timeSlots[0] ?? null;
+          const hasConfiguredStart = Boolean(option.availableFrom || firstConfiguredTime);
           return (
             <div
               key={option.id}
@@ -121,7 +128,7 @@ export function TourOptionsSection({
                         value={option.pickupEnabled ? 'Pickup configured for this option' : null}
                       />
                     </div>
-                    {(option.timeSlots?.length ?? 0) > 0 && !selectedTime ? (
+                    {(option.timeSlots?.length ?? 0) > 0 ? (
                       <div className="bg-muted/50 text-foreground rounded-xl px-3 py-2 text-sm">
                         Available times: {option.timeSlots?.join(', ')}
                       </div>
@@ -131,21 +138,20 @@ export function TourOptionsSection({
                         {option.availabilityNote}
                       </div>
                     ) : null}
-                    {selectedDate ? (
+                    {hasConfiguredStart ? (
                       <div className="bg-muted/50 mt-2 rounded-xl p-3">
                         <p className="text-muted-foreground mb-0.5 text-xs font-semibold tracking-wider uppercase">
                           Starting time
                         </p>
-                        <p className="text-foreground m-0 text-sm font-medium">
-                          {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-US', {
-                            weekday: 'long',
-                            month: 'long',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })}
-                        </p>
-                        {selectedTime ? (
-                          <p className="text-marine m-0 mt-0.5 text-lg font-bold">{selectedTime}</p>
+                        {option.availableFrom ? (
+                          <p className="text-foreground m-0 text-sm font-medium">
+                            {formatDateKey(option.availableFrom)}
+                          </p>
+                        ) : null}
+                        {firstConfiguredTime ? (
+                          <p className="text-marine m-0 mt-0.5 text-lg font-bold">
+                            {firstConfiguredTime}
+                          </p>
                         ) : null}
                       </div>
                     ) : null}

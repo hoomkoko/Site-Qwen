@@ -686,6 +686,7 @@ function buildScheduleSummary(
       ? labelize(firstString(operations?.availabilityType)!)
       : null,
     formatRecurrence(recurrence),
+    formatDateWindow(recurrence),
     windows.length > 0 ? formatOperatingWindows(windows) : null,
     blackoutDates.length > 0
       ? `${blackoutDates.length} blackout date${blackoutDates.length === 1 ? '' : 's'} configured`
@@ -893,6 +894,26 @@ function formatRecurrence(recurrence: Record<string, unknown> | null) {
   if (frequency === 'selected_days' && days.length > 0) return days.join(', ');
   if (frequency && frequency !== 'manual') return labelize(frequency);
   return days.length > 0 ? days.join(', ') : null;
+}
+
+function formatScheduleDate(dateKey: string) {
+  return new Date(`${dateKey}T00:00:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function formatDateWindow(recurrence: Record<string, unknown> | null) {
+  if (!recurrence) return null;
+  const startDate = firstString(recurrence.startDate);
+  const endDate = firstString(recurrence.endDate);
+  if (startDate && endDate) {
+    return `Runs ${formatScheduleDate(startDate)} - ${formatScheduleDate(endDate)}`;
+  }
+  if (startDate) return `Starts ${formatScheduleDate(startDate)}`;
+  if (endDate) return `Ends ${formatScheduleDate(endDate)}`;
+  return null;
 }
 
 function formatOperatingWindows(windows: Record<string, unknown>[]) {

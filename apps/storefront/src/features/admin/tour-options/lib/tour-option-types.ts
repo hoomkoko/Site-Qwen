@@ -32,6 +32,7 @@ export interface TourOptionBlackoutDate {
 export interface TourOptionScheduleRules {
   timezone?: string | null;
   recurrence?: {
+    label?: string | null;
     frequency: 'manual' | 'daily' | 'weekly' | 'selected_days' | 'seasonal';
     interval?: number | null;
     daysOfWeek: string[];
@@ -192,6 +193,7 @@ export function normalizeOptionDraft(
           timezone: scheduleRules.timezone ?? '',
           recurrence: scheduleRules.recurrence
             ? {
+                label: scheduleRules.recurrence.label ?? '',
                 frequency: scheduleRules.recurrence.frequency ?? 'manual',
                 interval: scheduleRules.recurrence.interval ?? null,
                 daysOfWeek: Array.isArray(scheduleRules.recurrence.daysOfWeek)
@@ -317,6 +319,7 @@ export function serializeOptionDraft(draft: TourOptionDraft) {
             timezone: draft.scheduleRules.timezone?.trim() || null,
             recurrence: draft.scheduleRules.recurrence
               ? {
+                  label: draft.scheduleRules.recurrence.label?.trim() || null,
                   frequency: draft.scheduleRules.recurrence.frequency ?? 'manual',
                   interval:
                     draft.scheduleRules.recurrence.interval !== null
@@ -332,14 +335,25 @@ export function serializeOptionDraft(draft: TourOptionDraft) {
                 }
               : null,
             operatingWindows: draft.scheduleRules.operatingWindows
-              .filter((window) => window.label.trim())
-              .map((window) => ({
-                label: window.label.trim(),
-                startTime: window.startTime?.trim() || null,
-                endTime: window.endTime?.trim() || null,
-                daysOfWeek: window.daysOfWeek.filter(Boolean),
-                note: window.note?.trim() || null,
-              })),
+              .map((window, index) => {
+                const label = window.label.trim();
+                const startTime = window.startTime?.trim() || null;
+                const endTime = window.endTime?.trim() || null;
+                const daysOfWeek = window.daysOfWeek.filter(Boolean);
+                const note = window.note?.trim() || null;
+                if (!label && !startTime && !endTime && daysOfWeek.length === 0 && !note) {
+                  return null;
+                }
+
+                return {
+                  label: label || `Window ${index + 1}`,
+                  startTime,
+                  endTime,
+                  daysOfWeek,
+                  note,
+                };
+              })
+              .filter((window): window is NonNullable<typeof window> => Boolean(window)),
             blackoutDates: draft.scheduleRules.blackoutDates
               .filter((blackout) => blackout.startDate.trim())
               .map((blackout) => ({

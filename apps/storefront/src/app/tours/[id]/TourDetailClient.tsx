@@ -346,8 +346,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           {sp.options && availabilityChecked && (
             <TourOptionsSection
               options={tourOptions}
-              selectedDate={booking.bookDate}
-              selectedTime={booking.selectedTime || ''}
               formatPrice={formatPrice}
               onSelectOption={(id) => {
                 const idx = tourOptions.findIndex((o: any) => o.id === id);
