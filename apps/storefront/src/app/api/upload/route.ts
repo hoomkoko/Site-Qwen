@@ -21,9 +21,22 @@ import {
 import { analyzeImageAutomation } from '@/lib/media-automation';
 import { writeUploadFile } from '@/lib/upload-storage';
 
-const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_IMAGE_FILE_SIZE = 25 * 1024 * 1024; // 25MB
 const MAX_VIDEO_FILE_SIZE = 250 * 1024 * 1024; // 250MB
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
+const GENERIC_UPLOAD_TYPES = ['', 'application/octet-stream', 'binary/octet-stream'];
+const ALLOWED_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/pjpeg',
+  'image/png',
+  'image/x-png',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+  'image/tiff',
+];
 const ALLOWED_VIDEO_TYPES = [
   'video/mp4',
   'video/webm',
@@ -31,7 +44,18 @@ const ALLOWED_VIDEO_TYPES = [
   'video/x-m4v',
   'video/ogg',
 ];
-const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'];
+const ALLOWED_IMAGE_EXTENSIONS = [
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.avif',
+  '.gif',
+  '.heic',
+  '.heif',
+  '.tif',
+  '.tiff',
+];
 const ALLOWED_VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.m4v', '.ogg', '.ogv'];
 
 type UploadMediaType = 'IMAGE' | 'VIDEO';
@@ -63,6 +87,32 @@ function parseOptionalPositiveNumber(value: FormDataEntryValue | null) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+function hasCompatibleUploadType(input: {
+  fileType: string;
+  mediaType: UploadMediaType;
+  extension: string;
+  allowedTypes: string[];
+  allowedExtensions: string[];
+}) {
+  const fileType = input.fileType.toLowerCase();
+
+  if (input.allowedTypes.includes(fileType)) {
+    return true;
+  }
+
+  if (!input.allowedExtensions.includes(input.extension)) {
+    return false;
+  }
+
+  if (GENERIC_UPLOAD_TYPES.includes(fileType)) {
+    return true;
+  }
+
+  return input.mediaType === 'IMAGE'
+    ? fileType.startsWith('image/')
+    : fileType.startsWith('video/');
+}
+
 // POST /api/upload — admin: upload image file
 export async function POST(req: NextRequest) {
   const trace = startRequestTrace(req, '/api/upload');
@@ -92,22 +142,11 @@ export async function POST(req: NextRequest) {
     const allowedTypeMessage =
       mediaType === 'VIDEO'
         ? 'Invalid file type. Allowed videos: MP4, WebM, MOV, M4V, OGG'
-        : 'Invalid file type. Allowed images: JPEG, PNG, WebP, AVIF, GIF';
+        : 'Invalid file type. Allowed images: JPEG, PNG, WebP, AVIF, GIF, HEIC, TIFF';
     const allowedExtensionMessage =
       mediaType === 'VIDEO'
         ? 'Invalid file extension. Allowed: mp4, webm, mov, m4v, ogg, ogv'
-        : 'Invalid file extension. Allowed: jpg, jpeg, png, webp, avif, gif';
-
-    if (!allowedTypes.includes(file.type)) {
-      const response = errorResponse(allowedTypeMessage, 400);
-      logApiTrace(trace, {
-        event: 'UPLOAD_ERROR',
-        statusCode: 400,
-        level: 'warn',
-        details: { fileType: file.type },
-      });
-      return withTraceHeaders(response, trace);
-    }
+        : 'Invalid file extension. Allowed: jpg, jpeg, png, webp, avif, gif, heic, heif, tif, tiff';
 
     if (!extension || !allowedExtensions.includes(extension)) {
       const response = errorResponse(allowedExtensionMessage, 400);
@@ -120,11 +159,30 @@ export async function POST(req: NextRequest) {
       return withTraceHeaders(response, trace);
     }
 
+    if (
+      !hasCompatibleUploadType({
+        fileType: file.type,
+        mediaType,
+        extension,
+        allowedTypes,
+        allowedExtensions,
+      })
+    ) {
+      const response = errorResponse(allowedTypeMessage, 400);
+      logApiTrace(trace, {
+        event: 'UPLOAD_ERROR',
+        statusCode: 400,
+        level: 'warn',
+        details: { fileType: file.type, fileName: file.name },
+      });
+      return withTraceHeaders(response, trace);
+    }
+
     if (file.size > maxFileSize) {
       const response = errorResponse(
         mediaType === 'VIDEO'
           ? 'File too large. Maximum 250MB allowed for videos'
-          : 'File too large. Maximum 10MB allowed for images',
+          : 'File too large. Maximum 25MB allowed for images',
         400
       );
       logApiTrace(trace, {
@@ -225,7 +283,10 @@ export async function POST(req: NextRequest) {
       optimized = await pipeline.toBuffer();
       optimizedMetadata = await sharp(optimized).metadata();
     } catch {
-      const response = errorResponse('Invalid or corrupt image file', 400);
+      const response = errorResponse(
+        'The image could not be decoded. Try JPEG, PNG, WebP, AVIF, GIF, HEIC, or TIFF.',
+        400
+      );
       logApiTrace(trace, {
         event: 'UPLOAD_ERROR',
         statusCode: 400,

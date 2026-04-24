@@ -70,6 +70,16 @@ function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
   }
 }
 
+function formatUploadActionError(error: unknown) {
+  const message = error instanceof Error ? error.message : '';
+
+  if (/body exceeded|body size|413|payload too large/i.test(message)) {
+    return 'The upload is larger than the admin request limit. Try fewer files or a smaller file.';
+  }
+
+  return message || 'Upload failed. Please try again.';
+}
+
 function MediaUploadQueueForm({ mediaType }: { mediaType: MediaUploadMode }) {
   const [state, setState] = useState(initialState);
   const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
@@ -128,13 +138,29 @@ function MediaUploadQueueForm({ mediaType }: { mediaType: MediaUploadMode }) {
     const payload = new FormData(event.currentTarget);
 
     startUpload(async () => {
-      if (mediaType === 'video') {
-        const metadata = await collectClientVideoUploadMetadata(visibleQueuedFiles);
-        payload.set('videoMetadata', JSON.stringify(metadata));
-      }
+      try {
+        if (mediaType === 'video') {
+          const metadata = await collectClientVideoUploadMetadata(visibleQueuedFiles);
+          payload.set('videoMetadata', JSON.stringify(metadata));
+        }
 
-      const result = await uploadMediaQueueAction(initialState, payload);
-      setState(result);
+        const result = await uploadMediaQueueAction(initialState, payload);
+        setState(result);
+      } catch (error) {
+        setState({
+          ...initialState,
+          status: 'error',
+          failed: visibleQueuedFiles.length,
+          items: visibleQueuedFiles.map((file) => ({
+            name: file.name,
+            size: file.size,
+            lastModified: file.lastModified,
+            status: 'failed',
+            error: formatUploadActionError(error),
+          })),
+          message: formatUploadActionError(error),
+        });
+      }
     });
   }
 

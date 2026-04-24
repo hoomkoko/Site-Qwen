@@ -34,6 +34,11 @@ const securityHeaders = [
   },
 ];
 
+const crossOriginMediaHeaders = [
+  { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+  { key: 'Access-Control-Allow-Origin', value: '*' },
+];
+
 const origin = (process.env.NEXT_PUBLIC_BASE_URL || 'https://sitesealandtrip.duckdns.org').replace(
   /\/$/,
   ''
@@ -116,17 +121,37 @@ const nextConfig: NextConfig = {
             value: adminOrigin || origin || 'same-origin',
           },
           { key: 'Access-Control-Allow-Methods', value: 'GET, POST, PUT, DELETE, OPTIONS' },
-          { key: 'Access-Control-Allow-Headers', value: 'Content-Type, Authorization' },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value: 'Content-Type, Authorization, X-CSRF-Token',
+          },
           { key: 'Access-Control-Allow-Credentials', value: 'true' },
         ],
       },
       {
         // Allow cross-origin loading of uploaded assets (images etc.)
         source: '/uploads/:path*',
-        headers: [
-          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
-          { key: 'Access-Control-Allow-Origin', value: '*' },
-        ],
+        headers: crossOriginMediaHeaders,
+      },
+      {
+        source: '/api/serve-upload/:path*',
+        headers: crossOriginMediaHeaders,
+      },
+      {
+        source: '/fotolar/:path*',
+        headers: crossOriginMediaHeaders,
+      },
+      {
+        source: '/images/:path*',
+        headers: crossOriginMediaHeaders,
+      },
+      {
+        source: '/logolar/:path*',
+        headers: crossOriginMediaHeaders,
+      },
+      {
+        source: '/videos/:path*',
+        headers: crossOriginMediaHeaders,
       },
     ];
   },

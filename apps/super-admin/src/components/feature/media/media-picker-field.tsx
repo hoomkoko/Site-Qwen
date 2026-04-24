@@ -90,6 +90,16 @@ const initialUploadState: MediaUploadQueueState = {
   items: [],
 };
 
+function formatUploadActionError(error: unknown) {
+  const message = error instanceof Error ? error.message : '';
+
+  if (/body exceeded|body size|413|payload too large/i.test(message)) {
+    return 'The upload is larger than the admin request limit. Try fewer files or a smaller file.';
+  }
+
+  return message || 'Upload failed. Please try again.';
+}
+
 function isVideoUrl(value: string) {
   return /\.(mp4|mov|webm|ogg|m4v)(\?.*)?$/i.test(value);
 }
@@ -528,11 +538,12 @@ export function MediaPickerField({
         if (firstUploadedUrl) {
           handleUrlChange(firstUploadedUrl);
         }
-      } catch {
+      } catch (error) {
         setUploadState({
           ...initialUploadState,
           status: 'error',
-          message: 'Upload failed. Please try again.',
+          failed: files.length,
+          message: formatUploadActionError(error),
         });
       }
     });
@@ -978,11 +989,12 @@ export function MediaPickerMultiField({
         if (nextUploadedUrls.length > 0) {
           updateUrls([...urlsRef.current, ...nextUploadedUrls]);
         }
-      } catch {
+      } catch (error) {
         setUploadState({
           ...initialUploadState,
           status: 'error',
-          message: 'Upload failed. Please try again.',
+          failed: files.length,
+          message: formatUploadActionError(error),
         });
       }
     });

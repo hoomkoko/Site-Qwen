@@ -1081,7 +1081,7 @@ export async function getReviewsWorkspace(params?: {
       isFeatured: r.isFeatured ?? false,
       adminReply: r.adminReply ?? null,
       adminName: r.adminName ?? null,
-      images: r.images ?? [],
+      images: (r.images ?? []).map((url) => resolveStorefrontAssetUrl(url)),
       categoryRatings: r.categoryRatings ?? {},
       sourceLabel: r.sourceLabel ?? (r.verified ? 'Verified booking' : 'Internal review'),
       ageLabel: formatDateLabel(createdAt),

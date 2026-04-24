@@ -65,7 +65,7 @@ function getDerivativeRecord(asset: MediaPresentationAsset, key: 'selector' | 'c
   }
 
   return {
-    url,
+    url: resolveAssetRelativeUrl(url, asset),
     width: asNumber(derivative.width),
     height: asNumber(derivative.height),
   } satisfies MediaDerivativeRecord;
@@ -86,10 +86,32 @@ function getPosterRecord(asset: MediaPresentationAsset) {
   }
 
   return {
-    url,
+    url: resolveAssetRelativeUrl(url, asset),
     width: asNumber(poster.width),
     height: asNumber(poster.height),
   } satisfies MediaDerivativeRecord;
+}
+
+function resolveAssetRelativeUrl(url: string, asset: MediaPresentationAsset) {
+  const normalized = url.trim();
+  if (!normalized) {
+    return normalized;
+  }
+
+  if (/^(data:|blob:|https?:\/\/|\/\/)/i.test(normalized)) {
+    return normalized;
+  }
+
+  if (!normalized.startsWith('/')) {
+    return normalized;
+  }
+
+  try {
+    const origin = new URL(asset.url).origin;
+    return `${origin}${normalized}`;
+  } catch {
+    return normalized;
+  }
 }
 
 function getDerivedOrientation(asset: MediaPresentationAsset) {

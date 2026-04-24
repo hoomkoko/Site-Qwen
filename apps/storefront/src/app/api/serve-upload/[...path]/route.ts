@@ -19,6 +19,11 @@ const MIME_TYPES: Record<string, string> = {
   '.ogv': 'video/ogg',
 };
 
+const crossOriginUploadHeaders = {
+  'Cross-Origin-Resource-Policy': 'cross-origin',
+  'Access-Control-Allow-Origin': '*',
+};
+
 // GET /api/serve-upload/[...path] — serve uploaded files from disk
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   try {
@@ -41,6 +46,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ pat
           'Content-Type': contentType,
           'Cache-Control': 'public, max-age=31536000, immutable',
           'Content-Length': buffer.length.toString(),
+          ...crossOriginUploadHeaders,
         },
       });
     } catch {
