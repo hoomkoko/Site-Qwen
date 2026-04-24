@@ -34,6 +34,9 @@ export function TourStudioWorkspace({
     (optionId: string) => router.push(`/tours/${studio.tour.id}/options/${optionId}`),
     [router, studio.tour.id]
   );
+  const handleSaveSuccess = useCallback(() => {
+    router.refresh();
+  }, [router]);
 
   return (
     <div className="ts-workspace">
@@ -46,7 +49,7 @@ export function TourStudioWorkspace({
             showInternalHeader={false}
             showInternalSectionNav={false}
             onSectionChange={setFocusedSection}
-            onSaveSuccess={() => router.refresh()}
+            onSaveSuccess={handleSaveSuccess}
             onOpenOptions={(optionId) =>
               optionId ? handleOpenOption(optionId) : handleOpenOptions()
             }

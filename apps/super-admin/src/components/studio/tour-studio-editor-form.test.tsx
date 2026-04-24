@@ -4,6 +4,7 @@ import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { updateTourStudioAction } from '@/app/(protected)/tours/actions';
 import { createEmptyTourStudio } from '@/lib/super-admin-studio-data';
 
 import { TourStudioEditorForm } from './tour-studio-editor-form';
@@ -76,11 +77,15 @@ vi.mock('./guarded-back-link', () => ({
   GuardedBackLink: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
 }));
 
+const updateTourStudioActionMock = vi.mocked(updateTourStudioAction);
+
 describe('TourStudioEditorForm', () => {
   let container: HTMLDivElement | null = null;
   let root: Root | null = null;
 
   afterEach(async () => {
+    updateTourStudioActionMock.mockReset();
+    updateTourStudioActionMock.mockResolvedValue({ status: 'idle', message: '' });
     if (root) {
       await act(async () => {
         root?.unmount();
@@ -236,5 +241,53 @@ describe('TourStudioEditorForm', () => {
 
     expect(destinationSelect?.value).toBe('dest-cappadocia');
     expect(locationSelect?.value).toBe('loc-goreme');
+  });
+
+  it('handles one successful save result only once across parent rerenders', async () => {
+    updateTourStudioActionMock.mockResolvedValueOnce({
+      status: 'success',
+      message: 'Tour studio changes saved to the shared admin gateway.',
+    });
+
+    const studio = createEmptyTourStudio();
+    studio.tour.id = 'tour-1';
+    const firstSaveSuccess = vi.fn();
+    const secondSaveSuccess = vi.fn();
+
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <TourStudioEditorForm
+          studio={studio}
+          showInternalHeader={false}
+          onSaveSuccess={firstSaveSuccess}
+        />
+      );
+    });
+
+    const form = container.querySelector('form') as HTMLFormElement | null;
+    expect(form).toBeInstanceOf(HTMLFormElement);
+
+    await act(async () => {
+      form?.requestSubmit();
+    });
+
+    expect(firstSaveSuccess).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      root?.render(
+        <TourStudioEditorForm
+          studio={studio}
+          showInternalHeader={false}
+          onSaveSuccess={secondSaveSuccess}
+        />
+      );
+    });
+
+    expect(firstSaveSuccess).toHaveBeenCalledTimes(1);
+    expect(secondSaveSuccess).not.toHaveBeenCalled();
   });
 });
