@@ -19,14 +19,13 @@ import { TourPageHeader } from './components/TourPageHeader';
 import { TourMediaGallery } from './components/TourMediaGallery';
 import { TourBookingSidebar } from './components/TourBookingSidebar';
 import { TourStickyMobileBar } from './components/TourStickyMobileBar';
-import { TourQuickFactsCard } from './components/TourQuickFactsCard';
 import { TourPdpLayout } from './components/TourPdpLayout';
 import { TourSectionShell } from './components/TourSectionShell';
 import { TourOptionsSection } from './components/TourOptionsSection';
 import type { OptionAvailabilityUiState } from './components/TourOptionsSection';
 import { TourReviewsSection } from './components/TourReviewsSection';
 import { TourSimilarExperiencesSection } from './components/TourSimilarExperiencesSection';
-import { TourAboutActivity } from './components/TourAboutActivity';
+import { TourValueSummary } from './components/TourValueSummary';
 import { TourHighlightsSection } from './components/TourHighlightsSection';
 import { TourDescriptionSection } from './components/TourDescriptionSection';
 import { TourIncludesExcludesSection } from './components/TourIncludesExcludesSection';
@@ -51,8 +50,7 @@ import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
 import { useBookingSelection } from './hooks/useBookingSelection';
 import { useTourReviews } from './hooks/useTourReviews';
 
-import { Clock, Check, Info, Headphones, ChevronDown } from 'lucide-react';
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
+import { Clock, Check, Info, Headphones } from 'lucide-react';
 
 interface TourDetailClientProps {
   initialTour?: Record<string, unknown>;
@@ -633,17 +631,15 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         }
       >
         {/* ─── Trust Meta + Quick Facts ─── */}
-        <TourQuickFactsCard aboutActivityItems={vm.content.aboutActivityItems} />
-
-        {/* ─── Activity Overview ─── */}
-        <TourAboutActivity
-          duration={vm.summary.durationLabel || ''}
-          languages={booking.availableLanguages}
-          confirmationLabel={vm.summary.confirmationLabel}
-          capacityLabel={booking.activeOption?.capacitySummary}
-          guideLabel={vm.summary.guideLabel ? 'Guide language' : null}
+        <TourValueSummary
+          summary={vm.summary}
+          highlights={vm.content.highlights}
+          aboutActivityItems={vm.content.aboutActivityItems}
+          activeOption={booking.activeOption}
+          uiText={uiText}
         />
 
+        {/* ─── Activity Overview ─── */}
         {/* ─── Tour Options (revealed after Check Availability) ─── */}
         {sp.options && availabilityChecked && (
           <TourOptionsSection
@@ -651,6 +647,8 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
             formatPrice={formatPrice}
             availabilityChecked={availabilityChecked}
             optionAvailability={optionAvailability}
+            selectedOptionId={booking.activeOption?.id ?? null}
+            selectedDate={bookDate}
             onSelectOption={(id) => {
               const idx = tourOptions.findIndex((o: any) => o.id === id);
               if (idx !== -1) {
@@ -665,8 +663,8 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
                 booking.setSelectedOptionIdx(idx);
                 booking.setSelectedTime(null);
                 booking.setSelectedLang(null);
+                void handleBookingForOption(idx);
               }
-              void handleBookingForOption(idx);
             }}
             onBookNow={(id) => {
               const idx = tourOptions.findIndex((o: any) => o.id === id);
@@ -674,10 +672,10 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
                 booking.setSelectedOptionIdx(idx);
                 booking.setSelectedTime(null);
                 booking.setSelectedLang(null);
+                void handleBookingForOption(idx).then((success) => {
+                  if (success) router.push('/checkout');
+                });
               }
-              void handleBookingForOption(idx).then((success) => {
-                if (success) router.push('/checkout');
-              });
             }}
           />
         )}
@@ -730,12 +728,12 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
                 <Link
                   href={`/tours/${pt.slug || pt.id}`}
                   key={pt.id}
-                  className="border-border hover:bg-muted/30 flex items-center gap-3 rounded-xl border p-3 transition-colors"
+                  className="border-border hover:bg-muted/30 flex items-center gap-3 rounded-lg border p-3 transition-colors"
                 >
                   <Image
                     src={pt.image || pt.mainImage}
                     alt={pt.title}
-                    className="h-[60px] w-[60px] shrink-0 rounded-lg object-cover"
+                    className="h-[60px] w-[60px] shrink-0 rounded-md object-cover"
                     width={60}
                     height={60}
                     style={{ objectFit: 'cover' }}
@@ -813,9 +811,9 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
             title={uiText('guide_options', 'Guide options')}
             icon={<Check size={22} />}
           >
-            <div className="border-border rounded-2xl border p-5">
+            <div className="border-border rounded-lg border p-4">
               {vm.guideInfo.inPersonType === 'OFFICIAL' && (
-                <div className="mb-4 flex items-center gap-2 rounded-xl bg-[var(--bg-success)] px-4 py-2.5 text-sm font-semibold text-[var(--color-success)]">
+                <div className="mb-4 flex items-center gap-2 rounded-lg bg-[var(--bg-success)] px-4 py-2.5 text-sm font-semibold text-[var(--color-success)]">
                   <Check size={18} /> {uiText('official_guide', 'Official guide available')}
                 </div>
               )}
@@ -908,30 +906,20 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
         {/* ─── FAQs & Policies ─── */}
         {sp.faqs && (
-          <section id="faqs" className="border-border mb-10 border-b pb-10">
-            <Collapsible>
-              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2">
-                <h3 className="text-foreground flex items-center gap-2 text-lg font-bold">
-                  <Info size={22} />
-                  {uiText('faqs_policies', 'FAQs & policies')}
-                </h3>
-                <ChevronDown
-                  size={20}
-                  className="text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
-                />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-4">
-                <div className="flex flex-col gap-4">
-                  {vm.policyFaqs.map((item) => (
-                    <div key={item.q} className="bg-muted/30 rounded-xl p-4">
-                      <div className="text-foreground mb-1 font-semibold">{item.q}</div>
-                      <p className="m-0 leading-relaxed text-[var(--text-body)]">{item.a}</p>
-                    </div>
-                  ))}
+          <TourSectionShell
+            id="faqs"
+            title={uiText('faqs_policies', 'FAQs & policies')}
+            icon={<Info size={22} />}
+          >
+            <div className="border-border bg-card overflow-hidden rounded-lg border">
+              {vm.policyFaqs.map((item) => (
+                <div key={item.q} className="border-border border-b p-4 last:border-b-0">
+                  <div className="text-foreground mb-1 text-sm font-black">{item.q}</div>
+                  <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
                 </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </section>
+              ))}
+            </div>
+          </TourSectionShell>
         )}
       </TourPdpLayout>
 

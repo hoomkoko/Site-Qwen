@@ -16,11 +16,11 @@ export function TourDescriptionSection({ descriptionHtml, uiText }: TourDescript
   return (
     <TourSectionShell
       id="description"
-      title={uiText('full_description', 'Full description')}
+      title={uiText('full_description', 'Overview')}
       icon={<Info size={22} />}
     >
       <div
-        className="prose prose-sm text-muted-foreground max-w-none"
+        className="prose prose-sm text-muted-foreground max-w-none leading-relaxed"
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(descriptionHtml) }}
       />
     </TourSectionShell>

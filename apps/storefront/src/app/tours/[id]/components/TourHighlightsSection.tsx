@@ -25,7 +25,7 @@ export function TourHighlightsSection({ highlights, uiText }: TourHighlightsSect
             <div className="bg-marine/10 text-marine inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold">
               {i + 1}
             </div>
-            <span className="text-foreground">{humanizeLabel(h)}</span>
+            <span className="text-foreground line-clamp-3">{humanizeLabel(h)}</span>
           </div>
         ))}
       </div>

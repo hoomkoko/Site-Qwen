@@ -20,14 +20,14 @@ export function TourCustomerPhotosSection({ reviews, onOpen }: Props) {
   const overflow = photos.length - 9;
 
   return (
-    <div className="mb-14">
-      <h3 className="text-foreground mb-4 text-base font-bold">From recent reviews</h3>
+    <div className="mb-8">
+      <h3 className="text-foreground mb-4 text-base font-black">From recent reviews</h3>
       <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {visible.map((url, i) => (
           <button
             key={i}
             type="button"
-            className="relative h-24 w-24 shrink-0 cursor-pointer overflow-hidden rounded-xl transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:outline-none"
+            className="relative h-24 w-24 shrink-0 cursor-pointer overflow-hidden rounded-lg transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:outline-none"
             onClick={() => onOpen(photos, i)}
             aria-label={`Open photo ${i + 1}`}
           >
@@ -44,7 +44,7 @@ export function TourCustomerPhotosSection({ reviews, onOpen }: Props) {
         {overflow > 0 && (
           <button
             type="button"
-            className="bg-muted text-muted-foreground hover:bg-muted/70 flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center rounded-xl text-sm font-bold transition-colors"
+            className="bg-muted text-muted-foreground hover:bg-muted/70 flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sm font-bold transition-colors"
             onClick={() => onOpen(photos, 9)}
             aria-label={`Show ${overflow} more photos`}
           >

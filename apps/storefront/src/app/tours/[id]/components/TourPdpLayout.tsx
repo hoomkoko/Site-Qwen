@@ -11,7 +11,7 @@ interface TourPdpLayoutProps {
  */
 export function TourPdpLayout({ children, sidebar }: TourPdpLayoutProps) {
   return (
-    <div className="mt-6 grid gap-8 md:grid-cols-[1fr_360px]">
+    <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_344px] xl:grid-cols-[minmax(0,1fr)_360px]">
       {/* LEFT COLUMN: Main Content */}
       <div className="order-1 min-w-0">{children}</div>
 

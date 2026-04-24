@@ -46,7 +46,7 @@ export function TourMeetingSection({
 
   const hasPickupAreas = (meetingInfo.pickupAreas?.length ?? 0) > 0;
   const hasMeetingPoints = (meetingInfo.meetingPoints?.length ?? 0) > 0;
-  const hasMap = (meetingInfo.meetingPoints ?? []).some((mp) => mp.lat && mp.lng);
+  const hasMap = (meetingInfo.meetingPoints ?? []).some((mp) => mp.lat != null && mp.lng != null);
 
   return (
     <TourSectionShell
@@ -54,7 +54,7 @@ export function TourMeetingSection({
       title={uiText('meeting_pickup', 'Meeting & pickup')}
       icon={<MapPin size={22} />}
     >
-      <div className="border-border bg-muted/30 rounded-2xl border p-5">
+      <div className="border-border bg-muted/30 rounded-lg border p-4">
         {meetingInfo.meetingType ? (
           <div className="text-marine mb-2 flex items-center gap-1.5 text-sm font-semibold">
             <MapPin size={14} /> {humanizeLabel(meetingInfo.meetingType)}
@@ -63,33 +63,19 @@ export function TourMeetingSection({
         {meetingInfo.pickupDetails ? (
           <p className="text-muted-foreground text-sm">{meetingInfo.pickupDetails}</p>
         ) : null}
-        {meetingInfo.arrivalGuidance ? (
-          <p className="text-foreground mt-3 text-sm font-medium">
-            Arrival: {meetingInfo.arrivalGuidance}
-          </p>
-        ) : null}
-        {meetingInfo.pickupTimingNote ? (
-          <p className="text-muted-foreground mt-2 text-sm">
-            Pickup timing: {meetingInfo.pickupTimingNote}
-          </p>
-        ) : null}
-        {meetingInfo.pickupConfirmationNote ? (
-          <p className="text-muted-foreground mt-2 text-sm">
-            Pickup confirmation: {meetingInfo.pickupConfirmationNote}
-          </p>
-        ) : null}
-        {meetingInfo.dropoffDetails ? (
-          <p className="text-muted-foreground mt-2 text-sm">
-            Drop-off: {meetingInfo.dropoffDetails}
-          </p>
-        ) : null}
+        <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          <OperationalLine label="Arrival" value={meetingInfo.arrivalGuidance} />
+          <OperationalLine label="Pickup timing" value={meetingInfo.pickupTimingNote} />
+          <OperationalLine label="Pickup confirmation" value={meetingInfo.pickupConfirmationNote} />
+          <OperationalLine label="Drop-off" value={meetingInfo.dropoffDetails} />
+        </div>
         {meetingInfo.meetingPointPhotoUrl ? (
           <Image
             src={meetingInfo.meetingPointPhotoUrl}
             alt="Meeting point"
             width={960}
             height={540}
-            className="mt-4 max-h-72 w-full rounded-xl object-cover"
+            className="mt-4 max-h-72 w-full rounded-lg object-cover"
             unoptimized
           />
         ) : null}
@@ -98,7 +84,7 @@ export function TourMeetingSection({
             {(meetingInfo.pickupAreas ?? []).map((area, index) => (
               <div
                 key={`${area.label ?? area.address ?? index}`}
-                className="bg-card rounded-xl p-3"
+                className="border-border bg-card rounded-lg border p-3"
               >
                 {area.label ? (
                   <div className="text-foreground font-semibold">{area.label}</div>
@@ -116,7 +102,7 @@ export function TourMeetingSection({
         {hasMeetingPoints ? (
           <div>
             {(meetingInfo.meetingPoints ?? []).map((mp, i) => (
-              <div key={i} className="mt-3">
+              <div key={i} className="border-border bg-card mt-3 rounded-lg border p-3">
                 <div className="text-foreground font-semibold">{mp.address}</div>
                 {mp.instructions ? (
                   <div className="text-muted-foreground text-sm">{mp.instructions}</div>
@@ -124,11 +110,21 @@ export function TourMeetingSection({
               </div>
             ))}
             {hasMap ? (
-              <div className="mt-4 h-[280px] overflow-hidden rounded-xl">{meetingMapNode}</div>
+              <div className="mt-4 h-[280px] overflow-hidden rounded-lg">{meetingMapNode}</div>
             ) : null}
           </div>
         ) : null}
       </div>
     </TourSectionShell>
+  );
+}
+
+function OperationalLine({ label, value }: { label: string; value?: string }) {
+  if (!value) return null;
+  return (
+    <div className="border-border bg-card rounded-lg border px-3 py-2">
+      <span className="text-muted-foreground block text-xs font-semibold">{label}</span>
+      <span className="text-foreground font-medium">{value}</span>
+    </div>
   );
 }

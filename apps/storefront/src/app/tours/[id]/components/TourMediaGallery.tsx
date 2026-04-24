@@ -59,18 +59,18 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
 
   return (
     <>
-      <section className="mb-6 overflow-hidden rounded-2xl">
+      <section className="mb-5 overflow-hidden rounded-lg">
         {/* Mobile swipeable strip */}
         <div className="flex gap-3 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
           {hasVerticalVideo ? (
-            <div className="h-64 w-[46vw] min-w-[168px] shrink-0 overflow-hidden rounded-xl">
+            <div className="h-60 w-[46vw] min-w-[168px] shrink-0 overflow-hidden rounded-lg">
               <VerticalVideoRail videoUrl={media.verticalVideo} title={title} uiText={uiText} />
             </div>
           ) : null}
           {gallery.map((img, i) => (
             <div
               key={i}
-              className="relative h-64 w-[85vw] shrink-0 cursor-pointer overflow-hidden rounded-xl"
+              className="relative h-60 w-[85vw] shrink-0 cursor-pointer overflow-hidden rounded-lg"
               onClick={() => openLightbox(i)}
             >
               <Image
@@ -86,7 +86,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
 
         {/* Desktop GYG-style grid: hero left + 2×2 thumbnails right */}
         <div
-          className="hidden gap-1 overflow-hidden rounded-2xl md:grid md:h-[340px] lg:h-[420px]"
+          className="hidden gap-1.5 overflow-hidden rounded-lg md:grid md:h-[320px] lg:h-[388px]"
           style={{
             gridTemplateColumns: hasVerticalVideo
               ? 'clamp(168px, 18vw, 236px) minmax(0, 1fr)'
@@ -107,7 +107,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
               }}
             >
               <div
-                className="relative row-span-2 cursor-pointer overflow-hidden"
+                className="group relative row-span-2 cursor-pointer overflow-hidden"
                 onClick={() => openLightbox(0)}
               >
                 <Image
@@ -117,6 +117,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
                   sizes="(min-width:768px) 60vw, 100vw"
                   style={{ objectFit: 'cover' }}
                   priority
+                  className="transition-transform duration-700 group-hover:scale-[1.025]"
                 />
               </div>
 
@@ -130,7 +131,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
                   return (
                     <div
                       key={i}
-                      className="relative cursor-pointer overflow-hidden"
+                      className="group relative cursor-pointer overflow-hidden"
                       onClick={() => openLightbox(lbIdx)}
                     >
                       <Image
@@ -139,6 +140,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
                         fill
                         sizes="(min-width:768px) 20vw, 50vw"
                         style={{ objectFit: 'cover' }}
+                        className="transition-transform duration-700 group-hover:scale-[1.04]"
                       />
                       {/* "See all photos" overlay on last visible thumbnail */}
                       {isLast && gallery.length > 5 && (
@@ -164,7 +166,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
               {/* Floating "See all photos" button when 4–5 images (no overlay) */}
               {gallery.length >= 4 && gallery.length <= 5 && (
                 <button
-                  className="text-foreground absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold shadow-md backdrop-blur-sm transition-colors hover:bg-white"
+                  className="text-foreground absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 text-sm font-semibold shadow-md backdrop-blur-sm transition-colors hover:bg-white"
                   onClick={() => {
                     setLightboxIdx(0);
                     setLightboxOpen(true);

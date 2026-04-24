@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Star, MapPin, Heart, Share2, Play } from 'lucide-react';
+import { Star, MapPin, Heart, Share2, Play, ShieldCheck, Clock3, BadgeCheck } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -27,11 +27,14 @@ interface TourPageHeaderProps {
   uiText: (key: string, fallback: string) => string;
 }
 
+type HeaderTrustFact = { icon: React.ReactElement; label: string };
+
 export function TourPageHeader({
   identity,
   trust,
   pricing,
   media,
+  summary,
   wishlisted,
   onToggleWishlist,
   onShareClick,
@@ -42,11 +45,21 @@ export function TourPageHeader({
     trust.reviewCount === 1 ? uiText('review', 'Review') : uiText('reviews_label', 'Reviews');
 
   const avgRating = trust.rating > 0 ? trust.rating.toFixed(1) : '0';
+  const trustFacts: HeaderTrustFact[] = [
+    summary.cancellationLabel
+      ? { icon: <ShieldCheck size={15} />, label: summary.cancellationLabel }
+      : null,
+    summary.confirmationLabel
+      ? { icon: <BadgeCheck size={15} />, label: summary.confirmationLabel }
+      : null,
+    summary.durationLabel ? { icon: <Clock3 size={15} />, label: summary.durationLabel } : null,
+    summary.pickupLabel ? { icon: <MapPin size={15} />, label: summary.pickupLabel } : null,
+  ].filter((item): item is HeaderTrustFact => Boolean(item));
 
   return (
     <>
       {/*  Breadcrumbs  */}
-      <nav className="text-muted-foreground mb-4 flex flex-wrap items-center gap-1 text-sm">
+      <nav className="text-muted-foreground mb-3 flex flex-wrap items-center gap-1 text-xs">
         <Link href="/" className="hover:text-foreground">
           {uiText('home', 'Home')}
         </Link>
@@ -65,21 +78,28 @@ export function TourPageHeader({
       </nav>
 
       {/*  Headline Value Block  */}
-      <div className="mb-4">
-        <div>
-          {trust.badges.length > 0 && (
-            <Badge variant={pricing.isGroupPackage ? 'coral' : 'teal'} className="mb-3">
-              {pricing.isGroupPackage && 'Combo: '}
-              {trust.badges[0]}
-            </Badge>
-          )}
-          <h1 className="text-foreground mb-2 text-2xl leading-tight font-black md:text-3xl">
+      <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="max-w-4xl">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            {trust.badges.length > 0 && (
+              <Badge variant={pricing.isGroupPackage ? 'coral' : 'teal'}>
+                {pricing.isGroupPackage && 'Combo: '}
+                {trust.badges[0]}
+              </Badge>
+            )}
+            {trust.likelyToSellOut ? (
+              <Badge variant="sunset">{uiText('likely_to_sell_out', 'Likely to sell out')}</Badge>
+            ) : null}
+          </div>
+          <h1 className="text-foreground m-0 text-2xl leading-tight font-black md:text-4xl">
             {identity.title}
           </h1>
           {identity.subtitle && (
-            <p className="text-muted-foreground mb-3 text-base">{identity.subtitle}</p>
+            <p className="text-muted-foreground m-0 mt-2 max-w-3xl text-base">
+              {identity.subtitle}
+            </p>
           )}
-          <div className="text-muted-foreground mb-3 flex flex-wrap items-center gap-3 text-sm">
+          <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {trust.rating > 0 && (
               <span className="text-foreground flex items-center gap-1.5 font-semibold">
                 <Star size={15} fill="var(--color-star)" stroke="none" />
@@ -99,40 +119,52 @@ export function TourPageHeader({
                 <MapPin size={15} /> {identity.locationName}
               </span>
             )}
-            {/* Duration from summary is shown in quick facts, but also here for top-fold info */}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              pill
-              className={`gap-1.5 font-semibold ${wishlisted ? 'text-coral' : ''}`}
-              onClick={onToggleWishlist}
-            >
-              <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />{' '}
-              {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
-            </Button>
+          {trustFacts.length > 0 ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {trustFacts.slice(0, 4).map((fact) => (
+                <span
+                  key={fact.label}
+                  className="border-border bg-card text-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold"
+                >
+                  <span className="text-marine">{fact.icon}</span>
+                  {fact.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2 md:justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            pill
+            className={`gap-1.5 font-semibold ${wishlisted ? 'text-coral' : ''}`}
+            onClick={onToggleWishlist}
+          >
+            <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />{' '}
+            {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            pill
+            className="gap-1.5 font-semibold"
+            onClick={onShareClick}
+          >
+            <Share2 size={16} /> {uiText('share', 'Share')}
+          </Button>
+          {media.videoUrl && (
             <Button
               variant="outline"
               size="sm"
               pill
               className="gap-1.5 font-semibold"
-              onClick={onShareClick}
+              onClick={onVideoClick}
             >
-              <Share2 size={16} /> {uiText('share', 'Share')}
+              <Play size={16} /> {uiText('watch_video', 'Watch Video')}
             </Button>
-            {media.videoUrl && (
-              <Button
-                variant="outline"
-                size="sm"
-                pill
-                className="gap-1.5 font-semibold"
-                onClick={onVideoClick}
-              >
-                <Play size={16} /> {uiText('watch_video', 'Watch Video')}
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </div>
     </>

@@ -39,12 +39,21 @@ export function TourReviewsSection({
       className="border-border border-t bg-[var(--bg-section-alt)]"
       aria-labelledby="reviews-heading"
     >
-      <div className="mx-auto max-w-[1280px] px-6 py-16 sm:px-8">
+      <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6">
         {/* Section heading */}
-        <h2 id="reviews-heading" className="text-foreground mb-10 text-2xl font-black">
-          {uiText('reviews_title', 'Customer reviews')}
-          <span className="text-muted-foreground ml-2 text-xl font-medium">({reviewCount})</span>
-        </h2>
+        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-muted-foreground m-0 text-xs font-bold tracking-wide uppercase">
+              Guest feedback
+            </p>
+            <h2 id="reviews-heading" className="text-foreground m-0 text-2xl font-black">
+              {uiText('reviews_title', 'Customer reviews')}
+              <span className="text-muted-foreground ml-2 text-lg font-semibold">
+                ({reviewCount})
+              </span>
+            </h2>
+          </div>
+        </div>
 
         {reviews.length > 0 ? (
           <>
@@ -55,7 +64,7 @@ export function TourReviewsSection({
             <ReviewsSummary avgRating={avgRating} count={reviews.length} reviews={reviews} t={t} />
 
             {/* Review cards */}
-            <div className="flex flex-col gap-4">
+            <div className="grid gap-3">
               {reviews.map((rev: any, idx: number) => (
                 <ReviewCard
                   key={rev.id || idx}

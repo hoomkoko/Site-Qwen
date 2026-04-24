@@ -50,6 +50,17 @@ function roundPrice(value: number) {
   return Math.round(value * 100) / 100;
 }
 
+export function getPdpPricingUnitLabel(pricingType: string) {
+  const normalized = pricingType.toUpperCase();
+  if (normalized === 'PER_GROUP') return '/ group';
+  if (normalized === 'PER_VEHICLE') return '/ vehicle';
+  if (normalized === 'PER_BOAT') return '/ boat';
+  if (normalized === 'PER_TABLE') return '/ table';
+  if (normalized === 'PER_PACKAGE') return '/ package';
+  if (normalized === 'PER_HOUR') return '/ hour';
+  return '/ person';
+}
+
 export function applyPdpDiscount(price: number, discountPct: number | null | undefined) {
   const safePrice = Number.isFinite(price) ? price : 0;
   const safeDiscount = Math.max(0, Math.min(100, discountPct ?? 0));
@@ -131,6 +142,86 @@ export function calculatePdpBookingTotal(params: {
         addonsTotal
     ),
     addonsTotal,
+  };
+}
+
+export interface PdpBookingBreakdownRow {
+  id: string;
+  label: string;
+  amount: number;
+  muted?: boolean;
+}
+
+export function buildPdpBookingBreakdown(params: {
+  vm: TourPdpViewModel;
+  option: TourOptionViewModel | null;
+  counts: UseBookingSelectionResult['counts'];
+  selectedAddons: string[];
+}): {
+  rows: PdpBookingBreakdownRow[];
+  addonsTotal: number;
+  totalPrice: number;
+  pricing: ReturnType<typeof resolvePdpOptionPricing>;
+} {
+  const { vm, option, counts, selectedAddons } = params;
+  const pricing = resolvePdpOptionPricing(vm, option);
+  const rows: PdpBookingBreakdownRow[] = [];
+
+  if (pricing.isFixedUnit) {
+    rows.push({
+      id: 'unit',
+      label: option?.title || vm.identity.title,
+      amount: pricing.unitPrice,
+    });
+  } else if (pricing.isHourly) {
+    rows.push({
+      id: 'hours',
+      label: `${counts.hours} hour${counts.hours === 1 ? '' : 's'}`,
+      amount: counts.hours * pricing.unitPrice,
+    });
+  } else {
+    if (counts.adult > 0) {
+      rows.push({
+        id: 'adult',
+        label: `${counts.adult} Adult${counts.adult === 1 ? '' : 's'}`,
+        amount: counts.adult * pricing.adultPrice,
+      });
+    }
+    if (counts.child > 0) {
+      rows.push({
+        id: 'child',
+        label: `${counts.child} Child${counts.child === 1 ? '' : 'ren'}`,
+        amount: counts.child * pricing.childPrice,
+        muted: pricing.childPrice === 0,
+      });
+    }
+    if (counts.infant > 0) {
+      rows.push({
+        id: 'infant',
+        label: `${counts.infant} Infant${counts.infant === 1 ? '' : 's'}`,
+        amount: counts.infant * pricing.infantPrice,
+        muted: pricing.infantPrice === 0,
+      });
+    }
+  }
+
+  const optionAddons = resolveBookingAddons(vm, option);
+  const addonRows = optionAddons
+    .filter((addon) => selectedAddons.includes(addon.id))
+    .map((addon) => ({
+      id: `addon-${addon.id}`,
+      label: addon.perPerson ? `${addon.label} x ${counts.adult}` : addon.label,
+      amount: addon.perPerson ? addon.price * counts.adult : addon.price,
+    }));
+  rows.push(...addonRows);
+
+  const { totalPrice, addonsTotal } = calculatePdpBookingTotal(params);
+
+  return {
+    rows,
+    addonsTotal,
+    totalPrice,
+    pricing,
   };
 }
 

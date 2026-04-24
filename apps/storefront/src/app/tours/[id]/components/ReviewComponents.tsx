@@ -19,8 +19,8 @@ export function CustomerPhotosSection({
   const photos = reviews.flatMap((r) => r.photos?.map((p: any) => p.url) || []).slice(0, 10);
   if (!photos.length) return null;
   return (
-    <div className="mb-16">
-      <h3 className="mb-6 text-lg font-bold">Customer photos</h3>
+    <div className="mb-8">
+      <h3 className="mb-4 text-lg font-black">Customer photos</h3>
       <div className="flex gap-3 overflow-x-auto pb-4">
         {photos.slice(0, 9).map((url, i) => (
           <Image
@@ -29,7 +29,7 @@ export function CustomerPhotosSection({
             onClick={() => onOpen(photos, i)}
             width={112}
             height={112}
-            className="h-28 w-28 shrink-0 cursor-pointer rounded-2xl object-cover transition-transform hover:scale-105"
+            className="h-24 w-24 shrink-0 cursor-pointer rounded-lg object-cover transition-transform hover:scale-105"
             alt={`Customer photo ${i + 1}`}
             loading="lazy"
             unoptimized
@@ -38,7 +38,7 @@ export function CustomerPhotosSection({
         {photos.length > 9 && (
           <div
             onClick={() => onOpen(photos, 9)}
-            className="flex h-28 w-28 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-slate-100 text-base font-bold text-slate-500"
+            className="flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-slate-100 text-base font-bold text-slate-500"
           >
             +{photos.length - 9} photos
           </div>
@@ -58,10 +58,10 @@ interface ReviewsSummaryProps {
 
 export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryProps) {
   return (
-    <div className="mb-12 flex flex-wrap items-start gap-16">
+    <div className="border-border bg-card mb-8 grid gap-6 rounded-lg border p-4 sm:grid-cols-[180px_1fr]">
       {/* Left: big number + stars + count */}
-      <div className="min-w-[160px]">
-        <div className="text-foreground text-7xl leading-none font-black">{avgRating}</div>
+      <div>
+        <div className="text-foreground text-5xl leading-none font-black">{avgRating}</div>
         <RenderStars rating={Number(avgRating)} className="flex gap-0.5 text-amber-400" size={16} />
         <p className="text-muted-foreground mt-2 text-sm">
           {t('based_on_reviews') && t('based_on_reviews') !== 'based_on_reviews'
@@ -71,7 +71,7 @@ export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryP
       </div>
 
       {/* Right: star bars */}
-      <div className="flex min-w-[200px] flex-1 flex-col gap-2">
+      <div className="flex min-w-[200px] flex-1 flex-col justify-center gap-2">
         {[5, 4, 3, 2, 1].map((star) => {
           const pct =
             count > 0
@@ -132,7 +132,7 @@ export function ReviewCard({ review: rev, index, onOpenImages }: ReviewCardProps
   const avatarColor = textPalette[index % textPalette.length];
 
   return (
-    <div className="mb-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+    <div className="border-border rounded-lg border bg-white p-5">
       {/* Header: avatar + name/date + stars */}
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3">
@@ -161,8 +161,8 @@ export function ReviewCard({ review: rev, index, onOpenImages }: ReviewCardProps
       </div>
 
       {/* Review text — italic with outer quotes */}
-      <p className="mb-4 text-[0.9375rem] leading-[1.75] text-slate-600 italic">
-        &ldquo;{rev.content || rev.text}&rdquo;
+      <p className="mb-4 text-[0.9375rem] leading-[1.7] text-slate-600">
+        {rev.content || rev.text}
       </p>
 
       {/* Review images */}
@@ -210,7 +210,7 @@ export function ReviewCard({ review: rev, index, onOpenImages }: ReviewCardProps
 
       {/* Admin reply */}
       {rev.adminReply && (
-        <div className="bg-muted/40 mt-4 rounded-xl p-4">
+        <div className="bg-muted/40 mt-4 rounded-lg p-4">
           <div className="mb-2 flex items-center gap-2">
             <div className="bg-marine flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white">
               S
@@ -333,7 +333,7 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
   };
 
   return (
-    <form onSubmit={submit} className="border-border mt-10 rounded-2xl border bg-white p-6">
+    <form onSubmit={submit} className="border-border mt-10 rounded-lg border bg-white p-5">
       <h4 className="text-foreground mb-4 text-lg font-bold">
         {uiText('write_review', 'Write a review')}
       </h4>
@@ -408,7 +408,7 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
       <button
         type="submit"
         disabled={submitting}
-        className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-xl px-6 py-3 text-base font-bold text-white shadow-md transition-colors disabled:opacity-50"
+        className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-lg px-6 py-3 text-base font-bold text-white shadow-md transition-colors disabled:opacity-50"
       >
         {submitting
           ? uiText('submitting', 'Submitting...')

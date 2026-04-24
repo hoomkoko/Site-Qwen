@@ -1,10 +1,23 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronDown, ChevronUp, Check, CreditCard } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  AlertCircle,
+  BadgeCheck,
+  CalendarClock,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  CreditCard,
+  Languages,
+  MapPin,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { TourOptionViewModel } from '../lib/pdp-view-model';
-import { applyPdpDiscount } from '../lib/pdp-booking';
+import { applyPdpDiscount, getPdpPricingUnitLabel } from '../lib/pdp-booking';
 
 interface Props {
   options: TourOptionViewModel[];
@@ -13,6 +26,8 @@ interface Props {
   onAddToCart: (id: string) => void;
   onBookNow: (id: string) => void;
   availabilityChecked?: boolean;
+  selectedOptionId?: string | null;
+  selectedDate?: string | null;
   optionAvailability?: Record<string, OptionAvailabilityUiState>;
 }
 
@@ -22,12 +37,21 @@ export interface OptionAvailabilityUiState {
   note: string | null;
 }
 
-function DetailLine({ label, value }: { label: string; value: string | null | undefined }) {
+interface DetailLineProps {
+  icon: React.ReactNode;
+  label: string;
+  value: string | null | undefined;
+}
+
+function DetailLine({ icon, label, value }: DetailLineProps) {
   if (!value) return null;
   return (
-    <div className="bg-muted/40 rounded-xl px-3 py-2 text-sm">
-      <span className="text-muted-foreground font-medium">{label}: </span>
-      <span className="text-foreground">{value}</span>
+    <div className="border-border bg-card flex items-start gap-2 rounded-lg border px-3 py-2 text-sm">
+      <span className="text-marine mt-0.5 shrink-0">{icon}</span>
+      <span>
+        <span className="text-muted-foreground block text-xs font-semibold">{label}</span>
+        <span className="text-foreground font-medium">{value}</span>
+      </span>
     </div>
   );
 }
@@ -48,36 +72,52 @@ export function TourOptionsSection({
   onAddToCart,
   onBookNow,
   availabilityChecked = false,
+  selectedOptionId = null,
+  selectedDate = null,
   optionAvailability = {},
 }: Props) {
   const availabilityResolved = availabilityChecked || Object.keys(optionAvailability).length > 0;
-  const [expandedId, setExpandedId] = useState<string>(
-    getPreferredExpandedOptionId(options, optionAvailability, availabilityResolved)
-  );
-  const expandedAvailability = expandedId ? optionAvailability[expandedId] : null;
-  const expandedUnavailable = availabilityResolved
-    ? !expandedAvailability || isOptionUnavailable(expandedAvailability)
-    : Boolean(expandedAvailability && isOptionUnavailable(expandedAvailability));
-  const resolvedExpandedId =
-    expandedId && !expandedUnavailable
-      ? expandedId
-      : getPreferredExpandedOptionId(options, optionAvailability, availabilityResolved);
+  const [userExpandedId, setUserExpandedId] = useState<string | null>(null);
 
   if (!options.length) return null;
 
+  const selectedOption = options.find((option) => option.id === selectedOptionId);
+  const userExpandedOption = options.find((option) => option.id === userExpandedId);
+  const expandedId =
+    selectedOption && isOptionSelectable(selectedOption, optionAvailability, availabilityResolved)
+      ? selectedOption.id
+      : userExpandedOption &&
+          isOptionSelectable(userExpandedOption, optionAvailability, availabilityResolved)
+        ? userExpandedOption.id
+        : getPreferredExpandedOptionId(options, optionAvailability, availabilityResolved);
+  const selectedDateLabel = selectedDate ? formatDateKey(selectedDate) : null;
+
   return (
-    <section className="mb-12 scroll-mt-24" id="options">
-      <h2 className="text-foreground mb-4 text-xl font-bold">
-        Choose from {options.length} tour option{options.length !== 1 ? 's' : ''}
-      </h2>
+    <section className="mb-10 scroll-mt-24" id="options">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-muted-foreground m-0 text-xs font-bold tracking-wide uppercase">
+            Live availability
+          </p>
+          <h2 className="text-foreground m-0 text-xl font-black">
+            Choose from {options.length} option{options.length !== 1 ? 's' : ''}
+          </h2>
+          {selectedDateLabel ? (
+            <p className="text-muted-foreground m-0 mt-1 text-sm">{selectedDateLabel}</p>
+          ) : null}
+        </div>
+        <span className="border-border text-muted-foreground inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold">
+          <BadgeCheck size={14} className="text-marine" />
+          Live option rules
+        </span>
+      </div>
+
       <div className="flex flex-col gap-3">
         {options.map((option) => {
-          const isExpanded = resolvedExpandedId === option.id;
           const availability = optionAvailability[option.id] ?? null;
-          const unavailable = availabilityResolved
-            ? !availability || isOptionUnavailable(availability)
-            : false;
-          const availabilityLabel = getAvailabilityLabel(availability, availabilityResolved);
+          const state = getOptionState(availability, availabilityResolved);
+          const isExpanded = expandedId === option.id && !state.unavailable;
+          const isSelected = selectedOptionId === option.id || isExpanded;
           const displayPrice = applyPdpDiscount(option.price, option.discountPct);
           const childDisplayPrice =
             option.childPrice !== null
@@ -85,132 +125,212 @@ export function TourOptionsSection({
               : null;
           const firstConfiguredTime = option.timeSlots[0] ?? null;
           const hasConfiguredStart = Boolean(option.availableFrom || firstConfiguredTime);
-          return (
-            <div
-              key={option.id}
-              className={`bg-card relative rounded-2xl border p-5 transition-all ${
-                unavailable
-                  ? 'border-border cursor-not-allowed opacity-55 grayscale-[0.2]'
-                  : `cursor-pointer ${isExpanded ? 'border-marine shadow-[var(--shadow-card)]' : 'border-border hover:border-marine/40'}`
-              }`}
-              aria-disabled={unavailable ? 'true' : undefined}
-              data-availability={availability?.status ?? 'unknown'}
-              onClick={() => {
-                if (unavailable) return;
-                setExpandedId(option.id);
-                onSelectOption(option.id);
-              }}
-            >
-              {unavailable ? (
-                <span className="absolute -top-2.5 left-4 rounded-full bg-slate-100 px-3 py-0.5 text-[0.68rem] font-bold text-slate-600 shadow-sm">
-                  {availabilityLabel}
-                </span>
-              ) : null}
-              {option.isPopular ? (
-                <span
-                  className={`bg-marine absolute -top-2.5 rounded-full px-3 py-0.5 text-[0.68rem] font-bold text-white ${unavailable ? 'left-48' : 'left-4'}`}
-                >
-                  Popular
-                </span>
-              ) : null}
-              {option.isDefault ? (
-                <span className="bg-card text-foreground absolute -top-2.5 right-4 rounded-full px-3 py-0.5 text-[0.68rem] font-bold shadow-sm">
-                  Default
-                </span>
-              ) : null}
+          const unitLabel = getPdpPricingUnitLabel(option.pricingType);
 
-              <div className={`flex items-center justify-between ${isExpanded ? 'mb-3' : ''}`}>
-                <h3
-                  className={`font-bold ${isExpanded ? 'text-marine text-lg' : 'text-foreground text-base'}`}
-                >
-                  {option.title}
-                </h3>
-                {!isExpanded ? (
-                  <div className="flex items-center gap-2">
-                    {option.discountPct > 0 ? (
-                      <span className="text-muted-foreground text-sm line-through">
-                        {formatPrice(option.price)}
+          return (
+            <article
+              key={option.id}
+              className={[
+                'bg-card border-border overflow-hidden rounded-lg border transition-all',
+                isSelected && !state.unavailable ? 'border-marine shadow-[var(--shadow-card)]' : '',
+                state.unavailable ? 'bg-muted/30 opacity-75' : 'hover:border-marine/40',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              data-disabled={state.unavailable ? 'true' : 'false'}
+              data-availability={availability?.status ?? 'unknown'}
+              data-selected={isSelected ? 'true' : 'false'}
+            >
+              <button
+                type="button"
+                className="flex w-full flex-col gap-3 p-4 text-left transition-colors disabled:cursor-not-allowed sm:p-5"
+                disabled={state.unavailable}
+                onClick={() => {
+                  if (state.unavailable) return;
+                  setUserExpandedId(option.id);
+                  onSelectOption(option.id);
+                }}
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      {isSelected && !state.unavailable ? (
+                        <span className="bg-marine inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.68rem] font-bold text-white">
+                          <Check size={13} />
+                          Selected
+                        </span>
+                      ) : null}
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.68rem] font-bold ${state.pillClass}`}
+                      >
+                        {state.icon}
+                        {state.label}
                       </span>
+                      {option.isPopular ? (
+                        <span className="bg-coral/10 text-coral rounded-full px-2.5 py-1 text-[0.68rem] font-bold">
+                          Popular
+                        </span>
+                      ) : null}
+                      {option.isDefault ? (
+                        <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-[0.68rem] font-bold">
+                          Recommended
+                        </span>
+                      ) : null}
+                    </div>
+                    <h3 className="text-foreground m-0 text-base font-black sm:text-lg">
+                      {option.title}
+                    </h3>
+                    {option.description ? (
+                      <p className="text-muted-foreground m-0 mt-1 line-clamp-2 text-sm">
+                        {option.description}
+                      </p>
                     ) : null}
-                    <span className="text-marine font-bold">{formatPrice(displayPrice)}</span>
-                    <ChevronDown size={20} className="text-muted-foreground" />
+                    <div className="text-muted-foreground mt-3 flex flex-wrap gap-2 text-xs">
+                      {option.scheduleSummary ? (
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarClock size={13} />
+                          {option.scheduleSummary}
+                        </span>
+                      ) : null}
+                      {option.capacitySummary ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Users size={13} />
+                          {option.capacitySummary}
+                        </span>
+                      ) : null}
+                      {option.logisticsSummary ? (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin size={13} />
+                          {option.logisticsSummary}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                ) : (
-                  <ChevronUp size={20} className="text-marine" />
-                )}
-              </div>
+                  <div className="flex shrink-0 items-center justify-between gap-3 sm:min-w-[150px] sm:justify-end">
+                    <div className="text-right">
+                      {option.discountPct > 0 || option.originalPrice ? (
+                        <div className="text-muted-foreground text-xs line-through">
+                          {formatPrice(option.originalPrice ?? option.price)}
+                        </div>
+                      ) : null}
+                      <div className="text-foreground text-lg font-black">
+                        {formatPrice(displayPrice)}
+                      </div>
+                      <div className="text-muted-foreground text-xs">{unitLabel}</div>
+                    </div>
+                    {isExpanded ? (
+                      <ChevronUp size={20} className="text-marine" />
+                    ) : (
+                      <ChevronDown size={20} className="text-muted-foreground" />
+                    )}
+                  </div>
+                </div>
+              </button>
 
               {isExpanded ? (
-                <>
-                  {option.description ? (
-                    <p className="text-muted-foreground mb-3 text-sm">{option.description}</p>
-                  ) : null}
-                  {option.summaryBullets.length > 0 ? (
-                    <ul className="text-foreground mb-4 grid gap-2 text-sm sm:grid-cols-2">
-                      {option.summaryBullets.map((bullet) => (
-                        <li key={bullet} className="flex items-start gap-2">
-                          <Check
-                            size={16}
-                            className="mt-0.5 shrink-0 text-[var(--color-success)]"
-                          />
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
+                <div className="border-border border-t px-4 pb-4 sm:px-5 sm:pb-5">
+                  <div className="pt-4">
+                    {option.summaryBullets.length > 0 ? (
+                      <ul className="m-0 mb-4 grid list-none gap-2 p-0 text-sm sm:grid-cols-2">
+                        {option.summaryBullets.map((bullet) => (
+                          <li key={bullet} className="flex items-start gap-2">
+                            <Check
+                              size={16}
+                              className="mt-0.5 shrink-0 text-[var(--color-success)]"
+                            />
+                            <span className="text-foreground">{bullet}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
 
-                  <div className="mb-4 flex flex-col gap-2">
                     <div className="grid gap-2 sm:grid-cols-2">
-                      <DetailLine label="Schedule" value={option.scheduleSummary} />
-                      <DetailLine label="Capacity" value={option.capacitySummary} />
-                      <DetailLine label="Logistics" value={option.logisticsSummary} />
-                      <DetailLine label="Cut-off" value={option.cutoffLabel} />
                       <DetailLine
+                        icon={<CalendarClock size={16} />}
+                        label="Schedule"
+                        value={option.scheduleSummary}
+                      />
+                      <DetailLine
+                        icon={<Users size={16} />}
+                        label="Capacity"
+                        value={option.capacitySummary}
+                      />
+                      <DetailLine
+                        icon={<MapPin size={16} />}
+                        label="Meeting or pickup"
+                        value={
+                          option.logisticsSummary ||
+                          (option.pickupEnabled ? 'Pickup configured for this option' : null)
+                        }
+                      />
+                      <DetailLine
+                        icon={<Clock size={16} />}
+                        label="Cut-off"
+                        value={option.cutoffLabel}
+                      />
+                      <DetailLine
+                        icon={<Languages size={16} />}
                         label="Languages"
                         value={option.languages.length ? option.languages.join(', ') : null}
                       />
                       <DetailLine
-                        label="Pickup"
-                        value={option.pickupEnabled ? 'Pickup configured for this option' : null}
+                        icon={<ShieldCheck size={16} />}
+                        label="Accessibility"
+                        value={option.accessibilityLabel}
                       />
                     </div>
+
                     {(option.timeSlots?.length ?? 0) > 0 ? (
-                      <div className="bg-muted/50 text-foreground rounded-xl px-3 py-2 text-sm">
-                        Available times: {option.timeSlots?.join(', ')}
-                      </div>
+                      <ConfigBlock title="Start times">
+                        <div className="flex flex-wrap gap-2">
+                          {option.timeSlots.map((slot) => (
+                            <span
+                              key={slot}
+                              className="border-border bg-card text-foreground rounded-full border px-3 py-1 text-sm font-semibold"
+                            >
+                              {slot}
+                            </span>
+                          ))}
+                        </div>
+                      </ConfigBlock>
                     ) : null}
-                    {option.availabilityNote ? (
-                      <div className="rounded-xl bg-[var(--bg-warning)] px-3 py-2 text-sm text-[var(--color-warning)]">
-                        {option.availabilityNote}
-                      </div>
+
+                    {option.availabilityNote || availability?.note ? (
+                      <ConfigBlock title="Availability notes">
+                        <div className="grid gap-2 text-sm">
+                          {option.availabilityNote ? (
+                            <p className="m-0 rounded-lg bg-[var(--bg-warning)] px-3 py-2 text-[var(--color-warning)]">
+                              {option.availabilityNote}
+                            </p>
+                          ) : null}
+                          {availability?.note ? (
+                            <p className="bg-muted text-muted-foreground m-0 rounded-lg px-3 py-2">
+                              {availability.note}
+                            </p>
+                          ) : null}
+                        </div>
+                      </ConfigBlock>
                     ) : null}
-                    {availability?.note ? (
-                      <div className="rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">
-                        {availability.note}
-                      </div>
-                    ) : null}
+
                     {hasConfiguredStart ? (
-                      <div className="bg-muted/50 mt-2 rounded-xl p-3">
-                        <p className="text-muted-foreground mb-0.5 text-xs font-semibold tracking-wider uppercase">
-                          Starting time
-                        </p>
-                        {option.availableFrom ? (
-                          <p className="text-foreground m-0 text-sm font-medium">
-                            {formatDateKey(option.availableFrom)}
-                          </p>
-                        ) : null}
-                        {firstConfiguredTime ? (
-                          <p className="text-marine m-0 mt-0.5 text-lg font-bold">
-                            {firstConfiguredTime}
-                          </p>
-                        ) : null}
-                      </div>
+                      <ConfigBlock title="First configured departure">
+                        <div className="grid gap-1 text-sm">
+                          {option.availableFrom ? (
+                            <span className="text-foreground font-semibold">
+                              {formatDateKey(option.availableFrom)}
+                            </span>
+                          ) : null}
+                          {firstConfiguredTime ? (
+                            <span className="text-marine text-lg font-black">
+                              {firstConfiguredTime}
+                            </span>
+                          ) : null}
+                        </div>
+                      </ConfigBlock>
                     ) : null}
+
                     {option.pickupAreas.length > 0 ? (
-                      <div className="border-border bg-card rounded-xl border p-3">
-                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
-                          Pickup areas
-                        </p>
+                      <ConfigBlock title="Pickup coverage">
                         <div className="grid gap-2 sm:grid-cols-2">
                           {option.pickupAreas.map((area, index) => (
                             <div key={`${area.label ?? area.address ?? index}`} className="text-sm">
@@ -226,14 +346,12 @@ export function TourOptionsSection({
                             </div>
                           ))}
                         </div>
-                      </div>
+                      </ConfigBlock>
                     ) : null}
+
                     {option.travelerTypePricing.length > 1 ? (
-                      <div className="border-border bg-card rounded-xl border p-3">
-                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
-                          Traveler pricing
-                        </p>
-                        <div className="grid gap-1.5 text-sm sm:grid-cols-2">
+                      <ConfigBlock title="Traveler pricing">
+                        <div className="grid gap-2 text-sm sm:grid-cols-2">
                           {option.travelerTypePricing.map((row) => (
                             <div
                               key={`${row.travelerType}-${row.ageRangeId ?? row.label}`}
@@ -250,13 +368,11 @@ export function TourOptionsSection({
                             </div>
                           ))}
                         </div>
-                      </div>
+                      </ConfigBlock>
                     ) : null}
+
                     {option.pricingTiers.length > 0 ? (
-                      <div className="border-border bg-card rounded-xl border p-3">
-                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
-                          Price tiers
-                        </p>
+                      <ConfigBlock title="Price tiers">
                         <div className="grid gap-2">
                           {option.pricingTiers.map((tier) => (
                             <div key={`${tier.label}-${tier.kind}`} className="text-sm">
@@ -276,23 +392,21 @@ export function TourOptionsSection({
                             </div>
                           ))}
                         </div>
-                      </div>
+                      </ConfigBlock>
                     ) : null}
+
                     {option.pricingDateBlocks.length > 0 ? (
-                      <div className="border-border bg-card rounded-xl border p-3 text-sm">
-                        <span className="text-foreground font-semibold">Seasonal pricing: </span>
-                        <span className="text-muted-foreground">
+                      <ConfigBlock title="Seasonal pricing">
+                        <p className="text-muted-foreground m-0 text-sm">
                           {option.pricingDateBlocks.length} date block
                           {option.pricingDateBlocks.length === 1 ? '' : 's'} configured
-                        </span>
-                      </div>
-                    ) : null}
-                    {option.addons.length > 0 ? (
-                      <div className="border-border bg-card rounded-xl border p-3">
-                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
-                          Add-ons
                         </p>
-                        <div className="grid gap-1.5 text-sm sm:grid-cols-2">
+                      </ConfigBlock>
+                    ) : null}
+
+                    {option.addons.length > 0 ? (
+                      <ConfigBlock title="Add-ons">
+                        <div className="grid gap-2 text-sm sm:grid-cols-2">
                           {option.addons.map((addon) => (
                             <div key={addon.id} className="flex justify-between gap-3">
                               <span className="text-muted-foreground">{addon.label}</span>
@@ -303,143 +417,148 @@ export function TourOptionsSection({
                             </div>
                           ))}
                         </div>
-                      </div>
+                      </ConfigBlock>
                     ) : null}
+
                     {option.bookingQuestions.length > 0 ? (
-                      <div className="border-border bg-card rounded-xl border p-3">
-                        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
-                          Booking questions
-                        </p>
-                        <div className="grid gap-1.5 text-sm">
+                      <ConfigBlock title="Booking questions">
+                        <div className="grid gap-2 text-sm">
                           {option.bookingQuestions.map((question) => (
-                            <div key={question.question} className="text-foreground">
-                              {question.question}
-                              {question.required ? (
-                                <span className="text-muted-foreground"> Required</span>
-                              ) : null}
+                            <div
+                              key={question.question}
+                              className="bg-muted/40 flex justify-between gap-3 rounded-lg px-3 py-2"
+                            >
+                              <span className="text-foreground">{question.question}</span>
+                              <span className="text-muted-foreground shrink-0 text-xs font-semibold">
+                                {question.required ? 'Required' : 'Optional'}
+                              </span>
                             </div>
                           ))}
                         </div>
-                      </div>
+                      </ConfigBlock>
                     ) : null}
-                    <div className="mt-1 flex flex-col gap-1.5">
+
+                    <div className="mt-4 grid gap-2 text-sm">
                       {option.cancellationHrs ? (
-                        <div className="flex items-center gap-2 text-sm text-[var(--color-success)]">
-                          <Check size={20} className="shrink-0" />
+                        <div className="flex items-center gap-2 text-[var(--color-success)]">
+                          <Check size={18} className="shrink-0" />
                           <span>
                             Cancel before {option.cancellationHrs}h prior for a full refund
                           </span>
                         </div>
                       ) : null}
                       {option.reserveNowPay ? (
-                        <div className="text-foreground flex items-center gap-2 text-sm">
-                          <CreditCard size={20} className="text-muted-foreground shrink-0" />
-                          <span>Reserve now and pay later.</span>
+                        <div className="text-foreground flex items-center gap-2">
+                          <CreditCard size={18} className="text-muted-foreground shrink-0" />
+                          <span>Reserve now and pay later</span>
                         </div>
                       ) : null}
                       {option.policySummary.weather ? (
-                        <div className="text-foreground text-sm">
+                        <div className="text-muted-foreground">
                           Weather policy: {option.policySummary.weather}
                         </div>
                       ) : null}
                       {option.policySummary.child ? (
-                        <div className="text-foreground text-sm">
+                        <div className="text-muted-foreground">
                           Child policy: {option.policySummary.child}
                         </div>
                       ) : null}
                       {option.policySummary.reschedule ? (
-                        <div className="text-foreground text-sm">
+                        <div className="text-muted-foreground">
                           Reschedule policy: {option.policySummary.reschedule}
                         </div>
                       ) : null}
                     </div>
-                  </div>
 
-                  <div className="border-border flex items-end justify-between border-t pt-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-marine text-xl font-bold">
-                          {formatPrice(displayPrice)}
-                        </span>
-                        {option.originalPrice || option.discountPct > 0 ? (
-                          <span className="text-muted-foreground text-sm line-through">
-                            {formatPrice(option.originalPrice ?? option.price)}
+                    <div className="border-border mt-4 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-marine text-xl font-black">
+                            {formatPrice(displayPrice)}
                           </span>
-                        ) : null}
-                        {option.discountPct ? (
-                          <span className="bg-coral/10 text-coral rounded-full px-2 py-0.5 text-xs font-bold">
-                            -{option.discountPct}%
-                          </span>
+                          <span className="text-muted-foreground text-xs">{unitLabel}</span>
+                          {option.originalPrice || option.discountPct > 0 ? (
+                            <span className="text-muted-foreground text-sm line-through">
+                              {formatPrice(option.originalPrice ?? option.price)}
+                            </span>
+                          ) : null}
+                          {option.discountPct ? (
+                            <span className="bg-coral/10 text-coral rounded-full px-2 py-0.5 text-xs font-bold">
+                              -{option.discountPct}%
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="text-muted-foreground m-0 mt-1 text-xs">
+                          Adult baseline: {formatPrice(displayPrice)}
+                        </p>
+                        {childDisplayPrice !== null ? (
+                          <p className="text-muted-foreground m-0 mt-0.5 text-xs">
+                            Child:{' '}
+                            {childDisplayPrice === 0 ? 'Free' : formatPrice(childDisplayPrice)}
+                          </p>
                         ) : null}
                       </div>
-                      <p className="text-muted-foreground mt-0.5 text-xs">
-                        1 Adult x {formatPrice(displayPrice)}
-                      </p>
-                      {childDisplayPrice !== null ? (
-                        <p className="text-muted-foreground mt-0.5 text-xs">
-                          Child price:{' '}
-                          {childDisplayPrice === 0 ? 'Free' : formatPrice(childDisplayPrice)}
-                        </p>
-                      ) : null}
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <Button
+                          variant="outline"
+                          className="border-marine text-marine hover:bg-marine/5 rounded-lg border-2 px-4 py-2.5 text-sm font-bold"
+                          disabled={state.unavailable}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            if (state.unavailable) return;
+                            onAddToCart(option.id);
+                          }}
+                        >
+                          Add to Cart
+                        </Button>
+                        <Button
+                          className="bg-marine hover:bg-marine/90 rounded-lg px-4 py-2.5 font-bold text-white shadow-md"
+                          disabled={state.unavailable}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            if (state.unavailable) return;
+                            onBookNow(option.id);
+                          }}
+                        >
+                          Book Now
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        className="border-marine text-marine hover:bg-marine/5 rounded-xl border-2 px-4 py-2.5 text-sm font-bold"
-                        disabled={unavailable}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          if (unavailable) return;
-                          onAddToCart(option.id);
-                        }}
-                      >
-                        Add to Cart
-                      </Button>
-                      <Button
-                        className="bg-marine hover:bg-marine/90 rounded-xl px-4 py-2.5 font-bold text-white shadow-md"
-                        disabled={unavailable}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          if (unavailable) return;
-                          onBookNow(option.id);
-                        }}
-                      >
-                        Book Now
-                      </Button>
-                    </div>
-                  </div>
-                </>
-              ) : null}
-              {!isExpanded && unavailable ? (
-                <div className="border-border mt-4 flex items-center justify-between border-t pt-4">
-                  <div className="text-sm">
-                    <p className="text-foreground font-semibold">{formatPrice(displayPrice)}</p>
-                    <p className="text-muted-foreground mt-0.5">{availabilityLabel}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      className="border-border text-muted-foreground rounded-xl border-2 px-4 py-2.5 text-sm font-bold"
-                      disabled
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      Add to Cart
-                    </Button>
-                    <Button
-                      className="rounded-xl px-4 py-2.5 font-bold shadow-none"
-                      disabled
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      Book Now
-                    </Button>
                   </div>
                 </div>
               ) : null}
-            </div>
+
+              {!isExpanded && state.unavailable ? (
+                <div className="border-border flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <div className="text-sm">
+                    <p className="text-foreground m-0 font-semibold">{formatPrice(displayPrice)}</p>
+                    <p className="text-muted-foreground m-0 mt-0.5">{state.description}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="rounded-lg border-2 px-4 py-2.5 text-sm font-bold"
+                    disabled
+                  >
+                    Unavailable
+                  </Button>
+                </div>
+              ) : null}
+            </article>
           );
         })}
       </div>
     </section>
+  );
+}
+
+function ConfigBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="border-border bg-muted/25 mt-3 rounded-lg border p-3">
+      <p className="text-muted-foreground m-0 mb-2 text-xs font-bold tracking-wide uppercase">
+        {title}
+      </p>
+      {children}
+    </div>
   );
 }
 
@@ -451,17 +570,75 @@ function isOptionUnavailable(availability: OptionAvailabilityUiState) {
   );
 }
 
-function getAvailabilityLabel(
+function isOptionSelectable(
+  option: TourOptionViewModel,
+  optionAvailability: Record<string, OptionAvailabilityUiState>,
+  availabilityResolved = false
+) {
+  const availability = optionAvailability[option.id];
+  if (!availabilityResolved) return true;
+  return Boolean(availability && !isOptionUnavailable(availability));
+}
+
+function getOptionState(
   availability: OptionAvailabilityUiState | null,
   availabilityResolved = false
 ) {
-  if (!availability)
-    return availabilityResolved ? 'Not available for this date' : 'Check availability';
-  if (availability.status === 'limited') return `${availability.availableSlots} left`;
-  if (availability.status === 'soldout' || availability.status === 'blocked') {
-    return 'Not available for this date';
+  if (!availability) {
+    return availabilityResolved
+      ? {
+          unavailable: true,
+          label: 'Unavailable',
+          description: 'Not available for the selected date',
+          pillClass: 'bg-[var(--bg-error)] text-[var(--color-error)]',
+          icon: <AlertCircle size={13} />,
+        }
+      : {
+          unavailable: false,
+          label: 'Pending',
+          description: 'Availability has not been checked',
+          pillClass: 'bg-muted text-muted-foreground',
+          icon: <Clock size={13} />,
+        };
   }
-  return 'Available';
+
+  if (availability.status === 'limited' && availability.availableSlots > 0) {
+    return {
+      unavailable: false,
+      label: `${availability.availableSlots} left`,
+      description: 'Limited availability',
+      pillClass: 'bg-[var(--bg-warning)] text-[var(--color-warning)]',
+      icon: <AlertCircle size={13} />,
+    };
+  }
+
+  if (availability.status === 'blocked') {
+    return {
+      unavailable: true,
+      label: 'Blocked',
+      description: availability.note || 'This option is blocked for the selected date',
+      pillClass: 'bg-muted text-muted-foreground',
+      icon: <AlertCircle size={13} />,
+    };
+  }
+
+  if (availability.status === 'soldout' || availability.availableSlots <= 0) {
+    return {
+      unavailable: true,
+      label: 'Sold out',
+      description: availability.note || 'Sold out for the selected date',
+      pillClass: 'bg-[var(--bg-error)] text-[var(--color-error)]',
+      icon: <AlertCircle size={13} />,
+    };
+  }
+
+  return {
+    unavailable: false,
+    label: 'Available',
+    description: 'Available for the selected date',
+    pillClass: 'bg-[var(--bg-success)] text-[var(--color-success)]',
+    icon: <Check size={13} />,
+  };
 }
 
 function getPreferredExpandedOptionId(
@@ -469,13 +646,9 @@ function getPreferredExpandedOptionId(
   optionAvailability: Record<string, OptionAvailabilityUiState>,
   availabilityResolved = false
 ) {
-  const availableOptions = options.filter((option) => {
-    const availability = optionAvailability[option.id];
-    return availabilityResolved
-      ? Boolean(availability && !isOptionUnavailable(availability))
-      : true;
-  });
-  const candidates = availableOptions.length > 0 || !availabilityResolved ? availableOptions : [];
+  const candidates = options.filter((option) =>
+    isOptionSelectable(option, optionAvailability, availabilityResolved)
+  );
 
   return (
     candidates.find((option) => option.isDefault)?.id ||

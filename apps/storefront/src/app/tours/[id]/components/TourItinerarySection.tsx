@@ -38,27 +38,26 @@ export function TourItinerarySection({
 
   return (
     <TourSectionShell id="itinerary" title={uiText('itinerary', 'Itinerary')}>
-      <div className="flex flex-col gap-8 md:flex-row md:items-start">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,0.9fr)_minmax(280px,1fr)] md:items-start">
         {/* Left: vertical timeline */}
-        <div
-          ref={itineraryRef}
-          className="relative order-2 w-full pl-8 md:order-1 md:w-[45%] md:flex-shrink-0"
-        >
+        <div ref={itineraryRef} className="relative order-2 w-full pl-8 md:order-1">
           {/* Vertical connector line */}
           <div className="bg-border absolute top-2 bottom-2 left-[11px] w-0.5" />
           {visibleSteps.map((step, i) => (
             <div
               key={i}
               data-itinerary-step
-              className={`relative ${i < visibleSteps.length - 1 ? 'mb-12' : ''}`}
+              className={`relative ${i < visibleSteps.length - 1 ? 'mb-8' : ''}`}
             >
               {/* Dot */}
               <span className="border-marine bg-background absolute top-1 -left-[30px] flex h-6 w-6 items-center justify-center rounded-full border-2">
                 <span className="bg-marine h-2 w-2 shrink-0 rounded-full" />
               </span>
-              <h4 className="text-foreground m-0 text-lg font-bold">{step.title}</h4>
+              <h4 className="text-foreground m-0 text-base font-black">{step.title}</h4>
               {step.description && (
-                <p className="text-muted-foreground mt-2 mb-0 text-sm">{step.description}</p>
+                <p className="text-muted-foreground mt-2 mb-0 line-clamp-5 text-sm">
+                  {step.description}
+                </p>
               )}
               {(step.duration || step.label) && (
                 <p className="text-muted-foreground/70 mt-1.5 mb-0 flex items-center gap-1.5 text-xs">
@@ -93,7 +92,7 @@ export function TourItinerarySection({
         </div>
 
         {/* Right: map */}
-        <div className="tour-itinerary-map-panel border-border bg-muted relative order-1 flex h-[300px] flex-col overflow-hidden rounded-2xl border md:order-2 md:h-auto md:min-h-[400px] md:flex-1">
+        <div className="tour-itinerary-map-panel border-border bg-muted relative order-1 flex h-[300px] flex-col overflow-hidden rounded-lg border md:order-2 md:h-auto md:min-h-[400px]">
           <div
             className="tour-itinerary-map-canvas min-h-0 flex-1"
             style={{ width: '100%', height: '100%' }}
@@ -102,11 +101,11 @@ export function TourItinerarySection({
           </div>
           {!mapLoaded && (
             <div className="absolute inset-0 z-10 flex items-center justify-center">
-              <div className="bg-background/90 max-w-[280px] rounded-2xl p-6 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">
+              <div className="bg-background/90 max-w-[280px] rounded-lg p-5 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">
                 <Map size={40} className="text-marine mx-auto mb-2" />
-                <p className="text-foreground m-0 text-sm font-bold">Interactive Map</p>
+                <p className="text-foreground m-0 text-sm font-bold">Route map</p>
                 <p className="text-muted-foreground mt-1 mb-0 text-xs">
-                  Book to see full live location tracking of our yacht route.
+                  Stops are plotted from the operator itinerary.
                 </p>
               </div>
             </div>

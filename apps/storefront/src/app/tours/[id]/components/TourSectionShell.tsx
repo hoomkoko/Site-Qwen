@@ -17,9 +17,9 @@ interface TourSectionShellProps {
 }
 
 const densityMap: Record<SectionDensity, string> = {
-  tight: 'mb-6 pb-6',
-  default: 'mb-10 pb-10',
-  airy: 'mb-14 pb-14',
+  tight: 'mb-5 pb-5',
+  default: 'mb-8 pb-8',
+  airy: 'mb-10 pb-10',
 };
 
 export function TourSectionShell({
@@ -43,12 +43,12 @@ export function TourSectionShell({
       className={`${densityMap[density]} ${tone === 'plain' ? 'border-border border-b' : ''} ${className ?? ''}`}
     >
       {tone === 'carded' ? (
-        <Card className="rounded-2xl p-5 shadow-[var(--shadow-card)]">
+        <Card className="rounded-lg p-4 shadow-[var(--shadow-card)]">
           {header}
           {children}
         </Card>
       ) : tone === 'soft' ? (
-        <div className="rounded-xl bg-[var(--bg-section-alt)] p-5">
+        <div className="rounded-lg bg-[var(--bg-section-alt)] p-4">
           {header}
           {children}
         </div>
@@ -76,7 +76,7 @@ function SectionHeader({
   return (
     <div className="mb-4 flex items-start justify-between gap-4">
       <div>
-        <h3 className="text-foreground flex items-center gap-2 text-lg font-bold">
+        <h3 className="text-foreground flex items-center gap-2 text-lg font-black">
           {icon}
           {title}
         </h3>
