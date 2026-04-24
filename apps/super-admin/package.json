@@ -19,12 +19,15 @@
     "check:style-governance": "node ./scripts/check-style-governance.mjs"
   },
   "dependencies": {
+    "@hello-pangea/dnd": "^18.0.1",
     "@sealand/admin-sdk": "*",
     "@sealand/auth": "*",
     "@sealand/catalog-types": "*",
     "@sealand/ui": "*",
     "@sealand/validation": "*",
-    "@hello-pangea/dnd": "^18.0.1",
+    "@tanstack/react-table": "^8.21.3",
+    "lucide-react": "^0.577.0",
+    "motion": "^12.38.0",
     "next": "16.2.3",
     "react": "19.2.3",
     "react-dom": "19.2.3",

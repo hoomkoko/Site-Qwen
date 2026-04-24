@@ -16,7 +16,11 @@ export function DashboardRecentBookings({ bookings }: { bookings: BookingRecord[
     return (
       <section className="ds-recent-bookings" aria-label="Recent bookings">
         <div className="ds-section-header">
-          <h2>Recent bookings</h2>
+          <div>
+            <span className="ds-module-kicker">Commercial feed</span>
+            <h2>Recent bookings</h2>
+            <p className="ds-section-subtle">Latest reservations inside the selected window.</p>
+          </div>
           <Link href="/bookings" className="panel-link">
             All bookings
           </Link>
@@ -29,7 +33,11 @@ export function DashboardRecentBookings({ bookings }: { bookings: BookingRecord[
   return (
     <section className="ds-recent-bookings" aria-label="Recent bookings">
       <div className="ds-section-header">
-        <h2>Recent bookings</h2>
+        <div>
+          <span className="ds-module-kicker">Commercial feed</span>
+          <h2>Recent bookings</h2>
+          <p className="ds-section-subtle">Latest reservations inside the selected window.</p>
+        </div>
         <Link href="/bookings" className="panel-link">
           All bookings
         </Link>
@@ -77,7 +85,9 @@ export function DashboardRecentBookings({ bookings }: { bookings: BookingRecord[
                   <strong>{formatTRY(bookingNetAmount(b))}</strong>
                 </td>
                 <td>
-                  <span className="ds-table-title">{b.status}</span>
+                  <span className="ds-booking-status" data-status={b.status}>
+                    {b.status}
+                  </span>
                   <span className="ds-table-meta">{b.paymentStatus}</span>
                 </td>
                 <td>

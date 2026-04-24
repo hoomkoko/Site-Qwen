@@ -329,69 +329,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   ] as PendingTaskRow[];
   const pendingTasks = sortTasksByPriorityAndAge(pendingTaskSeed);
 
-  /* ── KPI strip ── */
-  const prevIssues = previousBookings.filter((booking) => booking.issues.length > 0).length;
-  const prevReviewPending =
-    window.compareEnabled && window.compareFrom && window.compareTo
-      ? pendingReviews.filter((r) => {
-          const ts = new Date(r.createdAt).getTime();
-          return (
-            Number.isFinite(ts) &&
-            ts >= window.compareFrom!.getTime() &&
-            ts <= window.compareTo!.getTime()
-          );
-        }).length
-      : 0;
-
-  const kpiCards: KpiCardData[] = [
-    {
-      key: 'revenue',
-      label: 'Net revenue',
-      value: formatTRY(netRevenue),
-      delta: deltaLabel(window.compareEnabled, netRevenue, netRevenuePrev),
-      detail: 'Net revenue after cancellation',
-      href: '/reporting',
-      tone: 'success',
-    },
-    {
-      key: 'bookings',
-      label: 'Bookings',
-      value: bookingCount.toLocaleString(),
-      delta: deltaLabel(window.compareEnabled, bookingCount, bookingPrev),
-      detail: 'Bookings in selected range',
-      href: '/bookings',
-      tone: 'accent',
-    },
-    {
-      key: 'cancellation',
-      label: 'Cancellation rate',
-      value: `${cancellationRate.toFixed(1)}%`,
-      delta: deltaLabel(
-        window.compareEnabled,
-        Math.round(cancellationRate),
-        Math.round(cancellationRatePrev)
-      ),
-      severity: cancellationRate >= 20 ? 'blocker' : cancellationRate >= 12 ? 'warning' : 'info',
-      severityLabel: `${cancelled} cancellations`,
-      href: '/bookings?status=cancelled',
-      tone: cancellationRate >= 20 ? 'danger' : cancellationRate >= 12 ? 'warning' : 'accent',
-    },
-    {
-      key: 'pending',
-      label: 'Pending tasks',
-      value: pendingTasks.length.toLocaleString(),
-      delta: deltaLabel(
-        window.compareEnabled,
-        pendingTasks.length,
-        prevIssues + prevReviewPending + brokenMediaTours.length + unpublishedHomepageChanges.length
-      ),
-      detail: 'Operational queue items',
-      href: '/bookings?issueState=actionable',
-      tone: 'neutral',
-    },
-  ];
-
-  /* ── Charts ── */
+  /* Analytics series */
   const netSeries = buildDailySeries(
     currentBookings,
     window.from,
@@ -428,7 +366,73 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     ? Math.round((funnelCounts.paidBooking / funnelCounts.homepageVisit) * 100)
     : 0;
 
-  /* ── Tours attention ── */
+  /* KPI strip */
+  const prevIssues = previousBookings.filter((booking) => booking.issues.length > 0).length;
+  const prevReviewPending =
+    window.compareEnabled && window.compareFrom && window.compareTo
+      ? pendingReviews.filter((r) => {
+          const ts = new Date(r.createdAt).getTime();
+          return (
+            Number.isFinite(ts) &&
+            ts >= window.compareFrom!.getTime() &&
+            ts <= window.compareTo!.getTime()
+          );
+        }).length
+      : 0;
+
+  const kpiCards: KpiCardData[] = [
+    {
+      key: 'revenue',
+      label: 'Net revenue',
+      value: formatTRY(netRevenue),
+      delta: deltaLabel(window.compareEnabled, netRevenue, netRevenuePrev),
+      detail: 'Net revenue after cancellation',
+      href: '/reporting',
+      tone: 'success',
+      sparkline: netSeries,
+    },
+    {
+      key: 'bookings',
+      label: 'Bookings',
+      value: bookingCount.toLocaleString(),
+      delta: deltaLabel(window.compareEnabled, bookingCount, bookingPrev),
+      detail: 'Bookings in selected range',
+      href: '/bookings',
+      tone: 'accent',
+      sparkline: bookingSeries,
+    },
+    {
+      key: 'cancellation',
+      label: 'Cancellation rate',
+      value: `${cancellationRate.toFixed(1)}%`,
+      delta: deltaLabel(
+        window.compareEnabled,
+        Math.round(cancellationRate),
+        Math.round(cancellationRatePrev)
+      ),
+      severity: cancellationRate >= 20 ? 'blocker' : cancellationRate >= 12 ? 'warning' : 'info',
+      severityLabel: `${cancelled} cancellations`,
+      href: '/bookings?status=cancelled',
+      tone: cancellationRate >= 20 ? 'danger' : cancellationRate >= 12 ? 'warning' : 'accent',
+      sparkline: cancellationSeries,
+    },
+    {
+      key: 'pending',
+      label: 'Pending tasks',
+      value: pendingTasks.length.toLocaleString(),
+      delta: deltaLabel(
+        window.compareEnabled,
+        pendingTasks.length,
+        prevIssues + prevReviewPending + brokenMediaTours.length + unpublishedHomepageChanges.length
+      ),
+      detail: 'Operational queue items',
+      href: '/bookings?issueState=actionable',
+      tone: 'neutral',
+      sparkline: [prevIssues + prevReviewPending, pendingTasks.length],
+    },
+  ];
+
+  /* Tours attention */
   const toursAttention = tours
     .filter(
       (tour) =>
@@ -442,7 +446,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   return (
     <div className="cp-page ds-page">
-      {/* ── Header ── */}
       <section className="ds-overview-board" aria-label="Dashboard overview">
         <div className="ds-overview-top">
           <div className="ds-overview-copy">
@@ -482,17 +485,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         <DashboardKpiStrip cards={kpiCards} />
       </section>
 
-      {/* ── Needs attention ── */}
       <div className="ds-signal-grid">
         <DashboardNeedsAttention items={needsAttention} />
-
-        {/* ── Today ── */}
         <DashboardTodayPanel items={todayItems} />
       </div>
 
-      {/* ── KPIs ── */}
-
-      {/* ── Trend charts ── */}
       <DashboardChartGrid
         data={{
           labels,
@@ -512,17 +509,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         }}
       />
 
-      {/* ── Ops grid: pending tasks + quick launch ── */}
-      <div className="s2d-ops-grid">
-        <DashboardPendingTasks tasks={pendingTasks} maxRows={25} />
-        <DashboardQuickLaunch role={role} />
-      </div>
+      <DashboardPendingTasks tasks={pendingTasks} maxRows={25} />
+      <DashboardQuickLaunch role={role} />
 
-      {/* ── Recent bookings ── */}
       <div className="s2d-two-column-grid">
         <DashboardRecentBookings bookings={currentBookings} />
-
-        {/* ── Tours attention ── */}
         <DashboardToursAttention tours={toursAttention} error={toursError} />
       </div>
     </div>

@@ -1,4 +1,8 @@
+'use client';
+
 import Link from 'next/link';
+import { ArrowUpRight, CalendarClock } from 'lucide-react';
+import { motion } from 'motion/react';
 
 import { SeverityBadge } from '@/components/ui/control-plane-primitives';
 
@@ -43,11 +47,19 @@ export function DashboardTodayPanel({ items }: { items: TodayItem[] }) {
         <span className="ds-today-date">{todayLabel}</span>
       </div>
 
-      <div className="ds-today-grid">
+      <motion.div
+        className="ds-today-grid"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28 }}
+      >
         {items.map((item) => {
           const content = (
             <div className="ds-today-card" data-severity={item.severity ?? 'info'}>
-              <span className="ds-today-card-label">{item.label}</span>
+              <span className="ds-today-card-label">
+                <CalendarClock size={14} aria-hidden="true" />
+                {item.label}
+              </span>
               <strong className="ds-today-card-value">{item.value}</strong>
               {item.detail ? <span className="ds-today-card-detail">{item.detail}</span> : null}
               {item.severity ? (
@@ -61,12 +73,16 @@ export function DashboardTodayPanel({ items }: { items: TodayItem[] }) {
           return item.href ? (
             <Link key={item.id} href={item.href} className="ds-today-card-link">
               {content}
+              <span className="ds-today-card-open">
+                Open
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </span>
             </Link>
           ) : (
             <div key={item.id}>{content}</div>
           );
         })}
-      </div>
+      </motion.div>
     </section>
   );
 }

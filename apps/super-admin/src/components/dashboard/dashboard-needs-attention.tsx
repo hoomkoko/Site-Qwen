@@ -1,4 +1,8 @@
+'use client';
+
 import Link from 'next/link';
+import { AlertTriangle, ArrowUpRight, Home, ImageOff, MessageSquareWarning } from 'lucide-react';
+import { motion } from 'motion/react';
 
 import { SeverityBadge } from '@/components/ui/control-plane-primitives';
 
@@ -15,6 +19,13 @@ function severityLabel(severity: NeedsAttentionItem['severity']) {
   if (severity === 'blocker') return 'Immediate';
   if (severity === 'warning') return 'Watch';
   return 'Queued';
+}
+
+function AttentionIcon({ id }: { id: string }) {
+  if (id.includes('media')) return <ImageOff size={18} aria-hidden="true" />;
+  if (id.includes('homepage')) return <Home size={18} aria-hidden="true" />;
+  if (id.includes('review')) return <MessageSquareWarning size={18} aria-hidden="true" />;
+  return <AlertTriangle size={18} aria-hidden="true" />;
 }
 
 export function DashboardNeedsAttention({ items }: { items: NeedsAttentionItem[] }) {
@@ -52,26 +63,49 @@ export function DashboardNeedsAttention({ items }: { items: NeedsAttentionItem[]
         </span>
       </div>
 
-      <div className="ds-needs-attention-grid">
+      <motion.div
+        className="ds-needs-attention-grid"
+        initial="hidden"
+        animate="show"
+        variants={{
+          hidden: {},
+          show: { transition: { staggerChildren: 0.045 } },
+        }}
+      >
         {activeItems.map((item) => (
-          <Link
+          <motion.div
             key={item.id}
-            href={item.href}
-            className="ds-attention-card"
-            data-severity={item.severity}
+            variants={{
+              hidden: { opacity: 0, y: 8 },
+              show: { opacity: 1, y: 0 },
+            }}
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.996 }}
           >
-            <div className="ds-attention-card-top">
+            <Link href={item.href} className="ds-attention-card" data-severity={item.severity}>
+              <div className="ds-attention-card-top">
+                <span className="ds-attention-card-icon">
+                  <AttentionIcon id={item.id} />
+                </span>
+                <strong className="ds-attention-card-count">{item.count}</strong>
+              </div>
               <span className="ds-attention-card-title">{item.label}</span>
-              <strong className="ds-attention-card-count">{item.count}</strong>
-            </div>
-            <p className="ds-attention-card-detail">{item.detail ?? 'Requires operator review.'}</p>
-            <div className="ds-attention-card-footer">
-              <SeverityBadge severity={item.severity}>{severityLabel(item.severity)}</SeverityBadge>
-              <span className="ds-attention-card-link">Open queue</span>
-            </div>
-          </Link>
+              <p className="ds-attention-card-detail">
+                {item.detail ?? 'Requires operator review.'}
+              </p>
+              <div className="ds-attention-card-footer">
+                <SeverityBadge severity={item.severity}>
+                  {severityLabel(item.severity)}
+                </SeverityBadge>
+                <span className="ds-attention-card-link">
+                  Open queue
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </span>
+              </div>
+            </Link>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
     </section>
   );
 }

@@ -3784,3 +3784,1077 @@ dialog::backdrop {
     height: 148px;
   }
 }
+
+/* Super-admin operational control plane redesign */
+.ds-page {
+  --ds-module-radius: 8px;
+  --ds-module-border: rgba(217, 226, 228, 0.82);
+  --ds-module-shadow: 0 18px 42px rgba(49, 66, 76, 0.06);
+  max-width: 1480px;
+  gap: 18px;
+  padding-bottom: 44px;
+}
+
+.ds-page :where(a, button, input):focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+
+.ds-overview-board,
+.ds-needs-attention,
+.ds-today-panel,
+.ds-pending-tasks,
+.ds-quick-launch,
+.ds-recent-bookings,
+.ds-tours-attention,
+.ds-analytics-panel {
+  border: 1px solid var(--ds-module-border);
+  border-radius: var(--ds-module-radius);
+  background: #ffffff;
+  box-shadow: var(--ds-module-shadow);
+}
+
+.ds-overview-board {
+  padding: 22px;
+  background:
+    linear-gradient(135deg, rgba(77, 124, 138, 0.08), rgba(143, 196, 188, 0.02) 46%), #ffffff;
+}
+
+.ds-overview-top {
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.ds-overview-copy {
+  gap: 10px;
+}
+
+.ds-overview-kicker,
+.ds-module-kicker,
+.ds-analytics-kicker {
+  color: var(--accent-strong);
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ds-overview-copy h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-control-heading), var(--font-control-sans), sans-serif;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 760;
+  line-height: 0.98;
+}
+
+.ds-overview-description {
+  max-width: 66ch;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.ds-overview-meta-strip {
+  gap: 8px;
+}
+
+.ds-overview-meta-pill {
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 1px solid rgba(217, 226, 228, 0.9);
+  border-radius: 999px;
+  background: rgba(247, 250, 250, 0.78);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.ds-overview-actions {
+  gap: 9px;
+}
+
+.ds-overview-action-primary,
+.ds-overview-action-secondary,
+.panel-link,
+.control-secondary-link {
+  min-height: 34px;
+  border-radius: var(--radius-sm);
+}
+
+.ds-overview-action-primary {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(77, 124, 138, 0.18);
+}
+
+.ds-overview-action-secondary {
+  border-color: var(--color-border-default);
+  background: #ffffff;
+  color: var(--text-primary);
+}
+
+.ds-overview-toolbar {
+  margin-top: 18px;
+  padding: 12px;
+  border: 1px solid rgba(217, 226, 228, 0.86);
+  border-radius: var(--ds-module-radius);
+  background: rgba(247, 250, 250, 0.74);
+}
+
+.ds-date-range-bar {
+  gap: 10px;
+  align-items: center;
+}
+
+.ds-date-presets {
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+}
+
+.ds-date-preset-btn,
+.ds-refresh-btn,
+.ds-custom-range-apply,
+.ds-queue-reset-btn {
+  min-height: 34px;
+  border-radius: 6px;
+  font-weight: 720;
+}
+
+.ds-date-preset-btn {
+  padding: 0 10px;
+  color: var(--text-secondary);
+}
+
+.ds-date-preset-btn[data-active='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.ds-compare-toggle {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-weight: 680;
+}
+
+.ds-compare-toggle input {
+  accent-color: var(--accent-strong);
+}
+
+.ds-refresh-btn,
+.ds-custom-range-apply,
+.ds-queue-reset-btn {
+  border: 1px solid var(--color-border-default);
+  background: #ffffff;
+  color: var(--text-primary);
+}
+
+.ds-refresh-btn:hover,
+.ds-custom-range-apply:hover,
+.ds-queue-reset-btn:hover,
+.ds-overview-action-secondary:hover,
+.panel-link:hover,
+.control-secondary-link:hover {
+  border-color: var(--accent);
+  background: rgba(77, 124, 138, 0.08);
+  color: var(--accent-strong);
+}
+
+.ds-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.ds-kpi-motion {
+  min-width: 0;
+}
+
+.ds-kpi-card {
+  display: flex;
+  min-height: 128px;
+  height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(217, 226, 228, 0.88);
+  border-radius: var(--ds-module-radius);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text-primary);
+  text-decoration: none;
+  box-shadow: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.ds-kpi-card:hover {
+  border-color: rgba(77, 124, 138, 0.34);
+  box-shadow: 0 14px 32px rgba(49, 66, 76, 0.08);
+}
+
+.ds-kpi-card[data-tone='success'] {
+  background: linear-gradient(180deg, rgba(143, 196, 188, 0.14), rgba(255, 255, 255, 0.96));
+}
+
+.ds-kpi-card[data-tone='accent'] {
+  background: linear-gradient(180deg, rgba(77, 124, 138, 0.11), rgba(255, 255, 255, 0.96));
+}
+
+.ds-kpi-card[data-tone='warning'] {
+  background: linear-gradient(180deg, rgba(231, 182, 107, 0.14), rgba(255, 255, 255, 0.96));
+}
+
+.ds-kpi-card[data-tone='danger'] {
+  background: linear-gradient(180deg, rgba(216, 111, 82, 0.12), rgba(255, 255, 255, 0.96));
+}
+
+.ds-kpi-card-head,
+.ds-kpi-card-main,
+.ds-kpi-note,
+.ds-attention-card-top,
+.ds-attention-card-footer,
+.ds-today-card-label,
+.ds-today-card-open,
+.ds-queue-toolbar,
+.ds-queue-actions,
+.ds-queue-detail-open,
+.ds-quick-launch-row,
+.ds-section-header {
+  display: flex;
+  align-items: center;
+}
+
+.ds-kpi-card-head,
+.ds-kpi-note,
+.ds-section-header {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ds-kpi-label {
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  font-weight: 780;
+}
+
+.ds-kpi-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+.ds-kpi-delta[data-tone='up'] {
+  color: var(--success);
+}
+
+.ds-kpi-delta[data-tone='down'] {
+  color: var(--danger);
+}
+
+.ds-kpi-card-main {
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.ds-kpi-value {
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  font-weight: 780;
+  letter-spacing: 0;
+  line-height: 1.04;
+}
+
+.ds-kpi-sparkline {
+  width: min(92px, 32%);
+  height: 34px;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.ds-kpi-sparkline-bg,
+.ds-kpi-sparkline-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ds-kpi-sparkline-bg {
+  stroke: rgba(217, 226, 228, 0.9);
+  stroke-width: 4;
+}
+
+.ds-kpi-sparkline-line {
+  stroke: var(--accent-strong);
+  stroke-width: 2.4;
+}
+
+.ds-kpi-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.ds-signal-grid {
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 0.72fr);
+  gap: 14px;
+}
+
+.ds-needs-attention,
+.ds-today-panel,
+.ds-pending-tasks,
+.ds-quick-launch,
+.ds-recent-bookings,
+.ds-tours-attention,
+.ds-analytics-panel {
+  padding: 18px;
+}
+
+.ds-needs-attention-header,
+.ds-today-header,
+.ds-pending-tasks-header,
+.ds-quick-launch-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.ds-needs-attention-header h2,
+.ds-today-header h2,
+.ds-pending-tasks-header h2,
+.ds-quick-launch-header h2,
+.ds-section-header h2,
+.ds-analytics-title-block h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-control-heading), var(--font-control-sans), sans-serif;
+  font-weight: 760;
+  letter-spacing: 0;
+}
+
+.ds-needs-attention-header h2,
+.ds-today-header h2,
+.ds-pending-tasks-header h2,
+.ds-quick-launch-header h2,
+.ds-section-header h2 {
+  font-size: 1.2rem;
+  line-height: 1.15;
+}
+
+.ds-section-subtle {
+  max-width: 58ch;
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.ds-needs-attention-count,
+.ds-today-date,
+.ds-pending-tasks-summary {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-frost);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 760;
+}
+
+.ds-needs-attention-count,
+.ds-today-date {
+  padding: 7px 9px;
+  white-space: nowrap;
+}
+
+.ds-needs-attention-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ds-attention-card {
+  display: flex;
+  min-height: 158px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--ds-module-radius);
+  background: #ffffff;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.ds-attention-card:hover {
+  border-color: rgba(77, 124, 138, 0.34);
+  box-shadow: 0 12px 28px rgba(49, 66, 76, 0.08);
+}
+
+.ds-attention-card[data-severity='blocker'] {
+  border-color: rgba(192, 93, 69, 0.34);
+  background: linear-gradient(180deg, rgba(192, 93, 69, 0.08), #ffffff 62%);
+}
+
+.ds-attention-card[data-severity='warning'] {
+  border-color: rgba(231, 182, 107, 0.44);
+  background: linear-gradient(180deg, rgba(231, 182, 107, 0.11), #ffffff 62%);
+}
+
+.ds-attention-card-icon {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--surface-frost);
+  color: var(--accent-strong);
+}
+
+.ds-attention-card-count {
+  color: var(--text-primary);
+  font-size: 2rem;
+  line-height: 0.95;
+}
+
+.ds-attention-card-title {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 780;
+}
+
+.ds-attention-card-detail {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.38;
+}
+
+.ds-attention-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-strong);
+  font-size: 0.73rem;
+  font-weight: 780;
+}
+
+.ds-today-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ds-today-card,
+.ds-today-card-link {
+  min-width: 0;
+}
+
+.ds-today-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ds-today-card {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--ds-module-radius);
+  background: var(--surface-frost);
+}
+
+.ds-today-card-label {
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 760;
+}
+
+.ds-today-card-value {
+  color: var(--text-primary);
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.ds-today-card-open {
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--accent-strong);
+  font-size: 0.72rem;
+  font-weight: 780;
+}
+
+.ds-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.ds-analytics-panel--hero {
+  grid-row: span 2;
+}
+
+.ds-analytics-panel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ds-analytics-panel-head {
+  gap: 14px;
+}
+
+.ds-analytics-title-block {
+  gap: 6px;
+}
+
+.ds-analytics-title-block h2 {
+  font-size: clamp(1.55rem, 2.5vw, 2.2rem);
+  line-height: 1;
+}
+
+.ds-analytics-title-block p {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.ds-analytics-stat-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ds-analytics-stat {
+  padding: 9px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-frost);
+}
+
+.ds-analytics-stat span {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 720;
+}
+
+.ds-analytics-stat strong {
+  margin-top: 4px;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.ds-analytics-chart-shell {
+  height: 198px;
+  margin-top: 12px;
+}
+
+.ds-analytics-chart-shell-main {
+  height: 366px;
+}
+
+.ds-analytics-chart-shell-funnel {
+  height: 176px;
+}
+
+.ds-analytics-legend-swatch-revenue {
+  background: var(--accent);
+}
+
+.ds-analytics-legend-swatch-compare {
+  background: var(--text-subtle);
+}
+
+.ds-chart-tooltip {
+  border-radius: var(--radius-sm);
+}
+
+.ds-pending-tasks {
+  padding: 20px;
+  border-color: rgba(77, 124, 138, 0.24);
+  box-shadow: 0 22px 54px rgba(49, 66, 76, 0.08);
+}
+
+.ds-pending-tasks-header h2 {
+  font-size: clamp(1.45rem, 2.3vw, 2rem);
+}
+
+.ds-pending-tasks-summary {
+  display: grid;
+  min-width: 118px;
+  padding: 10px 12px;
+  text-align: right;
+}
+
+.ds-pending-tasks-summary strong {
+  color: var(--text-primary);
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.ds-pending-tasks-summary span {
+  margin-top: 4px;
+}
+
+.ds-queue-toolbar {
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  margin-top: 18px;
+  margin-bottom: 12px;
+}
+
+.ds-queue-saved-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ds-queue-view-chip {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 760;
+}
+
+.ds-queue-view-chip strong {
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--surface-frost);
+  color: var(--text-primary);
+  font-size: 0.7rem;
+}
+
+.ds-queue-view-chip:hover,
+.ds-queue-view-chip[data-active='true'] {
+  border-color: rgba(77, 124, 138, 0.32);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.ds-queue-search {
+  display: inline-flex;
+  min-height: 38px;
+  min-width: min(100%, 320px);
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text-muted);
+}
+
+.ds-queue-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+
+.ds-queue-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.ds-queue-table-shell {
+  max-height: 620px;
+  overflow: auto;
+  border-radius: var(--ds-module-radius);
+  border-color: var(--color-border-default);
+}
+
+.ds-pending-table {
+  min-width: 1080px;
+}
+
+.ds-pending-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 42px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: rgba(242, 247, 248, 0.98);
+  backdrop-filter: blur(10px);
+}
+
+.ds-queue-sort-btn {
+  display: inline-flex;
+  min-height: 30px;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 820;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ds-pending-table tbody tr {
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.ds-pending-table tbody tr:hover td {
+  background: rgba(77, 124, 138, 0.045);
+}
+
+.ds-pending-table tbody tr[data-expanded='true'] td {
+  background: rgba(77, 124, 138, 0.06);
+}
+
+.ds-pending-table td {
+  height: 58px;
+  border-bottom: 1px solid rgba(217, 226, 228, 0.72);
+  vertical-align: middle;
+}
+
+.ds-queue-priority {
+  display: inline-flex;
+  min-width: 34px;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--surface-frost);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 840;
+}
+
+.ds-queue-priority[data-severity='blocker'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ds-queue-priority[data-severity='warning'] {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.ds-queue-category,
+.ds-queue-owner,
+.ds-queue-age {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 680;
+}
+
+.ds-queue-task {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ds-queue-task strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 760;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-queue-task span {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-queue-actions {
+  gap: 7px;
+}
+
+.ds-queue-detail-btn,
+.ds-queue-open-link,
+.ds-queue-detail-open {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  font-weight: 760;
+  text-decoration: none;
+}
+
+.ds-queue-open-link,
+.ds-queue-detail-open {
+  color: var(--accent-strong);
+}
+
+.ds-queue-detail-btn:hover,
+.ds-queue-open-link:hover,
+.ds-queue-detail-open:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ds-queue-detail-row td {
+  padding-block: 0;
+}
+
+.ds-queue-detail-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+}
+
+.ds-queue-detail-panel div {
+  display: grid;
+  gap: 3px;
+}
+
+.ds-queue-detail-panel span {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 760;
+  text-transform: uppercase;
+}
+
+.ds-queue-detail-panel strong {
+  color: var(--text-primary);
+  font-size: 0.78rem;
+}
+
+.ds-queue-empty {
+  display: grid;
+  gap: 4px;
+  padding: 30px;
+  text-align: center;
+}
+
+.ds-queue-empty strong {
+  color: var(--text-primary);
+}
+
+.ds-queue-empty span,
+.ds-queue-limit-note {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.ds-queue-limit-note {
+  margin: 10px 0 0;
+}
+
+.ds-quick-launch-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.ds-quick-launch-row {
+  min-height: 92px;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--ds-module-radius);
+  border-color: var(--color-border-default);
+  background: #ffffff;
+  color: var(--text-primary);
+  box-shadow: none;
+}
+
+.ds-quick-launch-row:hover {
+  border-color: rgba(77, 124, 138, 0.34);
+  background: var(--surface-frost);
+}
+
+.ds-quick-launch-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0;
+}
+
+.ds-quick-launch-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-quick-launch-content strong {
+  font-size: 0.88rem;
+}
+
+.ds-quick-launch-content span {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.ds-quick-launch-arrow {
+  color: var(--text-muted);
+}
+
+.s2d-two-column-grid {
+  gap: 14px;
+}
+
+.ds-recent-bookings,
+.ds-tours-attention {
+  box-shadow: 0 12px 30px rgba(49, 66, 76, 0.045);
+}
+
+.ds-recent-bookings .data-table-wrapper,
+.ds-tours-attention .data-table-wrapper {
+  margin-top: 12px;
+  border-radius: var(--ds-module-radius);
+}
+
+.ds-recent-bookings-table th,
+.ds-tours-attention-table th {
+  height: 38px;
+  background: var(--surface-frost);
+}
+
+.ds-recent-bookings-table td,
+.ds-tours-attention-table td {
+  height: 48px;
+}
+
+.ds-booking-status,
+.ds-media-pill,
+.ds-readiness-score {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 0.68rem;
+  font-weight: 780;
+}
+
+.ds-booking-status {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.ds-booking-status[data-status='cancelled'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+@media (max-width: 1320px) {
+  .ds-needs-attention-grid,
+  .ds-quick-launch-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1120px) {
+  .ds-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ds-analytics-grid,
+  .ds-signal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-analytics-panel--hero {
+    grid-row: auto;
+  }
+
+  .ds-analytics-chart-shell-main {
+    height: 260px;
+  }
+}
+
+@media (max-width: 760px) {
+  .ds-page {
+    gap: 12px;
+  }
+
+  .ds-overview-board,
+  .ds-needs-attention,
+  .ds-today-panel,
+  .ds-pending-tasks,
+  .ds-quick-launch,
+  .ds-recent-bookings,
+  .ds-tours-attention,
+  .ds-analytics-panel {
+    padding: 14px;
+  }
+
+  .ds-kpi-strip,
+  .ds-needs-attention-grid,
+  .ds-quick-launch-list,
+  .ds-analytics-stat-row,
+  .ds-queue-detail-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-overview-actions,
+  .ds-needs-attention-header,
+  .ds-today-header,
+  .ds-pending-tasks-header,
+  .ds-quick-launch-header,
+  .ds-section-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ds-queue-search {
+    width: 100%;
+  }
+
+  .ds-queue-table-shell {
+    max-height: none;
+  }
+}

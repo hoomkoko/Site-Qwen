@@ -54,6 +54,7 @@ next-env.d.ts
 
 # logs
 /logs/
+/.codex-logs/
 /dev-server.out.log
 /dev-server.err.log
 

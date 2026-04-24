@@ -14,7 +14,11 @@ export function DashboardToursAttention({
     return (
       <section className="ds-tours-attention" aria-label="Tours needing attention">
         <div className="ds-section-header">
-          <h2>Tours needing attention</h2>
+          <div>
+            <span className="ds-module-kicker">Catalog health</span>
+            <h2>Tours needing attention</h2>
+            <p className="ds-section-subtle">Readiness, media, and publishing risks.</p>
+          </div>
           <Link href="/tours" className="panel-link">
             Open tours table
           </Link>
@@ -36,7 +40,11 @@ export function DashboardToursAttention({
     return (
       <section className="ds-tours-attention" aria-label="Tours needing attention">
         <div className="ds-section-header">
-          <h2>Tours needing attention</h2>
+          <div>
+            <span className="ds-module-kicker">Catalog health</span>
+            <h2>Tours needing attention</h2>
+            <p className="ds-section-subtle">Readiness, media, and publishing risks.</p>
+          </div>
           <Link href="/tours" className="panel-link">
             Open tours table
           </Link>
@@ -49,7 +57,11 @@ export function DashboardToursAttention({
   return (
     <section className="ds-tours-attention" aria-label="Tours needing attention">
       <div className="ds-section-header">
-        <h2>Tours needing attention ({tours.length})</h2>
+        <div>
+          <span className="ds-module-kicker">Catalog health</span>
+          <h2>Tours needing attention ({tours.length})</h2>
+          <p className="ds-section-subtle">Readiness, media, and publishing risks.</p>
+        </div>
         <Link href="/tours" className="panel-link">
           Open tours table
         </Link>

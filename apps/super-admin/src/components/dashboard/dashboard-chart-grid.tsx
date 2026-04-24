@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'motion/react';
 import type { StorefrontFunnelStage } from '@/lib/super-admin-analytics';
 import { SafeResponsiveChart } from '@/components/data/safe-responsive-chart';
 import {
@@ -15,13 +16,15 @@ import {
   YAxis,
 } from 'recharts';
 
-const FUNNEL_COLORS = ['#2563eb', '#14b8a6', '#7c3aed', '#ca8a04', '#dc2626'];
-const CHART_AXIS = '#6f8194';
-const CHART_GRID = 'rgba(36, 52, 71, 0.08)';
-const REVENUE = '#15803d';
-const BOOKINGS = '#2563eb';
-const CANCELLATION = '#dc2626';
-const COMPARE = '#94a3b8';
+const MINERAL = '#4d7c8a';
+const MINERAL_DEEP = '#3f6975';
+const SEA_GLASS = '#8fc4bc';
+const CORAL = '#d86f52';
+const APRICOT = '#e7b66b';
+const CHART_AXIS = '#667983';
+const CHART_GRID = 'rgba(49, 66, 76, 0.1)';
+const COMPARE = '#a3adb3';
+const FUNNEL_COLORS = [MINERAL, CORAL, SEA_GLASS, APRICOT, MINERAL_DEEP];
 
 function formatTRY(value: number) {
   return new Intl.NumberFormat('tr-TR', {
@@ -77,11 +80,7 @@ type FunnelPoint = {
 };
 
 type TooltipPayloadItem = {
-  color?: string;
-  dataKey?: string;
-  name?: string;
   payload?: Record<string, unknown>;
-  value?: number | string;
 };
 
 function TrendTooltip({
@@ -109,13 +108,13 @@ function TrendTooltip({
         <span>{formatPercent(point.cancellation)}</span>
         {point.compareRevenue !== null ? (
           <>
-            <span>Prev revenue</span>
+            <span>Previous revenue</span>
             <span>{formatTRY(point.compareRevenue)}</span>
           </>
         ) : null}
         {point.compareBookings !== null ? (
           <>
-            <span>Prev bookings</span>
+            <span>Previous bookings</span>
             <span>{point.compareBookings.toLocaleString()}</span>
           </>
         ) : null}
@@ -194,7 +193,6 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
 
   const revenueStats = summary(data.netSeries);
   const bookingStats = summary(data.bookingSeries);
-  const cancellationStats = summary(data.cancellationSeries);
   const largestDropStage =
     data.funnelStages
       .slice(1)
@@ -203,16 +201,29 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
       )[0] ?? null;
 
   return (
-    <section className="ds-analytics-grid" aria-label="Analytics workspace">
-      <article
-        className="ds-analytics-panel"
+    <motion.section
+      className="ds-analytics-grid"
+      aria-label="Analytics workspace"
+      initial="hidden"
+      animate="show"
+      variants={{
+        hidden: {},
+        show: { transition: { staggerChildren: 0.06 } },
+      }}
+    >
+      <motion.article
+        className="ds-analytics-panel ds-analytics-panel--hero"
         data-emphasis={emphasis.has('revenue') ? 'high' : 'normal'}
+        variants={{
+          hidden: { opacity: 0, y: 12 },
+          show: { opacity: 1, y: 0 },
+        }}
       >
         <div className="ds-analytics-panel-head">
           <div className="ds-analytics-title-block">
             <span className="ds-analytics-kicker">Revenue trend</span>
             <h2>{formatTRY(data.netRevenue)}</h2>
-            <p>Net revenue after cancellations.</p>
+            <p>Net revenue after cancellations, with previous-period context when enabled.</p>
           </div>
           <div className="ds-analytics-stat-row">
             <Stat label="Avg / day" value={formatTRY(Math.round(revenueStats.avg))} />
@@ -227,62 +238,60 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
         <div className="ds-analytics-legend" aria-hidden="true">
           <span className="ds-analytics-legend-item">
             <i className="ds-analytics-legend-swatch ds-analytics-legend-swatch-revenue" />
-            Current
+            Current revenue
           </span>
           {data.compareNetSeries ? (
             <span className="ds-analytics-legend-item">
               <i className="ds-analytics-legend-swatch ds-analytics-legend-swatch-compare" />
-              Previous
+              Previous period
             </span>
           ) : null}
         </div>
-        <div className="ds-analytics-chart-shell">
+        <div className="ds-analytics-chart-shell ds-analytics-chart-shell-main">
           <SafeResponsiveChart className="ds-analytics-chart-frame">
             {({ width, height }) => (
               <ComposedChart
                 width={width}
                 height={height}
                 data={trendData}
-                margin={{ top: 8, right: 6, left: 0, bottom: 0 }}
+                margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
               >
                 <defs>
                   <linearGradient id="dsRevenueFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={REVENUE} stopOpacity={0.18} />
-                    <stop offset="100%" stopColor={REVENUE} stopOpacity={0.02} />
+                    <stop offset="0%" stopColor={MINERAL} stopOpacity={0.24} />
+                    <stop offset="100%" stopColor={MINERAL} stopOpacity={0.03} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={CHART_GRID} vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: CHART_AXIS, fontSize: 10 }}
+                  tick={{ fill: CHART_AXIS, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  yAxisId="revenue"
                   tickFormatter={(value: number | string) => compactNumber(Number(value))}
-                  tick={{ fill: CHART_AXIS, fontSize: 10 }}
+                  tick={{ fill: CHART_AXIS, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
-                  width={48}
+                  width={50}
                 />
                 <Tooltip content={<TrendTooltip />} cursor={{ stroke: CHART_GRID }} />
                 <Area
-                  yAxisId="revenue"
                   type="monotone"
                   dataKey="revenue"
-                  stroke={REVENUE}
-                  strokeWidth={2}
+                  stroke={MINERAL_DEEP}
+                  strokeWidth={2.6}
                   fill="url(#dsRevenueFill)"
-                  dot={false}
+                  dot={{ r: 2.5, fill: MINERAL_DEEP, strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: MINERAL_DEEP, stroke: '#ffffff', strokeWidth: 2 }}
                 />
                 {data.compareNetSeries ? (
                   <Line
-                    yAxisId="revenue"
                     type="monotone"
                     dataKey="compareRevenue"
                     stroke={COMPARE}
-                    strokeWidth={1.4}
+                    strokeWidth={1.7}
                     strokeDasharray="5 5"
                     dot={false}
                   />
@@ -291,11 +300,15 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
             )}
           </SafeResponsiveChart>
         </div>
-      </article>
+      </motion.article>
 
-      <article
+      <motion.article
         className="ds-analytics-panel"
         data-emphasis={emphasis.has('bookings') ? 'high' : 'normal'}
+        variants={{
+          hidden: { opacity: 0, y: 12 },
+          show: { opacity: 1, y: 0 },
+        }}
       >
         <div className="ds-analytics-panel-head">
           <div className="ds-analytics-title-block">
@@ -334,14 +347,14 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
                   tickLine={false}
                   width={38}
                 />
-                <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(37, 99, 235, 0.06)' }} />
-                <Bar dataKey="bookings" fill={BOOKINGS} radius={[5, 5, 0, 0]} maxBarSize={18} />
+                <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(77, 124, 138, 0.07)' }} />
+                <Bar dataKey="bookings" fill={CORAL} radius={[5, 5, 0, 0]} maxBarSize={20} />
                 {data.compareBookingSeries ? (
                   <Line
                     type="monotone"
                     dataKey="compareBookings"
                     stroke={COMPARE}
-                    strokeWidth={1.4}
+                    strokeWidth={1.5}
                     strokeDasharray="5 5"
                     dot={false}
                   />
@@ -350,91 +363,21 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
             )}
           </SafeResponsiveChart>
         </div>
-      </article>
+      </motion.article>
 
-      <article
-        className="ds-analytics-panel"
-        data-emphasis={emphasis.has('cancellation') ? 'high' : 'normal'}
-      >
-        <div className="ds-analytics-panel-head">
-          <div className="ds-analytics-title-block">
-            <span className="ds-analytics-kicker">Cancellation trend</span>
-            <h2>{formatPercent(data.cancellationRate)}</h2>
-            <p>Daily cancellation rate and spikes.</p>
-          </div>
-          <div className="ds-analytics-stat-row">
-            <Stat label="Cancelled" value={data.cancelled.toLocaleString()} />
-            <Stat
-              label="Highest day"
-              value={`${data.labels[cancellationStats.bestIndex] ?? '-'} - ${formatPercent(
-                cancellationStats.bestValue
-              )}`}
-            />
-          </div>
-        </div>
-        <div className="ds-analytics-chart-shell">
-          <SafeResponsiveChart className="ds-analytics-chart-frame">
-            {({ width, height }) => (
-              <ComposedChart
-                width={width}
-                height={height}
-                data={trendData}
-                margin={{ top: 8, right: 6, left: 0, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="dsCancellationFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={CANCELLATION} stopOpacity={0.14} />
-                    <stop offset="100%" stopColor={CANCELLATION} stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke={CHART_GRID} vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fill: CHART_AXIS, fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tickFormatter={(value: number | string) => `${Number(value).toFixed(0)}%`}
-                  tick={{ fill: CHART_AXIS, fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={38}
-                />
-                <Tooltip content={<TrendTooltip />} cursor={{ fill: 'rgba(220, 38, 38, 0.05)' }} />
-                <Area
-                  type="monotone"
-                  dataKey="cancellation"
-                  stroke={CANCELLATION}
-                  strokeWidth={2}
-                  fill="url(#dsCancellationFill)"
-                  dot={false}
-                />
-                {data.compareCancellationSeries ? (
-                  <Line
-                    type="monotone"
-                    dataKey="compareCancellation"
-                    stroke={COMPARE}
-                    strokeWidth={1.4}
-                    strokeDasharray="5 5"
-                    dot={false}
-                  />
-                ) : null}
-              </ComposedChart>
-            )}
-          </SafeResponsiveChart>
-        </div>
-      </article>
-
-      <article
+      <motion.article
         className="ds-analytics-panel"
         data-emphasis={emphasis.has('funnel') ? 'high' : 'normal'}
+        variants={{
+          hidden: { opacity: 0, y: 12 },
+          show: { opacity: 1, y: 0 },
+        }}
       >
         <div className="ds-analytics-panel-head">
           <div className="ds-analytics-title-block">
             <span className="ds-analytics-kicker">Conversion funnel</span>
             <h2>{data.funnelOverall}%</h2>
-            <p>From homepage traffic to paid booking.</p>
+            <p>From storefront visit to paid booking.</p>
           </div>
           <div className="ds-analytics-stat-row">
             <Stat
@@ -447,7 +390,7 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
             />
           </div>
         </div>
-        <div className="ds-analytics-chart-shell">
+        <div className="ds-analytics-chart-shell ds-analytics-chart-shell-funnel">
           <SafeResponsiveChart className="ds-analytics-chart-frame">
             {({ width, height }) => (
               <BarChart
@@ -464,11 +407,14 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
                   type="category"
                   axisLine={false}
                   tickLine={false}
-                  width={88}
+                  width={92}
                   tick={{ fill: CHART_AXIS, fontSize: 10 }}
                 />
-                <Tooltip content={<FunnelTooltip />} cursor={{ fill: 'rgba(37, 99, 235, 0.05)' }} />
-                <Bar dataKey="count" radius={[0, 5, 5, 0]} barSize={14}>
+                <Tooltip
+                  content={<FunnelTooltip />}
+                  cursor={{ fill: 'rgba(216, 111, 82, 0.06)' }}
+                />
+                <Bar dataKey="count" radius={[0, 5, 5, 0]} barSize={15}>
                   {funnelData.map((entry, index) => (
                     <Cell
                       key={`${entry.label}-${index}`}
@@ -480,7 +426,7 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
             )}
           </SafeResponsiveChart>
         </div>
-        <div className="ds-funnel-stage-list">
+        <div className="ds-funnel-stage-list" aria-label="Funnel stage counts">
           {data.funnelStages.map((stage, index) => (
             <div key={stage.key} className="ds-funnel-stage-row">
               <div className="ds-funnel-stage-copy">
@@ -494,7 +440,7 @@ export function DashboardChartGrid({ data }: { data: ChartPanelData }) {
             </div>
           ))}
         </div>
-      </article>
-    </section>
+      </motion.article>
+    </motion.section>
   );
 }

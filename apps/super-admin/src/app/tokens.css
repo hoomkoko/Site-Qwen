@@ -6,45 +6,45 @@
   --font-body: var(--font-control-sans), Inter, 'Segoe UI', sans-serif;
 
   /* App and surface tokens */
-  --app-bg: #f5f7fb;
-  --surface-sidebar: #f8fafc;
+  --app-bg: #f7fafa;
+  --surface-sidebar: #ffffff;
   --surface-content: rgba(255, 255, 255, 0.92);
-  --surface-editor: rgba(248, 250, 252, 0.96);
+  --surface-editor: rgba(242, 247, 248, 0.96);
   --surface-raised: #ffffff;
   --surface-modal: #ffffff;
-  --surface-sticky-rail: rgba(248, 250, 252, 0.94);
-  --surface-frost: #f8fafc;
+  --surface-sticky-rail: rgba(247, 250, 250, 0.94);
+  --surface-frost: #f2f7f8;
 
   /* Border tokens */
-  --color-border-subtle: rgba(215, 222, 232, 0.72);
-  --color-border-default: #d7dee8;
-  --color-border-strong: #b8c4d3;
-  --color-border-inverse: rgba(36, 52, 71, 0.12);
+  --color-border-subtle: rgba(217, 226, 228, 0.78);
+  --color-border-default: #d9e2e4;
+  --color-border-strong: #c9d4d8;
+  --color-border-inverse: rgba(49, 66, 76, 0.12);
 
   /* Text tokens */
-  --text-primary: #243447;
-  --text-secondary: #5d7186;
-  --text-muted: #6f8194;
-  --text-subtle: #8fa0b2;
-  --text-inverse: #f8fafc;
+  --text-primary: #31424c;
+  --text-secondary: #5c6970;
+  --text-muted: #667983;
+  --text-subtle: #93a0a6;
+  --text-inverse: #f8f5ef;
 
   /* Accent and status tokens */
-  --accent: #3b82f6;
-  --accent-strong: #2563eb;
-  --accent-soft: rgba(59, 130, 246, 0.12);
-  --accent-secondary: #14b8a6;
-  --accent-secondary-soft: rgba(20, 184, 166, 0.12);
-  --success: #15803d;
-  --success-soft: rgba(21, 128, 61, 0.12);
-  --warning: #ca8a04;
-  --warning-soft: rgba(202, 138, 4, 0.14);
-  --danger: #dc2626;
-  --danger-soft: rgba(220, 38, 38, 0.12);
-  --info: #0f766e;
-  --info-soft: rgba(15, 118, 110, 0.12);
+  --accent: #4d7c8a;
+  --accent-strong: #3f6975;
+  --accent-soft: rgba(77, 124, 138, 0.12);
+  --accent-secondary: #d86f52;
+  --accent-secondary-soft: rgba(216, 111, 82, 0.12);
+  --success: #2f7d70;
+  --success-soft: rgba(143, 196, 188, 0.22);
+  --warning: #b7792c;
+  --warning-soft: rgba(231, 182, 107, 0.2);
+  --danger: #c05d45;
+  --danger-soft: rgba(192, 93, 69, 0.13);
+  --info: #4d7c8a;
+  --info-soft: rgba(77, 124, 138, 0.1);
 
   /* Focus ring */
-  --focus-ring-color: rgba(59, 130, 246, 0.22);
+  --focus-ring-color: rgba(77, 124, 138, 0.22);
   --focus-ring: 0 0 0 3px var(--focus-ring-color);
 
   /* Spacing scale */
@@ -69,9 +69,9 @@
 
   /* Shadow scale */
   --shadow-none: 0 0 0 rgba(36, 52, 71, 0);
-  --shadow-sm: 0 10px 24px rgba(36, 52, 71, 0.04);
-  --shadow-md: 0 18px 40px rgba(36, 52, 71, 0.08);
-  --shadow-lg: 0 28px 64px rgba(36, 52, 71, 0.12);
+  --shadow-sm: 0 10px 24px rgba(49, 66, 76, 0.04);
+  --shadow-md: 0 18px 40px rgba(49, 66, 76, 0.08);
+  --shadow-lg: 0 28px 64px rgba(49, 66, 76, 0.12);
 
   /* Layout and density tokens */
   --sidebar-width: 248px;
@@ -116,11 +116,11 @@
   --table-row-height: var(--density-row-default);
 
   /* Extended shadow */
-  --shadow-xl: 0 40px 88px rgba(36, 52, 71, 0.16);
+  --shadow-xl: 0 40px 88px rgba(49, 66, 76, 0.16);
 
   /* Surface aliases (used by workspace/studio components) */
   --surface-base: var(--surface-content);
-  --surface-subtle: rgba(36, 52, 71, 0.04);
+  --surface-subtle: rgba(49, 66, 76, 0.04);
 
   /* Accent alias (used by component CSS) */
   --color-accent: var(--accent);
@@ -147,7 +147,7 @@
   --line-strong: var(--color-border-strong);
   --positive: var(--success);
   --positive-soft: var(--success-soft);
-  --nav-active: rgba(59, 130, 246, 0.1);
+  --nav-active: rgba(77, 124, 138, 0.1);
   --shadow: var(--shadow-md);
 
   /* Semantic component aliases — resolves var(--color-border, fallback) patterns */
@@ -159,6 +159,6 @@
   --color-success: var(--success);
 
   /* Pending/queue badge tokens */
-  --status-pending-bg: rgba(202, 138, 4, 0.12);
-  --status-pending-fg: #a16207;
+  --status-pending-bg: rgba(231, 182, 107, 0.18);
+  --status-pending-fg: #8a5a1f;
 }
