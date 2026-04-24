@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  buildPdpOptionPriceDisplay,
   buildPdpBookingBreakdown,
   calculatePdpBookingTotal,
   getPdpPricingUnitLabel,
+  resolvePdpLowestOptionOffer,
   resolvePdpOptionPricing,
 } from './pdp-booking';
 import type { TourOptionViewModel, TourPdpViewModel } from './pdp-view-model';
@@ -137,5 +139,96 @@ describe('PDP booking pricing', () => {
     expect(getPdpPricingUnitLabel('PER_PERSON')).toBe('/ person');
     expect(getPdpPricingUnitLabel('PER_PACKAGE')).toBe('/ package');
     expect(getPdpPricingUnitLabel('PER_HOUR')).toBe('/ hour');
+  });
+
+  it('builds option card prices from the current traveler mix', () => {
+    const option = {
+      price: 120,
+      childPrice: 60,
+      infantPrice: 0,
+      discountPct: 10,
+      pricingType: 'PER_PERSON',
+      addons: [],
+      blackoutDates: [],
+      availableDays: [],
+    } as unknown as TourOptionViewModel;
+
+    const display = buildPdpOptionPriceDisplay({
+      vm,
+      option,
+      counts: { adult: 2, child: 1, infant: 1, hours: 1 },
+    });
+
+    expect(display.totalPrice).toBe(270);
+    expect(display.baseTotalPrice).toBe(300);
+    expect(display.hasDiscount).toBe(true);
+  });
+
+  it('resolves the lowest available from-price offer for the active date and guests', () => {
+    const options = [
+      {
+        id: 'blocked-cheap',
+        title: 'Blocked cheap',
+        price: 50,
+        childPrice: 25,
+        infantPrice: 0,
+        discountPct: 0,
+        pricingType: 'PER_PERSON',
+        languages: ['English'],
+        availableDays: [],
+        availableFrom: null,
+        availableUntil: null,
+        blackoutDates: [],
+        sortOrder: 1,
+        addons: [],
+      },
+      {
+        id: 'available-mid',
+        title: 'Available mid',
+        price: 90,
+        childPrice: 30,
+        infantPrice: 0,
+        discountPct: 0,
+        pricingType: 'PER_PERSON',
+        languages: ['English'],
+        availableDays: [],
+        availableFrom: null,
+        availableUntil: null,
+        blackoutDates: [],
+        sortOrder: 2,
+        addons: [],
+      },
+      {
+        id: 'available-expensive',
+        title: 'Available expensive',
+        price: 120,
+        childPrice: 60,
+        infantPrice: 0,
+        discountPct: 0,
+        pricingType: 'PER_PERSON',
+        languages: ['Spanish'],
+        availableDays: [],
+        availableFrom: null,
+        availableUntil: null,
+        blackoutDates: [],
+        sortOrder: 3,
+        addons: [],
+      },
+    ] as unknown as TourOptionViewModel[];
+    const offer = resolvePdpLowestOptionOffer({
+      vm: { ...vm, options } as TourPdpViewModel,
+      counts: { adult: 2, child: 1, infant: 0, hours: 1 },
+      selectedDate: '2026-05-20',
+      selectedLanguage: 'English',
+      availabilityChecked: true,
+      optionAvailability: {
+        'blocked-cheap': { status: 'blocked', availableSlots: 0, note: null },
+        'available-mid': { status: 'available', availableSlots: 10, note: null },
+        'available-expensive': { status: 'available', availableSlots: 10, note: null },
+      },
+    });
+
+    expect(offer?.option.id).toBe('available-mid');
+    expect(offer?.display.totalPrice).toBe(210);
   });
 });

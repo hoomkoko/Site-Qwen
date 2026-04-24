@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface DatePickerProps {
   value: string;
@@ -14,6 +15,7 @@ interface DatePickerProps {
   availabilityLoading?: boolean;
   onVisibleRangeChange?: (from: string, to: string) => void;
   inline?: boolean;
+  monthCount?: 1 | 2;
 }
 
 function formatDateKey(date: Date) {
@@ -21,6 +23,10 @@ function formatDateKey(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function addMonths(date: Date, offset: number) {
+  return new Date(date.getFullYear(), date.getMonth() + offset, 1);
 }
 
 function dateKeyForDay(month: Date, day: number) {
@@ -37,6 +43,15 @@ function isBlackoutDate(
   });
 }
 
+function buildCells(month: Date) {
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const startDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < startDay; i += 1) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
+  return cells;
+}
+
 export function DatePicker({
   value,
   min,
@@ -49,29 +64,36 @@ export function DatePicker({
   availabilityLoading = false,
   onVisibleRangeChange,
   inline,
+  monthCount = 1,
 }: DatePickerProps) {
   const [month, setMonth] = useState(() => {
     const d = value ? new Date(value + 'T00:00:00') : new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
+  const visibleMonths = useMemo(
+    () => Array.from({ length: monthCount }, (_, index) => addMonths(month, index)),
+    [month, monthCount]
+  );
   const days = availableDays && availableDays.length > 0 ? availableDays : [0, 1, 2, 3, 4, 5, 6];
-  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const startDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
   const minDate = min ? new Date(min + 'T00:00:00') : null;
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < startDay; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+  const minMonth = minDate ? new Date(minDate.getFullYear(), minDate.getMonth(), 1) : null;
+  const canGoPrevious = !minMonth || month > minMonth;
 
   useEffect(() => {
     if (!onVisibleRangeChange) return;
-    const firstDay = dateKeyForDay(month, 1);
-    const lastDay = dateKeyForDay(month, daysInMonth);
+    const firstMonth = visibleMonths[0];
+    const lastMonth = visibleMonths[visibleMonths.length - 1];
+    const firstDay = dateKeyForDay(firstMonth, 1);
+    const lastDay = dateKeyForDay(
+      lastMonth,
+      new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0).getDate()
+    );
     onVisibleRangeChange(firstDay, lastDay);
-  }, [daysInMonth, month, onVisibleRangeChange]);
+  }, [onVisibleRangeChange, visibleMonths]);
 
-  const isAvailable = (day: number) => {
-    const dt = new Date(month.getFullYear(), month.getMonth(), day);
-    const key = dateKeyForDay(month, day);
+  const isAvailable = (visibleMonth: Date, day: number) => {
+    const dt = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day);
+    const key = dateKeyForDay(visibleMonth, day);
     if (minDate && key < min) return false;
     if (max && key > max) return false;
     if (isBlackoutDate(key, blackoutDates)) return false;
@@ -82,106 +104,130 @@ export function DatePicker({
     }
     return requireKnownAvailability ? false : !availabilityLoading;
   };
-  const isSelected = (day: number) => {
+  const hasKnownAvailability = (visibleMonth: Date, day: number) => {
+    const key = dateKeyForDay(visibleMonth, day);
+    return Boolean(availableDates && Object.prototype.hasOwnProperty.call(availableDates, key));
+  };
+  const isSelected = (visibleMonth: Date, day: number) => {
     if (!value) return false;
     const sel = new Date(value + 'T00:00:00');
     return (
-      sel.getFullYear() === month.getFullYear() &&
-      sel.getMonth() === month.getMonth() &&
+      sel.getFullYear() === visibleMonth.getFullYear() &&
+      sel.getMonth() === visibleMonth.getMonth() &&
       sel.getDate() === day
     );
   };
-  const pick = (day: number) => {
-    const m = String(month.getMonth() + 1).padStart(2, '0');
-    const d = String(day).padStart(2, '0');
-    onChange(`${month.getFullYear()}-${m}-${d}`);
+  const pick = (visibleMonth: Date, day: number) => {
+    onChange(dateKeyForDay(visibleMonth, day));
   };
 
   return (
-    <div style={{ padding: inline ? 0 : '1rem', userSelect: 'none' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '0.75rem',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '1.2rem',
-            padding: '0.25rem 0.5rem',
-          }}
-        >
-          {'<'}
-        </button>
-        <strong style={{ fontSize: '0.95rem' }}>
-          {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+    <div className={inline ? 'p-4 select-none sm:p-5' : 'p-4 select-none'}>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <p className="text-foreground m-0 text-sm font-black">Select date</p>
           {availabilityLoading ? (
-            <span style={{ marginLeft: '0.4rem', color: '#94a3b8', fontSize: '0.72rem' }}>
-              Checking
-            </span>
+            <p className="text-muted-foreground m-0 mt-0.5 text-xs">Checking availability</p>
           ) : null}
-        </strong>
-        <button
-          type="button"
-          onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '1.2rem',
-            padding: '0.25rem 0.5rem',
-          }}
-        >
-          {'>'}
-        </button>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={!canGoPrevious}
+            onClick={() => canGoPrevious && setMonth(addMonths(month, -1))}
+            className="border-border hover:border-marine/50 bg-card text-foreground flex h-8 w-8 items-center justify-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Previous month"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setMonth(addMonths(month, 1))}
+            className="border-border hover:border-marine/50 bg-card text-foreground flex h-8 w-8 items-center justify-center rounded-full border transition-colors"
+            aria-label="Next month"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
       </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
-          gap: 2,
-          textAlign: 'center',
-          fontSize: '0.78rem',
-        }}
-      >
-        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-          <div key={d} style={{ fontWeight: 700, color: '#94a3b8', padding: '0.3rem 0' }}>
-            {d}
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        {visibleMonths.map((visibleMonth, monthIndex) => (
+          <div
+            key={formatDateKey(visibleMonth)}
+            className={monthIndex > 0 ? 'hidden sm:block' : undefined}
+            data-calendar-month={formatDateKey(visibleMonth).slice(0, 7)}
+          >
+            <h3 className="text-foreground m-0 mb-3 text-center text-sm font-black">
+              {visibleMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+            </h3>
+            <div className="grid grid-cols-7 gap-1 text-center text-xs">
+              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((weekday) => (
+                <div
+                  key={weekday}
+                  className="text-muted-foreground py-1.5 text-[0.68rem] font-bold"
+                >
+                  {weekday}
+                </div>
+              ))}
+              {buildCells(visibleMonth).map((day, index) =>
+                day === null ? (
+                  <div key={`empty-${index}`} className="h-9" />
+                ) : (
+                  <DayButton
+                    key={day}
+                    day={day}
+                    available={isAvailable(visibleMonth, day)}
+                    selected={isSelected(visibleMonth, day)}
+                    knownAvailability={hasKnownAvailability(visibleMonth, day)}
+                    onClick={() => pick(visibleMonth, day)}
+                  />
+                )
+              )}
+            </div>
           </div>
         ))}
-        {cells.map((day, i) =>
-          day === null ? (
-            <div key={`e${i}`} />
-          ) : (
-            <button
-              key={day}
-              type="button"
-              disabled={!isAvailable(day)}
-              onClick={() => isAvailable(day) && pick(day)}
-              style={{
-                padding: '0.45rem',
-                borderRadius: '50%',
-                border: 'none',
-                cursor: isAvailable(day) ? 'pointer' : 'default',
-                background: isSelected(day) ? 'var(--primary)' : 'transparent',
-                color: isSelected(day) ? 'white' : isAvailable(day) ? '#1e293b' : '#cbd5e1',
-                fontWeight: isSelected(day) ? 700 : 500,
-                fontSize: '0.82rem',
-                transition: 'all 0.15s',
-              }}
-            >
-              {day}
-            </button>
-          )
-        )}
       </div>
     </div>
+  );
+}
+
+function DayButton({
+  day,
+  available,
+  selected,
+  knownAvailability,
+  onClick,
+}: {
+  day: number;
+  available: boolean;
+  selected: boolean;
+  knownAvailability: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={!available}
+      onClick={onClick}
+      className={[
+        'relative mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold transition-colors',
+        selected
+          ? 'bg-marine text-white'
+          : available
+            ? 'text-foreground hover:bg-marine/10'
+            : 'text-muted-foreground/40 cursor-not-allowed',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      data-calendar-day={day}
+      data-selected={selected ? 'true' : 'false'}
+      data-available={available ? 'true' : 'false'}
+    >
+      {day}
+      {knownAvailability && available && !selected ? (
+        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[var(--color-success)]" />
+      ) : null}
+    </button>
   );
 }

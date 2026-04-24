@@ -148,7 +148,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const booking = useBookingSelection(vm);
   const {
     activeOption,
-    availableLanguages,
     bookDate,
     dateMax,
     dateMin,
@@ -158,7 +157,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     setSelectedLang,
     setSelectedOptionIdx,
     setSelectedTime,
-    timeSlots,
   } = booking;
 
   // ─── Availability state (lifted for cross-component sharing) ───────────────
@@ -191,6 +189,10 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         Object.entries(dateAvailability).map(([dateKey, state]) => [dateKey, state.available])
       ),
     [dateAvailability]
+  );
+  const activeDateOptionAvailability = useMemo(
+    () => dateAvailability[bookDate]?.optionAvailability ?? optionAvailability,
+    [bookDate, dateAvailability, optionAvailability]
   );
 
   const loadDateAvailabilityRange = useCallback(
@@ -342,6 +344,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         return;
       }
 
+      let optionForDefaults = activeOption;
       if (activeOptionUnavailable && vm.options.length > 0) {
         const firstAvailableIndex = vm.options.findIndex((option) => {
           const availability = nextOptionAvailability[option.id];
@@ -349,9 +352,10 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         });
 
         if (firstAvailableIndex >= 0) {
+          optionForDefaults = vm.options[firstAvailableIndex] ?? activeOption;
           setSelectedOptionIdx(firstAvailableIndex);
-          setSelectedTime(null);
-          setSelectedLang(null);
+          setSelectedTime(optionForDefaults?.timeSlots[0] ?? null);
+          setSelectedLang(optionForDefaults?.languages[0] ?? null);
           toast(
             uiText(
               'selected_option_unavailable',
@@ -363,8 +367,12 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       }
 
       setAvailabilityChecked(true);
-      if (!selectedTime && timeSlots.length > 0) setSelectedTime(timeSlots[0]);
-      if (!selectedLang && availableLanguages.length > 0) setSelectedLang(availableLanguages[0]);
+      if (!selectedTime && optionForDefaults?.timeSlots.length) {
+        setSelectedTime(optionForDefaults.timeSlots[0]);
+      }
+      if (!selectedLang && optionForDefaults?.languages.length) {
+        setSelectedLang(optionForDefaults.languages[0]);
+      }
       // Scroll to options section after render
       setTimeout(() => {
         document.getElementById('options')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -380,14 +388,12 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   }, [
     activeOption,
     availabilityChecking,
-    availableLanguages,
     bookDate,
     selectedLang,
     selectedTime,
     setSelectedLang,
     setSelectedOptionIdx,
     setSelectedTime,
-    timeSlots,
     uiText,
     vm,
   ]);
@@ -508,14 +514,32 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         return false;
       }
 
-      const validation = validateBooking(vm, booking);
+      const optionPricingType = option?.pricingType || vm.pricing.pricingType;
+      const optionPricing = resolvePdpOptionPricing(vm, option ?? null);
+      const resolvedTime =
+        option?.timeSlots && booking.selectedTime && option.timeSlots.includes(booking.selectedTime)
+          ? booking.selectedTime
+          : (option?.timeSlots[0] ?? null);
+      const resolvedLanguage =
+        option?.languages &&
+        booking.selectedLang &&
+        (option.languages.length === 0 || option.languages.includes(booking.selectedLang))
+          ? booking.selectedLang
+          : (option?.languages[0] ?? booking.selectedLang);
+      const resolvedBooking = {
+        ...booking,
+        activeOption: option ?? null,
+        selectedOptionIdx: optionIdx,
+        selectedTime: resolvedTime,
+        selectedLang: resolvedLanguage,
+      };
+
+      const validation = validateBooking(vm, resolvedBooking);
       if (!validation.valid) {
         toast(uiText(validation.errorKey!, validation.errorFallback!), 'warning');
         return false;
       }
 
-      const optionPricingType = option?.pricingType || vm.pricing.pricingType;
-      const optionPricing = resolvePdpOptionPricing(vm, option ?? null);
       const { totalPrice: optionTotal } = calculatePdpBookingTotal({
         vm,
         option: option ?? null,
@@ -524,9 +548,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       });
       const payload = {
         ...buildCartPayload(vm, {
-          ...booking,
-          activeOption: option ?? null,
-          selectedOptionIdx: optionIdx,
+          ...resolvedBooking,
           totalPrice: optionTotal,
         }),
         price: optionPricing.primaryPrice,
@@ -565,6 +587,26 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
   const tourOptions = vm.options;
   const wishlisted = isInWishlist(vm.identity.id);
+  const selectOptionForPdp = (id: string, time?: string | null) => {
+    const idx = tourOptions.findIndex((option) => option.id === id);
+    if (idx === -1) return;
+
+    const option = tourOptions[idx];
+    booking.setSelectedOptionIdx(idx);
+    booking.setSelectedTime(
+      time ??
+        (booking.activeOption?.id === id && booking.selectedTime
+          ? booking.selectedTime
+          : (option.timeSlots[0] ?? null))
+    );
+    booking.setSelectedLang(
+      option.languages.length > 0
+        ? option.languages.includes(booking.selectedLang ?? '')
+          ? booking.selectedLang
+          : option.languages[0]
+        : null
+    );
+  };
 
   // Package inclusions (stub — feature pending API support)
   const packageToursList: any[] = [];
@@ -626,6 +668,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
             availableDates={dateAvailabilityMap}
             dateAvailabilityLoading={dateAvailabilityLoading}
             onDateCalendarRangeChange={handleDateCalendarRangeChange}
+            optionAvailability={activeDateOptionAvailability}
             uiText={uiText}
           />
         }
@@ -643,35 +686,33 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         {/* ─── Tour Options (revealed after Check Availability) ─── */}
         {sp.options && availabilityChecked && (
           <TourOptionsSection
+            vm={vm}
             options={tourOptions}
+            counts={booking.counts}
+            selectedTime={booking.selectedTime}
+            selectedLanguage={booking.selectedLang}
             formatPrice={formatPrice}
             availabilityChecked={availabilityChecked}
             optionAvailability={optionAvailability}
             selectedOptionId={booking.activeOption?.id ?? null}
             selectedDate={bookDate}
             onSelectOption={(id) => {
-              const idx = tourOptions.findIndex((o: any) => o.id === id);
-              if (idx !== -1) {
-                booking.setSelectedOptionIdx(idx);
-                booking.setSelectedTime(null);
-                booking.setSelectedLang(null);
-              }
+              selectOptionForPdp(id);
+            }}
+            onSelectTime={(id, time) => {
+              selectOptionForPdp(id, time);
             }}
             onAddToCart={(id) => {
-              const idx = tourOptions.findIndex((o: any) => o.id === id);
+              selectOptionForPdp(id);
+              const idx = tourOptions.findIndex((o) => o.id === id);
               if (idx !== -1) {
-                booking.setSelectedOptionIdx(idx);
-                booking.setSelectedTime(null);
-                booking.setSelectedLang(null);
                 void handleBookingForOption(idx);
               }
             }}
             onBookNow={(id) => {
-              const idx = tourOptions.findIndex((o: any) => o.id === id);
+              selectOptionForPdp(id);
+              const idx = tourOptions.findIndex((o) => o.id === id);
               if (idx !== -1) {
-                booking.setSelectedOptionIdx(idx);
-                booking.setSelectedTime(null);
-                booking.setSelectedLang(null);
                 void handleBookingForOption(idx).then((success) => {
                   if (success) router.push('/checkout');
                 });

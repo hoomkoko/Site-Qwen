@@ -50,6 +50,12 @@ function roundPrice(value: number) {
   return Math.round(value * 100) / 100;
 }
 
+export interface PdpOptionAvailabilityState {
+  status: 'available' | 'limited' | 'soldout' | 'blocked';
+  availableSlots: number;
+  note: string | null;
+}
+
 export function getPdpPricingUnitLabel(pricingType: string) {
   const normalized = pricingType.toUpperCase();
   if (normalized === 'PER_GROUP') return '/ group';
@@ -143,6 +149,119 @@ export function calculatePdpBookingTotal(params: {
     ),
     addonsTotal,
   };
+}
+
+export function buildPdpOptionPriceDisplay(params: {
+  vm: TourPdpViewModel;
+  option: TourOptionViewModel | null;
+  counts: UseBookingSelectionResult['counts'];
+}) {
+  const { vm, option, counts } = params;
+  const pricing = resolvePdpOptionPricing(vm, option);
+  const { totalPrice } = calculatePdpBookingTotal({
+    vm,
+    option,
+    counts,
+    selectedAddons: [],
+  });
+  const baseTotalPrice = (() => {
+    if (pricing.isHourly) {
+      return roundPrice(counts.hours * pricing.unitBasePrice);
+    }
+
+    if (pricing.isFixedUnit) {
+      return roundPrice(pricing.unitBasePrice);
+    }
+
+    return roundPrice(
+      counts.adult * pricing.adultBasePrice +
+        counts.child * pricing.childBasePrice +
+        counts.infant * pricing.infantBasePrice
+    );
+  })();
+
+  return {
+    pricing,
+    totalPrice,
+    baseTotalPrice,
+    hasDiscount: baseTotalPrice > totalPrice,
+  };
+}
+
+function parseDateKey(dateKey: string) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(year, (month || 1) - 1, day || 1);
+}
+
+function isBlackoutDate(dateKey: string, option: TourOptionViewModel) {
+  return option.blackoutDates.some((blackout) => {
+    const endDate = blackout.endDate || blackout.startDate;
+    return dateKey >= blackout.startDate && dateKey <= endDate;
+  });
+}
+
+export function isPdpOptionBookableOnDate(
+  option: TourOptionViewModel,
+  dateKey: string | null | undefined
+) {
+  if (!dateKey) return true;
+  if (option.availableFrom && dateKey < option.availableFrom) return false;
+  if (option.availableUntil && dateKey > option.availableUntil) return false;
+  if (isBlackoutDate(dateKey, option)) return false;
+  if (option.availableDays.length === 0) return true;
+  return option.availableDays.includes(parseDateKey(dateKey).getDay());
+}
+
+function isPdpAvailabilitySelectable(availability: PdpOptionAvailabilityState | null | undefined) {
+  return Boolean(
+    availability &&
+    availability.status !== 'blocked' &&
+    availability.status !== 'soldout' &&
+    availability.availableSlots > 0
+  );
+}
+
+function optionSupportsLanguage(option: TourOptionViewModel, language: string | null | undefined) {
+  if (!language || option.languages.length === 0) return true;
+  const normalized = language.toLowerCase();
+  return option.languages.some((entry) => entry.toLowerCase() === normalized);
+}
+
+export function resolvePdpLowestOptionOffer(params: {
+  vm: TourPdpViewModel;
+  counts: UseBookingSelectionResult['counts'];
+  selectedDate?: string | null;
+  selectedLanguage?: string | null;
+  optionAvailability?: Record<string, PdpOptionAvailabilityState>;
+  availabilityChecked?: boolean;
+}) {
+  const {
+    vm,
+    counts,
+    selectedDate = null,
+    selectedLanguage = null,
+    optionAvailability = {},
+    availabilityChecked = false,
+  } = params;
+  const availabilityResolved = availabilityChecked || Object.keys(optionAvailability).length > 0;
+  const candidates = vm.options
+    .filter((option) => isPdpOptionBookableOnDate(option, selectedDate))
+    .filter((option) => optionSupportsLanguage(option, selectedLanguage))
+    .filter((option) => {
+      if (!availabilityResolved) return true;
+      return isPdpAvailabilitySelectable(optionAvailability[option.id]);
+    })
+    .map((option) => ({
+      option,
+      display: buildPdpOptionPriceDisplay({ vm, option, counts }),
+    }))
+    .sort((left, right) => {
+      const priceOrder = left.display.totalPrice - right.display.totalPrice;
+      if (priceOrder !== 0) return priceOrder;
+      return left.option.sortOrder - right.option.sortOrder;
+    });
+
+  return candidates[0] ?? null;
 }
 
 export interface PdpBookingBreakdownRow {
