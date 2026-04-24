@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Info } from 'lucide-react';
 import { sanitizeHtml } from '@/lib/security';
 import { TourSectionShell } from './TourSectionShell';
 
@@ -14,13 +13,9 @@ export function TourDescriptionSection({ descriptionHtml, uiText }: TourDescript
   if (!descriptionHtml) return null;
 
   return (
-    <TourSectionShell
-      id="description"
-      title={uiText('full_description', 'Overview')}
-      icon={<Info size={22} />}
-    >
+    <TourSectionShell id="description" title={uiText('full_description', 'Full description')}>
       <div
-        className="prose prose-sm text-muted-foreground max-w-none leading-relaxed"
+        className="prose prose-sm text-muted-foreground prose-p:my-3 prose-ul:my-3 prose-li:my-1 max-w-none leading-relaxed"
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(descriptionHtml) }}
       />
     </TourSectionShell>

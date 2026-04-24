@@ -3,14 +3,11 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import Link from 'next/link';
-import Image from 'next/image';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import ItineraryMap from '@/components/maps/ItineraryMap';
-import MeetingPointMap from '@/components/maps/MeetingPointMap';
 import { toast } from '@/components/Toast';
 import { useHeaderOffset } from '@/hooks/useHeaderOffset';
 
@@ -25,6 +22,7 @@ import { TourOptionsSection } from './components/TourOptionsSection';
 import type { OptionAvailabilityUiState } from './components/TourOptionsSection';
 import { TourReviewsSection } from './components/TourReviewsSection';
 import { TourSimilarExperiencesSection } from './components/TourSimilarExperiencesSection';
+import { TourShortDescriptionSection } from './components/TourShortDescriptionSection';
 import { TourValueSummary } from './components/TourValueSummary';
 import { TourHighlightsSection } from './components/TourHighlightsSection';
 import { TourDescriptionSection } from './components/TourDescriptionSection';
@@ -49,8 +47,6 @@ import {
 import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
 import { useBookingSelection } from './hooks/useBookingSelection';
 import { useTourReviews } from './hooks/useTourReviews';
-
-import { Clock, Check, Info, Headphones } from 'lucide-react';
 
 interface TourDetailClientProps {
   initialTour?: Record<string, unknown>;
@@ -470,7 +466,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
   // ─── Google Maps data (must be before conditional returns) ────────────────
   const normalizedStops = useMemo(() => vm?.itinerary ?? [], [vm]);
-  const normalizedMeetingPts = useMemo(() => vm?.logistics.meetingPoints ?? [], [vm]);
   const itineraryMapStops = useMemo(
     () =>
       normalizedStops
@@ -608,9 +603,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     );
   };
 
-  // Package inclusions (stub — feature pending API support)
-  const packageToursList: any[] = [];
-
   // Itinerary items for ItinerarySection
   const itineraryItems = vm.itinerary.map((item) => ({
     title: item.title,
@@ -673,16 +665,15 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           />
         }
       >
-        {/* ─── Trust Meta + Quick Facts ─── */}
+        {/* ─── Short Description ─── */}
+        <TourShortDescriptionSection description={vm.identity.subtitle} />
+
         <TourValueSummary
           summary={vm.summary}
-          highlights={vm.content.highlights}
-          aboutActivityItems={vm.content.aboutActivityItems}
           activeOption={booking.activeOption}
           uiText={uiText}
         />
 
-        {/* ─── Activity Overview ─── */}
         {/* ─── Tour Options (revealed after Check Availability) ─── */}
         {sp.options && availabilityChecked && (
           <TourOptionsSection
@@ -740,6 +731,25 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           />
         )}
 
+        {/* ─── Meeting Point ─── */}
+        {sp.meeting && (
+          <TourMeetingSection
+            meetingInfo={{
+              pickupAreas: vm.logistics.pickupAreas.map((area) => ({
+                label: area.label,
+                address: area.address,
+              })),
+              meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
+                address: mp.address,
+                instructions: mp.instructions ?? undefined,
+                lat: mp.lat ?? undefined,
+                lng: mp.lng ?? undefined,
+              })),
+            }}
+            uiText={uiText}
+          />
+        )}
+
         {/* ─── Itinerary ─── */}
         {sp.itinerary && (
           <TourItinerarySection
@@ -758,204 +768,26 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           />
         )}
 
-        {/* ─── Package Inclusions ─── */}
-        {sp.packageInclusions && packageToursList.length > 0 && (
-          <section className="border-border mb-10 border-b pb-10">
-            <h3 className="text-foreground mb-4 text-lg font-bold">
-              {uiText('tours_included_in_package', 'Tours included in this combo')}
-            </h3>
-            <div className="flex flex-col gap-3">
-              {packageToursList.map((pt: any) => (
-                <Link
-                  href={`/tours/${pt.slug || pt.id}`}
-                  key={pt.id}
-                  className="border-border hover:bg-muted/30 flex items-center gap-3 rounded-lg border p-3 transition-colors"
-                >
-                  <Image
-                    src={pt.image || pt.mainImage}
-                    alt={pt.title}
-                    className="h-[60px] w-[60px] shrink-0 rounded-md object-cover"
-                    width={60}
-                    height={60}
-                    style={{ objectFit: 'cover' }}
-                    unoptimized
-                  />
-                  <div>
-                    <div className="text-foreground font-semibold">{pt.title}</div>
-                    <span className="text-muted-foreground flex items-center gap-1 text-sm">
-                      <Clock size={14} /> {pt.duration} &bull;{' '}
-                      <span className="line-through">{formatPrice(pt.price || pt.basePrice)}</span>
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* ─── Important Information ─── */}
-        {sp.important && (
+        {(sp.important || sp.guideOptions || sp.audioGuide) && (
           <TourImportantInfoSection
             whatToBring={vm.content.important.whatToBring}
             notAllowed={vm.content.important.notAllowed}
             notSuitableFor={vm.content.important.notSuitableFor}
             knowBeforeYouGo={vm.content.important.knowBeforeYouGo}
+            guideInfo={vm.guideInfo}
+            audioGuide={vm.audioGuide}
             uiText={uiText}
           />
-        )}
-
-        {/* ─── Meeting Point ─── */}
-        {sp.meeting && (
-          <TourMeetingSection
-            meetingInfo={{
-              meetingType: vm.logistics.meetingMode,
-              pickupDetails: vm.logistics.pickupSummary ?? undefined,
-              arrivalGuidance: vm.logistics.arrivalGuidance ?? undefined,
-              pickupTimingNote: vm.logistics.pickupTimingNote ?? undefined,
-              pickupConfirmationNote: vm.logistics.pickupConfirmationNote ?? undefined,
-              dropoffDetails: vm.logistics.dropoffDetails ?? undefined,
-              meetingPointPhotoUrl: vm.logistics.meetingPointPhotoUrl ?? undefined,
-              pickupAreas: vm.logistics.pickupAreas.map((area) => ({
-                label: area.label,
-                address: area.address,
-                note: area.note,
-              })),
-              meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
-                address: mp.address,
-                instructions: mp.instructions ?? undefined,
-                lat: mp.lat ?? undefined,
-                lng: mp.lng ?? undefined,
-              })),
-            }}
-            meetingMapNode={
-              normalizedMeetingPts.length > 0 ? (
-                <MeetingPointMap
-                  points={normalizedMeetingPts
-                    .filter((mp) => mp.lat != null && mp.lng != null)
-                    .map((mp) => ({
-                      address: mp.address,
-                      instructions: mp.instructions ?? undefined,
-                      lat: mp.lat!,
-                      lng: mp.lng!,
-                    }))}
-                />
-              ) : null
-            }
-            uiText={uiText}
-          />
-        )}
-
-        {/* ─── Guide Options ─── */}
-        {sp.guideOptions && (
-          <TourSectionShell
-            id="guide"
-            title={uiText('guide_options', 'Guide options')}
-            icon={<Check size={22} />}
-          >
-            <div className="border-border rounded-lg border p-4">
-              {vm.guideInfo.inPersonType === 'OFFICIAL' && (
-                <div className="mb-4 flex items-center gap-2 rounded-lg bg-[var(--bg-success)] px-4 py-2.5 text-sm font-semibold text-[var(--color-success)]">
-                  <Check size={18} /> {uiText('official_guide', 'Official guide available')}
-                </div>
-              )}
-              {vm.guideInfo.supportedLangs.some((l) => l.inPerson) && (
-                <div className="mb-3">
-                  <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
-                    In-person guide
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {vm.guideInfo.supportedLangs
-                      .filter((l) => l.inPerson)
-                      .map((lang, i) => (
-                        <span
-                          key={i}
-                          className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                        >
-                          {lang.language}
-                        </span>
-                      ))}
-                  </div>
-                </div>
-              )}
-              {vm.guideInfo.supportedLangs.some((l) => l.audio) && (
-                <div className="mb-3">
-                  <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
-                    Audio guide
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {vm.guideInfo.supportedLangs
-                      .filter((l) => l.audio)
-                      .map((lang, i) => (
-                        <span
-                          key={i}
-                          className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                        >
-                          {lang.language}
-                        </span>
-                      ))}
-                  </div>
-                </div>
-              )}
-              {vm.guideInfo.supportedLangs.some((l) => l.written) && (
-                <div>
-                  <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
-                    Written guide
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {vm.guideInfo.supportedLangs
-                      .filter((l) => l.written)
-                      .map((lang, i) => (
-                        <span
-                          key={i}
-                          className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                        >
-                          {lang.language}
-                        </span>
-                      ))}
-                  </div>
-                </div>
-              )}
-              {sp.audioGuide &&
-                (vm.audioGuide.description || vm.audioGuide.languages.length > 0) && (
-                  <div className="border-border mt-4 border-t pt-4">
-                    <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                      <Headphones size={16} className="text-muted-foreground" />
-                      {uiText('audio_guide', 'Audio guide')}
-                    </div>
-                    {vm.audioGuide.description && (
-                      <p className="text-muted-foreground mb-3 text-sm">
-                        {vm.audioGuide.description}
-                      </p>
-                    )}
-                    {vm.audioGuide.languages.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {vm.audioGuide.languages.map((lang, i) => (
-                          <span
-                            key={i}
-                            className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
-                          >
-                            {lang}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-            </div>
-          </TourSectionShell>
         )}
 
         {/* ─── FAQs & Policies ─── */}
         {sp.faqs && (
-          <TourSectionShell
-            id="faqs"
-            title={uiText('faqs_policies', 'FAQs & policies')}
-            icon={<Info size={22} />}
-          >
-            <div className="border-border bg-card overflow-hidden rounded-lg border">
+          <TourSectionShell id="faqs" title={uiText('faqs', 'FAQs')}>
+            <div className="border-border border-t">
               {vm.policyFaqs.map((item) => (
-                <div key={item.q} className="border-border border-b p-4 last:border-b-0">
-                  <div className="text-foreground mb-1 text-sm font-black">{item.q}</div>
+                <div key={item.q} className="border-border border-b py-5">
+                  <h3 className="text-foreground m-0 mb-2 text-base font-black">{item.q}</h3>
                   <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
                 </div>
               ))}
@@ -964,7 +796,16 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         )}
       </TourPdpLayout>
 
-      {/* ─── Phase 4: Reviews Section ─── */}
+      {/* ─── Similar Experiences ─── */}
+      <TourSimilarExperiencesSection
+        allTours={allTours}
+        currentId={vm.identity.id}
+        currentCategory={vm.identity.categoryName || ''}
+        currentLocation={vm.identity.locationName || ''}
+        t={t}
+      />
+
+      {/* ─── Reviews Section ─── */}
       <TourReviewsSection
         reviews={reviews.rawReviews}
         reviewCount={vm.trust.reviewCount}
@@ -975,15 +816,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         onOpenImages={(imgs, i) => reviews.openReviewImages(imgs, i)}
         onLoadMore={reviews.refreshRawReviews}
         onReviewSubmitted={reviews.refreshRawReviews}
-      />
-
-      {/* ─── Phase 4: Similar Experiences ─── */}
-      <TourSimilarExperiencesSection
-        allTours={allTours}
-        currentId={vm.identity.id}
-        currentCategory={vm.identity.categoryName || ''}
-        currentLocation={vm.identity.locationName || ''}
-        t={t}
       />
 
       {/* ─── Mobile Sticky Bottom Bar ─── */}

@@ -59,7 +59,7 @@ export function TourMediaGallery({ media, title, uiText }: TourMediaGalleryProps
 
   return (
     <>
-      <section className="mb-5 overflow-hidden rounded-lg">
+      <section className="mb-8 overflow-hidden rounded-lg">
         {/* Mobile swipeable strip */}
         <div className="flex gap-3 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
           {hasVerticalVideo ? (

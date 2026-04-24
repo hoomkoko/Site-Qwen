@@ -59,7 +59,10 @@ export function TourPageHeader({
   return (
     <>
       {/*  Breadcrumbs  */}
-      <nav className="text-muted-foreground mb-3 flex flex-wrap items-center gap-1 text-xs">
+      <nav
+        aria-label="Breadcrumb"
+        className="tour-pdp-breadcrumb text-muted-foreground mb-5 flex flex-wrap items-center gap-1.5 text-xs"
+      >
         <Link href="/" className="hover:text-foreground">
           {uiText('home', 'Home')}
         </Link>
@@ -78,7 +81,7 @@ export function TourPageHeader({
       </nav>
 
       {/*  Headline Value Block  */}
-      <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="max-w-4xl">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {trust.badges.length > 0 && (
@@ -94,11 +97,6 @@ export function TourPageHeader({
           <h1 className="text-foreground m-0 text-2xl leading-tight font-black md:text-4xl">
             {identity.title}
           </h1>
-          {identity.subtitle && (
-            <p className="text-muted-foreground m-0 mt-2 max-w-3xl text-base">
-              {identity.subtitle}
-            </p>
-          )}
           <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {trust.rating > 0 && (
               <span className="text-foreground flex items-center gap-1.5 font-semibold">

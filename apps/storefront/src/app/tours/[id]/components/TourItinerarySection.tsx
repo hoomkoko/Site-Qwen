@@ -38,7 +38,7 @@ export function TourItinerarySection({
 
   return (
     <TourSectionShell id="itinerary" title={uiText('itinerary', 'Itinerary')}>
-      <div className="grid gap-5 md:grid-cols-[minmax(0,0.9fr)_minmax(280px,1fr)] md:items-start">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,0.9fr)_minmax(280px,1fr)] md:items-start">
         {/* Left: vertical timeline */}
         <div ref={itineraryRef} className="relative order-2 w-full pl-8 md:order-1">
           {/* Vertical connector line */}
@@ -55,7 +55,7 @@ export function TourItinerarySection({
               </span>
               <h4 className="text-foreground m-0 text-base font-black">{step.title}</h4>
               {step.description && (
-                <p className="text-muted-foreground mt-2 mb-0 line-clamp-5 text-sm">
+                <p className="text-muted-foreground mt-2 mb-0 text-sm leading-relaxed">
                   {step.description}
                 </p>
               )}
@@ -103,7 +103,7 @@ export function TourItinerarySection({
             <div className="absolute inset-0 z-10 flex items-center justify-center">
               <div className="bg-background/90 max-w-[280px] rounded-lg p-5 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">
                 <Map size={40} className="text-marine mx-auto mb-2" />
-                <p className="text-foreground m-0 text-sm font-bold">Route map</p>
+                <p className="text-foreground m-0 text-sm font-bold">Interactive Map</p>
                 <p className="text-muted-foreground mt-1 mb-0 text-xs">
                   Stops are plotted from the operator itinerary.
                 </p>

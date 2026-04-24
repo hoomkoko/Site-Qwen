@@ -47,7 +47,7 @@ export function TourReviewsSection({
               Guest feedback
             </p>
             <h2 id="reviews-heading" className="text-foreground m-0 text-2xl font-black">
-              {uiText('reviews_title', 'Customer reviews')}
+              {uiText('customer_reviews', 'Customer reviews')}
               <span className="text-muted-foreground ml-2 text-lg font-semibold">
                 ({reviewCount})
               </span>

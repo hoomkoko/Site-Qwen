@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Star } from 'lucide-react';
 import { humanizeLabel } from './pdpUtils';
 import { TourSectionShell } from './TourSectionShell';
 
@@ -14,21 +13,14 @@ export function TourHighlightsSection({ highlights, uiText }: TourHighlightsSect
   if (!highlights.length) return null;
 
   return (
-    <TourSectionShell
-      id="highlights"
-      title={uiText('highlights', 'Highlights')}
-      icon={<Star size={22} />}
-    >
-      <div className="flex flex-col gap-3">
+    <TourSectionShell id="highlights" title={uiText('highlights', 'Highlights')}>
+      <ul className="m-0 list-disc space-y-1.5 pl-5">
         {highlights.map((h, i) => (
-          <div key={i} className="flex items-start gap-3">
-            <div className="bg-marine/10 text-marine inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-              {i + 1}
-            </div>
-            <span className="text-foreground line-clamp-3">{humanizeLabel(h)}</span>
-          </div>
+          <li key={i} className="text-foreground text-base leading-relaxed">
+            {humanizeLabel(h)}
+          </li>
         ))}
-      </div>
+      </ul>
     </TourSectionShell>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Info, Backpack, Ban, AlertCircle } from 'lucide-react';
+import { Backpack, Ban, AlertCircle, Check, Headphones } from 'lucide-react';
 import { humanizeLabel } from './pdpUtils';
 import { TourSectionShell } from './TourSectionShell';
 
@@ -10,6 +10,20 @@ interface TourImportantInfoSectionProps {
   notAllowed: string[];
   notSuitableFor: string[];
   knowBeforeYouGo: string[];
+  guideInfo?: {
+    inPersonType: string | null;
+    supportedLangs: {
+      language: string;
+      inPerson: boolean;
+      audio: boolean;
+      written: boolean;
+    }[];
+  };
+  audioGuide?: {
+    enabled: boolean;
+    description: string | null;
+    languages: string[];
+  };
   uiText: (key: string, fallback: string) => string;
 }
 
@@ -24,13 +38,13 @@ function InfoGroup({ title, items, dotColor, icon }: InfoGroupProps) {
   if (!items.length) return null;
   return (
     <div>
-      <h4 className="text-foreground mb-3 flex items-center gap-2 text-sm font-bold">
+      <h3 className="text-foreground m-0 mb-3 flex items-center gap-2 text-sm font-bold">
         {icon}
         {title}
-      </h4>
+      </h3>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {items.map((item, i) => (
-          <li key={i} className="text-body flex items-start gap-2.5 text-sm">
+          <li key={i} className="text-body flex items-start gap-2.5 text-sm leading-relaxed">
             <span
               className="mt-[0.35rem] h-2 w-2 shrink-0 rounded-full"
               style={{ background: dotColor }}
@@ -48,25 +62,28 @@ export function TourImportantInfoSection({
   notAllowed,
   notSuitableFor,
   knowBeforeYouGo,
+  guideInfo,
+  audioGuide,
   uiText,
 }: TourImportantInfoSectionProps) {
+  const hasGuideInfo = Boolean(
+    guideInfo?.supportedLangs.some((lang) => lang.inPerson || lang.audio || lang.written) ||
+    guideInfo?.inPersonType ||
+    (audioGuide?.enabled && (audioGuide.description || audioGuide.languages.length > 0))
+  );
   const hasContent =
     whatToBring.length > 0 ||
     notAllowed.length > 0 ||
     notSuitableFor.length > 0 ||
-    knowBeforeYouGo.length > 0;
+    knowBeforeYouGo.length > 0 ||
+    hasGuideInfo;
 
   if (!hasContent) return null;
 
   const hasTopGrid = whatToBring.length > 0 || notAllowed.length > 0 || notSuitableFor.length > 0;
 
   return (
-    <TourSectionShell
-      id="important-info"
-      title={uiText('important_info', 'Important information')}
-      icon={<Info size={22} />}
-      tone="soft"
-    >
+    <TourSectionShell id="important-info" title={uiText('important_info', 'Important info')}>
       {hasTopGrid && (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <InfoGroup
@@ -92,12 +109,15 @@ export function TourImportantInfoSection({
 
       {knowBeforeYouGo.length > 0 && (
         <div className={hasTopGrid ? 'border-border mt-6 border-t pt-6' : ''}>
-          <h4 className="text-foreground mb-3 text-sm font-bold">
+          <h3 className="text-foreground m-0 mb-3 text-sm font-bold">
             {uiText('know_before_you_go', 'Know before you go')}
-          </h4>
+          </h3>
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {knowBeforeYouGo.map((item, i) => (
-              <li key={i} className="text-muted-foreground flex items-start gap-2.5 text-sm">
+              <li
+                key={i}
+                className="text-muted-foreground flex items-start gap-2.5 text-sm leading-relaxed"
+              >
                 <span className="mt-[0.35rem] h-2 w-2 shrink-0 rounded-full bg-[var(--border-strong)]" />
                 {humanizeLabel(item)}
               </li>
@@ -105,6 +125,95 @@ export function TourImportantInfoSection({
           </ul>
         </div>
       )}
+
+      {hasGuideInfo && (
+        <div
+          className={
+            hasTopGrid || knowBeforeYouGo.length > 0 ? 'border-border mt-6 border-t pt-6' : ''
+          }
+        >
+          <h3 className="text-foreground m-0 mb-3 text-sm font-bold">
+            {uiText('guide_options', 'Guide options')}
+          </h3>
+          {guideInfo?.inPersonType === 'OFFICIAL' ? (
+            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-[var(--color-success)]">
+              <Check size={17} /> {uiText('official_guide', 'Official guide available')}
+            </div>
+          ) : null}
+          {guideInfo?.inPersonType && guideInfo.inPersonType !== 'OFFICIAL' ? (
+            <p className="text-muted-foreground m-0 mb-4 text-sm leading-relaxed">
+              {humanizeLabel(guideInfo.inPersonType)}
+            </p>
+          ) : null}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <GuideLanguageGroup
+              title={uiText('in_person_guide', 'In-person guide')}
+              languages={guideInfo?.supportedLangs.filter((lang) => lang.inPerson) ?? []}
+            />
+            <GuideLanguageGroup
+              title={uiText('audio_guide', 'Audio guide')}
+              languages={guideInfo?.supportedLangs.filter((lang) => lang.audio) ?? []}
+            />
+            <GuideLanguageGroup
+              title={uiText('written_guide', 'Written guide')}
+              languages={guideInfo?.supportedLangs.filter((lang) => lang.written) ?? []}
+            />
+          </div>
+
+          {audioGuide?.enabled && (audioGuide.description || audioGuide.languages.length > 0) ? (
+            <div className="border-border mt-5 border-t pt-5">
+              <div className="text-foreground mb-2 flex items-center gap-2 text-sm font-semibold">
+                <Headphones size={16} className="text-marine" />
+                {uiText('audio_guide_details', 'Audio guide details')}
+              </div>
+              {audioGuide.description ? (
+                <p className="text-muted-foreground m-0 mb-3 text-sm leading-relaxed">
+                  {audioGuide.description}
+                </p>
+              ) : null}
+              {audioGuide.languages.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {audioGuide.languages.map((lang) => (
+                    <span
+                      key={lang}
+                      className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+                    >
+                      {lang}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      )}
     </TourSectionShell>
+  );
+}
+
+function GuideLanguageGroup({
+  title,
+  languages,
+}: {
+  title: string;
+  languages: { language: string }[];
+}) {
+  if (!languages.length) return null;
+  return (
+    <div>
+      <div className="text-muted-foreground mb-2 text-xs font-bold tracking-wide uppercase">
+        {title}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {languages.map((lang) => (
+          <span
+            key={`${title}-${lang.language}`}
+            className="bg-marine/10 text-marine rounded-full px-3 py-1 text-xs font-semibold"
+          >
+            {lang.language}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

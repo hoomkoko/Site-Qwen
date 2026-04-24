@@ -312,7 +312,24 @@
 }
 
 .tour-pdp-shell {
+  padding-top: calc(
+    1.75rem +
+      max(
+        0px,
+        calc(
+          var(--header-offset, var(--site-header-offset, 80px)) - var(--site-header-offset, 80px)
+        )
+      )
+  );
   padding-bottom: 1.5rem;
+}
+
+.tour-pdp-section {
+  scroll-margin-top: calc(var(--header-offset, var(--site-header-offset, 80px)) + 1rem);
+}
+
+.tour-pdp-breadcrumb {
+  line-height: 1.5;
 }
 
 /* Mobile sticky bottom bar — hidden on desktop */
@@ -396,6 +413,7 @@
   }
 
   .tour-pdp-shell {
+    padding-top: calc(var(--header-offset-mobile, var(--header-offset, 7rem)) + 1.25rem);
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 
