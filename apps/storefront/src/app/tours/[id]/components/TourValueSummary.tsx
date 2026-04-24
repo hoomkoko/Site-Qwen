@@ -3,108 +3,112 @@
 import React from 'react';
 import {
   BadgeCheck,
-  CalendarDays,
-  CheckCircle2,
-  Languages,
-  MapPin,
+  CalendarCheck,
+  Clock3,
+  CreditCard,
+  Headphones,
   ShieldCheck,
-  Timer,
-  Users,
 } from 'lucide-react';
-import { TourSectionShell } from './TourSectionShell';
-import type { PdpSummary, TourOptionViewModel } from '../lib/pdp-view-model';
+import type { PdpAudioGuide, PdpSummary, TourOptionViewModel } from '../lib/pdp-view-model';
 
 interface TourValueSummaryProps {
   summary: PdpSummary;
   activeOption: TourOptionViewModel | null;
+  audioGuide?: PdpAudioGuide;
   uiText: (key: string, fallback: string) => string;
 }
 
-type ValueFactRow = { icon: React.ReactElement; label: string; value: string };
+type ValueFactRow = {
+  icon: React.ReactElement;
+  label: string;
+  value?: string | null;
+};
 
-export function TourValueSummary({ summary, activeOption, uiText }: TourValueSummaryProps) {
+export function TourValueSummary({
+  summary,
+  activeOption,
+  audioGuide,
+  uiText,
+}: TourValueSummaryProps) {
   const languageValue = activeOption?.languages.length
     ? activeOption.languages.join(', ')
     : summary.guideLabel;
-  const logisticsValue = activeOption?.logisticsSummary || summary.pickupLabel;
+  const audioGuideValue =
+    audioGuide?.enabled && audioGuide.languages.length > 0 ? audioGuide.languages.join(', ') : null;
 
   const factRows: ValueFactRow[] = [
     summary.cancellationLabel
       ? {
-          icon: <ShieldCheck size={18} />,
+          icon: <CalendarCheck size={26} strokeWidth={2.2} />,
           label: uiText('free_cancellation', 'Free cancellation'),
           value: summary.cancellationLabel,
         }
       : null,
+    summary.reserveNowPayLater || activeOption?.reserveNowPay
+      ? {
+          icon: <CreditCard size={26} strokeWidth={2.2} />,
+          label: uiText('reserve_now_pay_later_title', 'Reserve now & pay later'),
+          value: uiText(
+            'reserve_now_pay_later_description',
+            'Keep your travel plans flexible - book your spot and pay nothing today.'
+          ),
+        }
+      : null,
     summary.durationLabel
       ? {
-          icon: <Timer size={17} />,
-          label: uiText('duration', 'Duration'),
-          value: summary.durationLabel,
-        }
-      : null,
-    summary.ticketTypeLabel
-      ? {
-          icon: <CalendarDays size={17} />,
-          label: uiText('ticket_type', 'Ticket type'),
-          value: summary.ticketTypeLabel,
-        }
-      : null,
-    languageValue
-      ? {
-          icon: <Languages size={17} />,
-          label: uiText('guide_language', 'Guide language'),
-          value: languageValue,
-        }
-      : null,
-    logisticsValue
-      ? {
-          icon: <MapPin size={17} />,
-          label: uiText('meeting_pickup', 'Meeting & pickup'),
-          value: logisticsValue,
-        }
-      : null,
-    activeOption?.capacitySummary
-      ? { icon: <Users size={17} />, label: 'Capacity', value: activeOption.capacitySummary }
-      : null,
-    summary.confirmationLabel
-      ? {
-          icon: <CheckCircle2 size={17} />,
-          label: uiText('confirmation', 'Confirmation'),
-          value: summary.confirmationLabel,
+          icon: <Clock3 size={26} strokeWidth={2.2} />,
+          label: summary.durationLabel,
+          value: uiText(
+            'check_availability_starting_times',
+            'Check availability to see starting times'
+          ),
         }
       : null,
     activeOption?.skipTheLineLabel
       ? {
-          icon: <BadgeCheck size={17} />,
-          label: uiText('skip_the_line', 'Skip the line'),
-          value: activeOption.skipTheLineLabel,
+          icon: <BadgeCheck size={26} strokeWidth={2.2} />,
+          label: activeOption.skipTheLineLabel,
         }
       : null,
+    audioGuide?.enabled
+      ? {
+          icon: <Headphones size={26} strokeWidth={2.2} />,
+          label: uiText('audio_guide_included', 'Audio guide included'),
+          value: audioGuideValue || languageValue,
+        }
+      : languageValue
+        ? {
+            icon: <ShieldCheck size={26} strokeWidth={2.2} />,
+            label: uiText('guide_language', 'Guide language'),
+            value: languageValue,
+          }
+        : null,
   ].filter((item): item is ValueFactRow => Boolean(item));
 
   if (factRows.length === 0) return null;
-  const visibleRows = factRows.slice(0, 6);
 
   return (
-    <TourSectionShell
-      id="overview"
-      title={uiText('about_this_activity', 'About this activity')}
-      density="tight"
-    >
-      <div className="grid max-w-[760px] gap-5">
-        {visibleRows.map((row) => (
-          <div key={`${row.label}-${row.value}`} className="flex items-start gap-3">
+    <section id="overview" className="tour-pdp-section py-7">
+      <h2 className="text-foreground m-0 mb-6 text-2xl leading-tight font-black">
+        {uiText('about_this_activity', 'About this activity')}
+      </h2>
+      <div className="grid max-w-[900px] gap-7">
+        {factRows.map((row) => (
+          <div key={`${row.label}-${row.value ?? ''}`} className="flex items-start gap-4">
             <span className="text-foreground mt-0.5 shrink-0">{row.icon}</span>
             <span className="min-w-0">
-              <span className="text-foreground block text-sm font-black">{row.label}</span>
-              <span className="text-muted-foreground mt-0.5 block text-sm leading-relaxed">
-                {row.value}
+              <span className="text-foreground block text-lg leading-snug font-black">
+                {row.label}
               </span>
+              {row.value ? (
+                <span className="text-muted-foreground mt-1 block text-base leading-relaxed">
+                  {row.value}
+                </span>
+              ) : null}
             </span>
           </div>
         ))}
       </div>
-    </TourSectionShell>
+    </section>
   );
 }

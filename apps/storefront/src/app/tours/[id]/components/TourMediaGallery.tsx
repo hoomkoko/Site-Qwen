@@ -55,7 +55,6 @@ export function TourMediaGallery({ media, title, uiText, className = '' }: TourM
   };
 
   const hasVerticalVideo = Boolean(media.verticalVideo);
-  const showVideoRail = hasVerticalVideo && gallery.length === 0;
 
   if (gallery.length === 0 && !hasVerticalVideo) return null;
 
@@ -64,7 +63,7 @@ export function TourMediaGallery({ media, title, uiText, className = '' }: TourM
       <section className={`gyg-media-gallery overflow-hidden rounded-xl ${className}`}>
         {/* Mobile swipeable strip */}
         <div className="flex gap-2 overflow-x-auto pb-2 md:hidden" {...gallerySwipe}>
-          {showVideoRail ? (
+          {hasVerticalVideo ? (
             <div className="h-60 w-[46vw] min-w-[168px] shrink-0 overflow-hidden rounded-lg">
               <VerticalVideoRail videoUrl={media.verticalVideo} title={title} uiText={uiText} />
             </div>
@@ -88,14 +87,14 @@ export function TourMediaGallery({ media, title, uiText, className = '' }: TourM
 
         {/* Desktop GYG-style grid: hero left + 2×2 thumbnails right */}
         <div
-          className="hidden gap-1.5 overflow-hidden rounded-xl md:grid md:h-[318px] lg:h-[330px] xl:h-[340px]"
+          className="hidden gap-1.5 overflow-hidden rounded-lg md:grid md:h-[320px] lg:h-[388px]"
           style={{
-            gridTemplateColumns: showVideoRail
+            gridTemplateColumns: hasVerticalVideo
               ? 'clamp(168px, 18vw, 236px) minmax(0, 1fr)'
               : 'minmax(0, 1fr)',
           }}
         >
-          {showVideoRail ? (
+          {hasVerticalVideo ? (
             <VerticalVideoRail videoUrl={media.verticalVideo} title={title} uiText={uiText} />
           ) : null}
 

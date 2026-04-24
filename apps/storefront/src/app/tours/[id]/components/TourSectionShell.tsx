@@ -77,7 +77,7 @@ function SectionHeader({
   return (
     <div className="flex items-start justify-between gap-4 md:pr-2">
       <div className="min-w-0">
-        <h2 className="text-foreground m-0 flex items-center gap-2 text-lg leading-tight font-black">
+        <h2 className="text-foreground m-0 flex items-center gap-2 text-2xl leading-tight font-black">
           {icon ? <span className="text-marine shrink-0">{icon}</span> : null}
           {title}
         </h2>

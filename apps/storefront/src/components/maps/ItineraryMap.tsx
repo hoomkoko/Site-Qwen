@@ -43,7 +43,7 @@ export default function ItineraryMap({ stops, onLoad }: Props) {
         title: stop.title,
         info: stop.info ?? stop.description,
         glyph: String(index + 1),
-        color: stop.type === 'pin-start' || index === 0 ? '#ff5a5f' : '#c56161',
+        color: stop.type === 'pin-start' || index === 0 ? '#ff5a3d' : '#123456',
       })),
     [adjustedStops]
   );

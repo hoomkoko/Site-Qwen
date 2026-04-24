@@ -638,48 +638,54 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     />
   );
 
-  const optionsSection = hasSelectableOptions ? (
-    <TourOptionsSection
-      vm={vm}
-      options={tourOptions}
-      counts={booking.counts}
-      selectedTime={booking.selectedTime}
-      selectedLanguage={booking.selectedLang}
-      formatPrice={formatPrice}
-      availabilityChecked={availabilityChecked}
-      optionAvailability={activeDateOptionAvailability}
-      selectedOptionId={booking.activeOption?.id ?? null}
-      selectedDate={bookDate}
-      onSelectOption={(id) => {
-        selectOptionForPdp(id);
-      }}
-      onSelectTime={(id, time) => {
-        selectOptionForPdp(id, time);
-      }}
-      onAddToCart={(id) => {
-        selectOptionForPdp(id);
-        const idx = tourOptions.findIndex((o) => o.id === id);
-        if (idx !== -1) {
-          void handleBookingForOption(idx);
-        }
-      }}
-      onBookNow={(id) => {
-        selectOptionForPdp(id);
-        const idx = tourOptions.findIndex((o) => o.id === id);
-        if (idx !== -1) {
-          void handleBookingForOption(idx).then((success) => {
-            if (success) router.push('/checkout');
-          });
-        }
-      }}
-    />
-  ) : null;
+  const optionsSection =
+    hasSelectableOptions && availabilityChecked ? (
+      <TourOptionsSection
+        vm={vm}
+        options={tourOptions}
+        counts={booking.counts}
+        selectedTime={booking.selectedTime}
+        selectedLanguage={booking.selectedLang}
+        formatPrice={formatPrice}
+        availabilityChecked={availabilityChecked}
+        optionAvailability={activeDateOptionAvailability}
+        selectedOptionId={booking.activeOption?.id ?? null}
+        selectedDate={bookDate}
+        onSelectOption={(id) => {
+          selectOptionForPdp(id);
+        }}
+        onSelectTime={(id, time) => {
+          selectOptionForPdp(id, time);
+        }}
+        onAddToCart={(id) => {
+          selectOptionForPdp(id);
+          const idx = tourOptions.findIndex((o) => o.id === id);
+          if (idx !== -1) {
+            void handleBookingForOption(idx);
+          }
+        }}
+        onBookNow={(id) => {
+          selectOptionForPdp(id);
+          const idx = tourOptions.findIndex((o) => o.id === id);
+          if (idx !== -1) {
+            void handleBookingForOption(idx).then((success) => {
+              if (success) router.push('/checkout');
+            });
+          }
+        }}
+      />
+    ) : null;
 
   const editorialSections = (
     <>
       <TourShortDescriptionSection description={vm.identity.subtitle} />
 
-      <TourValueSummary summary={vm.summary} activeOption={booking.activeOption} uiText={uiText} />
+      <TourValueSummary
+        summary={vm.summary}
+        activeOption={booking.activeOption}
+        audioGuide={vm.audioGuide}
+        uiText={uiText}
+      />
 
       {sp.itinerary && (
         <TourItinerarySection
@@ -721,19 +727,56 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         />
       )}
 
-      {sp.meeting && (
+      {(sp.meeting ||
+        tourOptions.some(
+          (option) =>
+            option.meetingPoint ||
+            option.meetingAddresses.length > 0 ||
+            option.pickupAreas.some((area) => area.address)
+        )) && (
         <TourMeetingSection
           meetingInfo={{
-            pickupAreas: vm.logistics.pickupAreas.map((area) => ({
-              label: area.label,
-              address: area.address,
-            })),
-            meetingPoints: vm.logistics.meetingPoints.map((mp) => ({
-              address: mp.address,
-              instructions: mp.instructions ?? undefined,
-              lat: mp.lat ?? undefined,
-              lng: mp.lng ?? undefined,
-            })),
+            pickupAreas: [
+              ...vm.logistics.pickupAreas.map((area) => ({
+                label: area.label,
+                address: area.address,
+              })),
+              ...tourOptions.flatMap((option) =>
+                option.pickupAreas.map((area) => ({
+                  label: area.label || option.title,
+                  address: area.address,
+                }))
+              ),
+            ],
+            meetingPoints: [
+              ...vm.logistics.meetingPoints.map((mp) => ({
+                title: null,
+                address: mp.address,
+                instructions: mp.instructions ?? undefined,
+                lat: mp.lat ?? undefined,
+                lng: mp.lng ?? undefined,
+              })),
+              ...tourOptions.flatMap((option) => [
+                ...option.meetingAddresses.map((mp) => ({
+                  title: option.title,
+                  address: mp.address,
+                  instructions: mp.instructions ?? undefined,
+                  lat: mp.lat ?? undefined,
+                  lng: mp.lng ?? undefined,
+                })),
+                ...(option.meetingPoint
+                  ? [
+                      {
+                        title: option.title,
+                        address: option.meetingPoint,
+                        instructions: undefined,
+                        lat: undefined,
+                        lng: undefined,
+                      },
+                    ]
+                  : []),
+              ]),
+            ],
           }}
           uiText={uiText}
         />
@@ -799,7 +842,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
           <TourPdpLayout sidebar={bookingSidebar} className="gyg-pdp-layout--with-options">
             {optionsSection}
           </TourPdpLayout>
-          <div className="gyg-editorial-flow lg:max-w-[760px]">{editorialSections}</div>
+          <div className="gyg-editorial-flow">{editorialSections}</div>
         </>
       ) : (
         <TourPdpLayout sidebar={bookingSidebar} className="gyg-pdp-layout--no-options">
@@ -812,9 +855,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         </TourPdpLayout>
       )}
 
-      {!hasSelectableOptions ? (
-        <div className="gyg-editorial-flow lg:max-w-[760px]">{editorialSections}</div>
-      ) : null}
+      {!hasSelectableOptions ? <div className="gyg-editorial-flow">{editorialSections}</div> : null}
 
       {/* Similar experiences */}
       <TourSimilarExperiencesSection

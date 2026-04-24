@@ -5,6 +5,7 @@ import { MapPin } from 'lucide-react';
 import { TourSectionShell } from './TourSectionShell';
 
 interface MeetingPoint {
+  title?: string | null;
   address: string;
   instructions?: string;
   lat?: number;
@@ -32,7 +33,7 @@ export function TourMeetingSection({ meetingInfo, uiText }: TourMeetingSectionPr
   const locations = [
     ...(meetingInfo.meetingPoints ?? []).map((point, index) => ({
       key: `meeting-${index}-${point.address}`,
-      title: null,
+      title: point.title ?? null,
       address: point.address,
       lat: point.lat,
       lng: point.lng,
@@ -46,7 +47,12 @@ export function TourMeetingSection({ meetingInfo, uiText }: TourMeetingSectionPr
         lat: undefined,
         lng: undefined,
       })),
-  ].filter((location) => location.address);
+  ]
+    .filter((location) => location.address)
+    .filter((location, index, all) => {
+      const normalized = normalizeAddress(location.address);
+      return all.findIndex((entry) => normalizeAddress(entry.address) === normalized) === index;
+    });
 
   if (!locations.length) return null;
 
@@ -84,4 +90,8 @@ export function TourMeetingSection({ meetingInfo, uiText }: TourMeetingSectionPr
 function buildGoogleMapsUrl(address: string, lat?: number, lng?: number) {
   const query = lat != null && lng != null ? `${lat},${lng}` : address;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function normalizeAddress(address: string) {
+  return address.toLowerCase().replace(/\s+/g, ' ').trim();
 }

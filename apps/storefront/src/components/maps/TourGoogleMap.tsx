@@ -31,6 +31,22 @@ function isValidPin(pin: TourMapPin) {
   return Number.isFinite(pin.lat) && Number.isFinite(pin.lng) && (pin.lat !== 0 || pin.lng !== 0);
 }
 
+function createMapPinIcon(color: string): google.maps.Icon {
+  const svg = `
+    <svg width="44" height="54" viewBox="0 0 44 54" xmlns="http://www.w3.org/2000/svg">
+      <path d="M22 52C22 52 39 32.5 39 19.5C39 9.835 31.389 2 22 2C12.611 2 5 9.835 5 19.5C5 32.5 22 52 22 52Z" fill="${color}" stroke="white" stroke-width="4"/>
+      <circle cx="22" cy="19.5" r="7" fill="white" fill-opacity=".95"/>
+    </svg>
+  `;
+
+  return {
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+    scaledSize: new google.maps.Size(44, 54),
+    anchor: new google.maps.Point(22, 52),
+    labelOrigin: new google.maps.Point(22, 20),
+  };
+}
+
 function MapSkeleton() {
   return (
     <div className="flex h-full min-h-[240px] w-full items-center justify-center bg-slate-100 text-sm text-slate-500">
@@ -136,19 +152,14 @@ function TourGoogleMapCanvas({
             pin.glyph
               ? {
                   text: pin.glyph,
-                  color: '#fff',
+                  color: pin.color ?? '#0f766e',
                   fontWeight: '700',
                   fontSize: '13px',
                 }
               : undefined
           }
           icon={{
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 17,
-            fillColor: pin.color ?? '#0f766e',
-            fillOpacity: 1,
-            strokeColor: '#fff',
-            strokeWeight: 3,
+            ...createMapPinIcon(pin.color ?? '#0f766e'),
           }}
           onClick={() => setActivePinIndex(index)}
         />

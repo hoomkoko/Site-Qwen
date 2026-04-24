@@ -20,38 +20,25 @@ export function TourIncludesExcludesSection({
 
   return (
     <TourSectionShell id="includes" title={uiText('includes', 'Includes')}>
-      <div className="grid max-w-[760px] gap-5">
-        {inclusions.length > 0 ? (
-          <div>
-            <div className="grid gap-2">
-              {inclusions.map((item, i) => (
-                <div
-                  key={`included-${i}`}
-                  className="text-foreground flex items-start gap-3 text-sm leading-relaxed"
-                >
-                  <Check size={16} className="mt-0.5 shrink-0 text-[var(--color-success)]" />
-                  <span>{humanizeLabel(item)}</span>
-                </div>
-              ))}
-            </div>
+      <div className="grid max-w-[900px] gap-1.5">
+        {inclusions.map((item, i) => (
+          <div
+            key={`included-${i}`}
+            className="text-foreground flex items-start gap-3 text-lg leading-snug font-semibold"
+          >
+            <Check size={18} className="mt-1 shrink-0 text-[var(--color-success)]" />
+            <span>{humanizeLabel(item)}</span>
           </div>
-        ) : null}
-        {exclusions.length > 0 ? (
-          <div>
-            <h3 className="text-foreground m-0 mb-3 text-sm font-black">Not included</h3>
-            <div className="grid gap-2">
-              {exclusions.map((item, i) => (
-                <div
-                  key={`excluded-${i}`}
-                  className="text-foreground flex items-start gap-3 text-sm leading-relaxed"
-                >
-                  <X size={16} className="mt-0.5 shrink-0 text-[var(--color-error)]" />
-                  <span>{humanizeLabel(item)}</span>
-                </div>
-              ))}
-            </div>
+        ))}
+        {exclusions.map((item, i) => (
+          <div
+            key={`excluded-${i}`}
+            className="text-foreground flex items-start gap-3 text-lg leading-snug font-semibold"
+          >
+            <X size={18} className="mt-1 shrink-0 text-[var(--color-error)]" />
+            <span>{humanizeLabel(item)}</span>
           </div>
-        ) : null}
+        ))}
       </div>
     </TourSectionShell>
   );
