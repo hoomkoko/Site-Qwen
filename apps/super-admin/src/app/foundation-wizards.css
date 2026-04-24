@@ -685,6 +685,99 @@
   color: var(--text-primary);
 }
 
+.ts-availability-entry {
+  display: grid;
+  max-width: 760px;
+  gap: 34px;
+}
+
+.ts-availability-entry-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ts-availability-entry-title h3,
+.ts-entry-choice-group h4 {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.ts-availability-entry-title h3 {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.ts-availability-entry-title span {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ts-availability-entry > p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 1.75rem;
+  line-height: 1.35;
+}
+
+.ts-entry-choice-group {
+  display: grid;
+  gap: 16px;
+}
+
+.ts-entry-choice-group h4 {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.ts-entry-choice {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  max-width: 100%;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.ts-entry-choice input {
+  width: 34px;
+  height: 34px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.ts-entry-choice span {
+  display: grid;
+  gap: 8px;
+}
+
+.ts-entry-choice strong {
+  color: var(--text-primary);
+  font-size: 1.85rem;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.ts-entry-choice small {
+  color: var(--text-secondary);
+  font-size: 1.12rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
 .ts-pricing-category-panel,
 .ts-pricing-category-workspace,
 .ts-category-price-editor,
@@ -786,8 +879,37 @@
 
 .ts-age-range-controls input,
 .ts-tier-party-size input {
+  width: 100%;
   min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
   text-align: center;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.ts-age-range-controls input:hover,
+.ts-tier-party-size input:hover,
+.ts-money-input input:hover,
+.ts-add-pricing-category select:hover {
+  border-color: var(--color-border-strong);
+}
+
+.ts-age-range-controls input:focus,
+.ts-tier-party-size input:focus,
+.ts-money-input input:focus,
+.ts-add-pricing-category select:focus {
+  border-color: rgba(59, 130, 246, 0.44);
+  background: #ffffff;
+  box-shadow: var(--focus-ring);
 }
 
 .ts-pricing-category-advanced {
@@ -835,6 +957,21 @@
 
 .ts-add-pricing-category select {
   width: min(280px, 100%);
+  min-height: 42px;
+  padding: 0 36px 0 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--text-subtle) 50%) calc(100% - 18px) 50% / 6px 6px
+      no-repeat,
+    linear-gradient(135deg, var(--text-subtle) 50%, transparent 50%) calc(100% - 13px) 50% / 6px 6px
+      no-repeat,
+    #ffffff;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .ts-price-editor-heading {
@@ -857,9 +994,7 @@
 
 .ts-tier-price-grid {
   display: grid;
-  grid-template-columns:
-    minmax(150px, 0.8fr) minmax(150px, 1fr) minmax(130px, 1fr) minmax(150px, 1fr)
-    auto;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(150px, 1fr) auto;
   gap: 10px 12px;
   align-items: center;
 }
@@ -884,6 +1019,23 @@
 
 .ts-money-input {
   grid-template-columns: auto minmax(0, 1fr);
+}
+
+.ts-money-input input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
 }
 
 .ts-money-input span {
@@ -912,6 +1064,48 @@
 
   .ts-tier-price-grid > span {
     display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .ts-availability-entry {
+    gap: 26px;
+  }
+
+  .ts-availability-entry-title h3 {
+    font-size: 2.2rem;
+  }
+
+  .ts-availability-entry-title span {
+    width: 34px;
+    height: 34px;
+    font-size: 1.15rem;
+  }
+
+  .ts-availability-entry > p {
+    font-size: 1.25rem;
+  }
+
+  .ts-entry-choice-group h4 {
+    font-size: 1.45rem;
+  }
+
+  .ts-entry-choice {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .ts-entry-choice input {
+    width: 24px;
+    height: 24px;
+  }
+
+  .ts-entry-choice strong {
+    font-size: 1.25rem;
+  }
+
+  .ts-entry-choice small {
+    font-size: 0.95rem;
   }
 }
 

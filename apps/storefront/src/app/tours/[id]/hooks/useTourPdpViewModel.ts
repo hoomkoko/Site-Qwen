@@ -684,8 +684,6 @@ function normalizePricingTiers(raw: unknown): PdpPricingTier[] {
         appliesTo: firstString(tier.appliesTo),
         minPartySize: asNumber(tier.minPartySize),
         maxPartySize: asNumber(tier.maxPartySize),
-        commissionPercent: asNumber(tier.commissionPercent),
-        payout: asNumber(tier.payout),
       };
     })
     .filter((tier): tier is PdpPricingTier => Boolean(tier));
@@ -723,8 +721,6 @@ function normalizeCategoryPriceTiers(
         appliesTo: categoryId,
         minPartySize: asNumber(tier.minPartySize ?? tier.from),
         maxPartySize: asNumber(tier.maxPartySize ?? tier.to),
-        commissionPercent: asNumber(tier.commissionPercent),
-        payout: asNumber(tier.payout),
       };
     })
     .filter((tier): tier is PdpPricingTier => Boolean(tier));

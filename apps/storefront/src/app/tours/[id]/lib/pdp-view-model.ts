@@ -96,8 +96,6 @@ export interface PdpPricingTier {
   appliesTo: string | null;
   minPartySize: number | null;
   maxPartySize: number | null;
-  commissionPercent?: number | null;
-  payout?: number | null;
 }
 
 export interface PdpPickupArea {

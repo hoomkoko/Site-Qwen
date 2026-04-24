@@ -70,9 +70,16 @@ export type OptionStudioSubmitIntent =
   | { type: 'exit' }
   | { type: 'continue'; nextSection: OptionEditorSectionId };
 
-type AvailabilitySubstepId = 'schedule' | 'pricing-categories' | 'capacity' | 'price' | 'addons';
+type AvailabilitySubstepId =
+  | 'entry'
+  | 'schedule'
+  | 'pricing-categories'
+  | 'capacity'
+  | 'price'
+  | 'addons';
 
 const AVAILABILITY_SUBSTEPS: Array<{ id: AvailabilitySubstepId; label: string }> = [
+  { id: 'entry', label: 'Entry' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'pricing-categories', label: 'Pricing Categories' },
   { id: 'capacity', label: 'Capacity' },
@@ -249,11 +256,8 @@ type CategoryPriceTierDraft = {
   from: string;
   to: string;
   customerPays: string;
-  commissionPercent: string;
-  payout: string;
 };
 
-const DEFAULT_PRICING_COMMISSION_PERCENT = '30';
 const DEFAULT_PRICE_TIER_MAX_PARTY_SIZE = '20';
 
 const SOURCE_TRUTH_STANDARD_PRICING_CATEGORIES = OPTION_TRAVELER_CATEGORIES;
@@ -774,10 +778,6 @@ function normalizeCategoryPriceTierDraft(
     from: toInputValue(row.from ?? row.minPartySize ?? '1'),
     to: toInputValue(row.to ?? row.maxPartySize ?? DEFAULT_PRICE_TIER_MAX_PARTY_SIZE),
     customerPays: toInputValue(row.customerPays ?? row.amount ?? row.price),
-    commissionPercent: toInputValue(
-      row.commissionPercent ?? row.commission ?? DEFAULT_PRICING_COMMISSION_PERCENT
-    ),
-    payout: toInputValue(row.payout ?? row.supplierPayout ?? ''),
   };
 }
 
@@ -816,8 +816,6 @@ function buildInitialCategoryPriceTiers({
           travelerPricingDefaults,
           specialPricingCategoryRows
         ),
-        commissionPercent: DEFAULT_PRICING_COMMISSION_PERCENT,
-        payout: '',
       },
     ];
   });
@@ -860,8 +858,6 @@ function syncCategoryPriceTiersForCategories(
         travelerPricingDefaults,
         specialPricingCategoryRows
       ),
-      commissionPercent: DEFAULT_PRICING_COMMISSION_PERCENT,
-      payout: '',
     });
   }
 
@@ -934,7 +930,7 @@ export function OptionStudioEditorForm({
   const [currentSection, setCurrentSection] = useState<OptionEditorSectionId>(
     normalizeOptionEditorSectionId(initialSection)
   );
-  const [availabilitySubstep, setAvailabilitySubstep] = useState<AvailabilitySubstepId>('schedule');
+  const [availabilitySubstep, setAvailabilitySubstep] = useState<AvailabilitySubstepId>('entry');
 
   const { isDirty, isSubmitting, markDirty, markClean, markSubmitting, markSubmitComplete } =
     useUnsavedChanges();
@@ -1260,8 +1256,6 @@ export function OptionStudioEditorForm({
         from: nextFrom,
         to: DEFAULT_PRICE_TIER_MAX_PARTY_SIZE,
         customerPays: '',
-        commissionPercent: DEFAULT_PRICING_COMMISSION_PERCENT,
-        payout: '',
       },
     ]);
     markDirty();
@@ -1716,6 +1710,104 @@ export function OptionStudioEditorForm({
           </div>
 
           <section
+            id="option-availability-entry"
+            className="studio-guided-section"
+            data-collapsed={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'entry'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden={
+              currentSection !== 'availability-pricing' || availabilitySubstep !== 'entry'
+            }
+          >
+            <div className="ts-availability-entry">
+              <div className="ts-availability-entry-title">
+                <h3>Availability &amp; Pricing</h3>
+                <span aria-label="Availability and pricing help">?</span>
+              </div>
+              <p>This will apply to all the schedules added to this option.</p>
+
+              <div className="ts-entry-choice-group">
+                <h4>How do you set your availability?</h4>
+                <label className="ts-entry-choice">
+                  <input
+                    type="radio"
+                    name="_availabilityTypeEntryUi"
+                    value="START_TIME"
+                    checked={availabilityTypeState === 'START_TIME'}
+                    onChange={(event) => {
+                      setAvailabilityTypeState(
+                        event.target.value as 'START_TIME' | 'OPENING_HOURS'
+                      );
+                      markDirty();
+                    }}
+                  />
+                  <span>
+                    <strong>Time slots</strong>
+                    <small>Example: walking tour starting at 9:00 AM, 11:00 AM, and 2:00 PM</small>
+                  </span>
+                </label>
+                <label className="ts-entry-choice">
+                  <input
+                    type="radio"
+                    name="_availabilityTypeEntryUi"
+                    value="OPENING_HOURS"
+                    checked={availabilityTypeState === 'OPENING_HOURS'}
+                    onChange={(event) => {
+                      setAvailabilityTypeState(
+                        event.target.value as 'START_TIME' | 'OPENING_HOURS'
+                      );
+                      markDirty();
+                    }}
+                  />
+                  <span>
+                    <strong>Opening hours</strong>
+                    <small>Example: museum open from Mon to Sat, between 9:00 AM and 7:00 PM</small>
+                  </span>
+                </label>
+              </div>
+
+              <div className="ts-entry-choice-group">
+                <h4>How do you set your prices?</h4>
+                <label className="ts-entry-choice">
+                  <input
+                    type="radio"
+                    name="pricingType"
+                    value="PER_PERSON"
+                    checked={!travelerSpecificPricingDeemphasized}
+                    onChange={() => {
+                      setPricingTypeState('PER_PERSON');
+                      markDirty();
+                    }}
+                  />
+                  <span>
+                    <strong>Price per person</strong>
+                    <small>Set different prices for adults, youth, child, etc.</small>
+                  </span>
+                </label>
+                <label className="ts-entry-choice">
+                  <input
+                    type="radio"
+                    name="pricingType"
+                    value="PER_GROUP"
+                    checked={travelerSpecificPricingDeemphasized}
+                    onChange={() => {
+                      setPricingTypeState('PER_GROUP');
+                      markDirty();
+                    }}
+                  />
+                  <span>
+                    <strong>Price per group/vehicle</strong>
+                    <small>Set different prices based on group size, vehicle type, etc.</small>
+                  </span>
+                </label>
+              </div>
+              <input type="hidden" name="availabilityType" value={availabilityTypeState} />
+            </div>
+          </section>
+
+          <section
             id="option-pricing-categories"
             className="studio-guided-section"
             data-collapsed={
@@ -1743,6 +1835,11 @@ export function OptionStudioEditorForm({
               </p>
             </div>
             <input type="hidden" name="pricingCategoryMode" value={pricingCategoryMode} />
+            <input
+              type="hidden"
+              name="showPricingCategoryAdvanced"
+              value={showPricingCategoryAdvanced ? 'yes' : 'no'}
+            />
             <input
               type="hidden"
               name="pricingCategories"
@@ -1794,39 +1891,6 @@ export function OptionStudioEditorForm({
                   Offering multiple participant types can boost bookings by up to 3x compared with
                   activities with only one participant type.
                 </p>
-              </div>
-              <div className="field field-span-full">
-                <span>Price unit</span>
-                <div className="studio-checkbox-grid">
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="pricingType"
-                      value="PER_PERSON"
-                      checked={pricingTypeState === 'PER_PERSON'}
-                      onChange={(event) => {
-                        setPricingTypeState(event.target.value);
-                        markDirty();
-                      }}
-                    />
-                    <span>Price per person</span>
-                  </label>
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="pricingType"
-                      value="PER_GROUP"
-                      checked={
-                        pricingTypeState === 'PER_GROUP' || pricingTypeState === 'PER_VEHICLE'
-                      }
-                      onChange={() => {
-                        setPricingTypeState('PER_GROUP');
-                        markDirty();
-                      }}
-                    />
-                    <span>Price per group/vehicle</span>
-                  </label>
-                </div>
               </div>
 
               {pricingCategoryMode === 'category_based' ? (
@@ -1991,52 +2055,6 @@ export function OptionStudioEditorForm({
               <p>Build the operating schedule for this option.</p>
             </div>
             <div className="studio-form-grid">
-              <div className="field field-span-full">
-                <span>How do you set your availability?</span>
-                <div className="studio-checkbox-grid">
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="_availabilityTypeUi"
-                      value="START_TIME"
-                      checked={availabilityTypeState === 'START_TIME'}
-                      onChange={(event) => {
-                        setAvailabilityTypeState(
-                          event.target.value as 'START_TIME' | 'OPENING_HOURS'
-                        );
-                        markDirty();
-                      }}
-                    />
-                    <span>
-                      Time slots
-                      <small className="field-hint">
-                        Example: walking tour starting at 9:00 AM, 11:00 AM, and 2:00 PM
-                      </small>
-                    </span>
-                  </label>
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="_availabilityTypeUi"
-                      value="OPENING_HOURS"
-                      checked={availabilityTypeState === 'OPENING_HOURS'}
-                      onChange={(event) => {
-                        setAvailabilityTypeState(
-                          event.target.value as 'START_TIME' | 'OPENING_HOURS'
-                        );
-                        markDirty();
-                      }}
-                    />
-                    <span>
-                      Opening hours
-                      <small className="field-hint">
-                        Example: museum open from Mon to Sat, between 9:00 AM and 7:00 PM
-                      </small>
-                    </span>
-                  </label>
-                </div>
-              </div>
-              <input type="hidden" name="availabilityType" value={availabilityTypeState} />
               <input
                 type="hidden"
                 name="scheduleTimezone"
@@ -2316,8 +2334,6 @@ export function OptionStudioEditorForm({
                     >
                       <span>Number of people</span>
                       <span>Customer pays</span>
-                      <span>Commission</span>
-                      <span>Pay out per {category.label.toLowerCase()}</span>
                       <span aria-hidden="true" />
                       {categoryTiers.map((tier, tierIndex) => (
                         <div key={tier.id} className="ts-tier-price-row">
@@ -2366,22 +2382,6 @@ export function OptionStudioEditorForm({
                                 }))
                               }
                               aria-label={`${category.label} customer pays`}
-                            />
-                          </label>
-                          <label className="ts-money-input ts-readonly-input">
-                            <input
-                              type="text"
-                              value={`${tier.commissionPercent || DEFAULT_PRICING_COMMISSION_PERCENT}%`}
-                              readOnly
-                              aria-label={`${category.label} commission`}
-                            />
-                          </label>
-                          <label className="ts-money-input ts-readonly-input">
-                            <input
-                              type="text"
-                              value={tier.payout}
-                              readOnly
-                              aria-label={`${category.label} payout`}
                             />
                           </label>
                           {categoryTiers.length > 1 ? (

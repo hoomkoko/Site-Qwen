@@ -426,10 +426,6 @@ function parseCategoryPriceTierRows(value: FormDataEntryValue | null) {
     customerPays?: unknown;
     amount?: unknown;
     price?: unknown;
-    commissionPercent?: unknown;
-    commission?: unknown;
-    payout?: unknown;
-    supplierPayout?: unknown;
   }>(value)
     .map((row, index) => {
       const categoryId = parseOptionalText(row.categoryId);
@@ -437,8 +433,6 @@ function parseCategoryPriceTierRows(value: FormDataEntryValue | null) {
       const minPartySize = parseNumberPayload(row.from);
       const maxPartySize = parseNumberPayload(row.to);
       const customerPays = parseNumberPayload(row.customerPays ?? row.amount ?? row.price);
-      const commissionPercent = parseNumberPayload(row.commissionPercent ?? row.commission);
-      const payout = parseNumberPayload(row.payout ?? row.supplierPayout);
 
       return {
         id: parseOptionalText(row.id) ?? `category-tier-${index + 1}`,
@@ -447,8 +441,6 @@ function parseCategoryPriceTierRows(value: FormDataEntryValue | null) {
         maxPartySize,
         customerPays,
         amount: customerPays,
-        commissionPercent: commissionPercent ?? 30,
-        payout,
       };
     })
     .filter((row): row is NonNullable<typeof row> => Boolean(row))
@@ -966,6 +958,7 @@ async function buildOptionPayload(formData: FormData) {
   const pickupAreas = parsePickupAreaRows(formData.get('pickupAreas'));
   const pickupGeofence = parsePickupGeofence(formData.get('pickupGeofence'));
   const pricingCategoryMode = parsePricingCategoryMode(formData.get('pricingCategoryMode'));
+  const showPricingCategoryAdvanced = parseCheckbox(formData.get('showPricingCategoryAdvanced'));
   const pricingCategories = parsePricingCategoryRows(formData.get('pricingCategories'));
   const categoryPriceTiers = parseCategoryPriceTierRows(formData.get('categoryPriceTiers'));
   const ageRangeIdsFromCategories = pricingCategories
@@ -1258,6 +1251,7 @@ async function buildOptionPayload(formData: FormData) {
       pricing: {
         pricingBasis: pricingType,
         pricingCategoryMode,
+        showPricingCategoryAdvanced,
         pricingCategories,
         ageRangeIds,
         travelerTypePricing,

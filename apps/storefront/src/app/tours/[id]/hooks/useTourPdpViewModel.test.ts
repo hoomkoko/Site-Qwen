@@ -164,14 +164,12 @@ describe('buildViewModel canonical PDP aggregation', () => {
                     minPartySize: 1,
                     maxPartySize: 10,
                     customerPays: 120,
-                    commissionPercent: 30,
                   },
                   {
                     categoryId: 'infant',
                     minPartySize: 1,
                     maxPartySize: 10,
                     customerPays: 0,
-                    commissionPercent: 30,
                   },
                 ],
               },
@@ -199,7 +197,6 @@ describe('buildViewModel canonical PDP aggregation', () => {
         amount: 120,
         minPartySize: 1,
         maxPartySize: 10,
-        commissionPercent: 30,
       }),
       expect.objectContaining({
         label: 'Infant',
