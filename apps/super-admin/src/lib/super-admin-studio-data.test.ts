@@ -5,6 +5,7 @@ import {
   createEmptyTourStudio,
   deriveTourOperationalSummary,
 } from './super-admin-studio-data';
+import { formatCurrencyAmount } from './format-helpers';
 
 describe('super-admin-studio-data', () => {
   it('keeps missing hero media as a draft warning instead of a blocker', () => {
@@ -114,5 +115,23 @@ describe('super-admin-studio-data', () => {
       'per_booking',
       'quantity_based',
     ]);
+  });
+
+  it('keeps Tour Studio summaries renderable when legacy currency labels are stored', () => {
+    const summary = deriveTourOperationalSummary(
+      [
+        createEmptyOptionCard({
+          id: 'option-legacy-currency',
+          title: 'Legacy priced option',
+          status: 'active',
+          isDefault: true,
+          price: 120,
+          pricingType: 'PER_PERSON',
+        }),
+      ],
+      'TL'
+    );
+
+    expect(summary.fromPriceSummary).toBe(`From ${formatCurrencyAmount(120, 'TRY')}`);
   });
 });

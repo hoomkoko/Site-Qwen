@@ -1,7 +1,23 @@
 import { spawn } from 'node:child_process';
+import { cpSync, existsSync } from 'node:fs';
+import path from 'node:path';
+
+const appDir = process.cwd();
+const standaloneAppDir = path.join(appDir, '.next', 'standalone', 'apps', 'super-admin');
+
+function copyRuntimeAsset(source, target) {
+  if (!existsSync(source)) return;
+  cpSync(source, target, { recursive: true, force: true });
+}
+
+copyRuntimeAsset(
+  path.join(appDir, '.next', 'static'),
+  path.join(standaloneAppDir, '.next', 'static')
+);
+copyRuntimeAsset(path.join(appDir, 'public'), path.join(standaloneAppDir, 'public'));
 
 const child = spawn(process.execPath, ['.next/standalone/apps/super-admin/server.js'], {
-  cwd: process.cwd(),
+  cwd: appDir,
   env: {
     ...process.env,
     PORT: process.env.PORT || '3002',

@@ -12,6 +12,10 @@ export type BookingIssueSeverity = 'issue' | 'warning' | 'info';
 
 export type BookingIssueFilter = BookingIssueSeverity | 'actionable';
 
+export function getBookingsRenderedAtMs() {
+  return Date.now();
+}
+
 export interface BookingIssue {
   code:
     | 'payment-failed'

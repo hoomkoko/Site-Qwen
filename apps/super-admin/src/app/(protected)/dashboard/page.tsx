@@ -27,6 +27,7 @@ import {
 } from '@/lib/super-admin-analytics';
 import { listBookings, type BookingIssue } from '@/lib/super-admin-bookings-data';
 import { listSuperAdminTours } from '@/lib/super-admin-data';
+import { formatInteger, formatSeaLandDate } from '@/lib/format-helpers';
 import {
   buildDailyRateSeries,
   buildDailySeries,
@@ -87,6 +88,8 @@ interface DashboardPageProps {
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const params = await searchParams;
   const window = resolveDashboardDateWindow(params);
+  const renderedAt = new Date();
+  const todayLabel = formatSeaLandDate(renderedAt, { day: 'numeric', month: 'short' });
 
   const [sessionRes, toursRes, bookingsRes, reviewsRes, homepageRes] = await Promise.allSettled([
     getSuperAdminSession(),
@@ -215,11 +218,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   ];
 
   /* ── Today items ── */
-  const todayBookings = filterBookingsByDateWindow(
-    bookings,
-    new Date(new Date().setHours(0, 0, 0, 0)),
-    new Date()
-  );
+  const todayStart = new Date(renderedAt);
+  todayStart.setHours(0, 0, 0, 0);
+  const todayBookings = filterBookingsByDateWindow(bookings, todayStart, renderedAt);
   const todayItems: TodayItem[] = [
     {
       id: 'today-bookings',
@@ -394,7 +395,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     {
       key: 'bookings',
       label: 'Bookings',
-      value: bookingCount.toLocaleString(),
+      value: formatInteger(bookingCount),
       delta: deltaLabel(window.compareEnabled, bookingCount, bookingPrev),
       detail: 'Bookings in selected range',
       href: '/bookings',
@@ -419,7 +420,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     {
       key: 'pending',
       label: 'Pending tasks',
-      value: pendingTasks.length.toLocaleString(),
+      value: formatInteger(pendingTasks.length),
       delta: deltaLabel(
         window.compareEnabled,
         pendingTasks.length,
@@ -477,7 +478,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       <div className="ds-signal-grid">
         <DashboardNeedsAttention items={needsAttention} />
-        <DashboardTodayPanel items={todayItems} />
+        <DashboardTodayPanel items={todayItems} todayLabel={todayLabel} />
       </div>
 
       <DashboardChartGrid

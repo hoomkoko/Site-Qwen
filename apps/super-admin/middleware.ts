@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+const SUPER_ADMIN_PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=()';
+
 interface AdminToursResponse {
   tours: Array<{
     id: string;
@@ -38,6 +40,11 @@ function buildTourStudioOptionsHref(tourId: string, optionId?: string, createOpt
   }
 
   return `/tours/${tourId}?${params.toString()}`;
+}
+
+function withSecurityHeaders(response: NextResponse) {
+  response.headers.set('Permissions-Policy', SUPER_ADMIN_PERMISSIONS_POLICY);
+  return response;
 }
 
 async function fetchGateway<T>(request: NextRequest, path: string): Promise<T | null> {
@@ -171,7 +178,9 @@ export async function middleware(request: NextRequest) {
 
   if (pathname === '/catalog/options') {
     const destination = await resolveDefaultOptionsRedirect(request);
-    return NextResponse.redirect(new URL(destination, request.url), { status: 307 });
+    return withSecurityHeaders(
+      NextResponse.redirect(new URL(destination, request.url), { status: 307 })
+    );
   }
 
   const optionMatch = pathname.match(/^\/catalog\/options\/([^/]+)$/);
@@ -182,12 +191,14 @@ export async function middleware(request: NextRequest) {
       ? buildTourStudioOptionsHref(tourId, optionId)
       : '/tours?optionRedirect=unavailable';
 
-    return NextResponse.redirect(new URL(destination, request.url), { status: 307 });
+    return withSecurityHeaders(
+      NextResponse.redirect(new URL(destination, request.url), { status: 307 })
+    );
   }
 
-  return NextResponse.next();
+  return withSecurityHeaders(NextResponse.next());
 }
 
 export const config = {
-  matcher: ['/catalog/options', '/catalog/options/:path*'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };

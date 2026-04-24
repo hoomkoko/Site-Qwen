@@ -3,6 +3,7 @@
 import { useActionState, useMemo, useState } from 'react';
 
 import type { HomepageMerchandisingWorkspace } from '@/lib/super-admin-merchandising-data';
+import { formatSeaLandDateTime } from '@/lib/format-helpers';
 import {
   type HomepageMutationState,
   publishHomepageAction,
@@ -55,7 +56,7 @@ export function HomepageReleasePanel({
 
     const date = new Date(scheduleAt);
     setScheduledReleaseLabel(
-      Number.isNaN(date.getTime()) ? scheduleAt : date.toLocaleString('en-GB', { hour12: false })
+      Number.isNaN(date.getTime()) ? scheduleAt : formatSeaLandDateTime(date)
     );
   }
 
@@ -198,7 +199,7 @@ export function HomepageReleasePanel({
                 <div className="version-row-copy">
                   <strong>Version {version.versionNumber}</strong>
                   <span>
-                    {version.status} · {new Date(version.publishedAt).toLocaleString('en-GB')}
+                    {version.status} · {formatSeaLandDateTime(version.publishedAt)}
                   </span>
                   <small>
                     {version.createdByEmail || 'SeaLand staff'} ·{' '}

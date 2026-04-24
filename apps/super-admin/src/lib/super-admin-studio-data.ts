@@ -2,6 +2,7 @@ import { isSellableTourOptionStatus, tourStudioStepDefinitions } from '@sealand/
 import type { AdminGatewayCatalogVersionRecord } from '@sealand/admin-sdk';
 
 import { fetchAdminGateway, resolveStorefrontAssetUrl } from './admin-gateway';
+import { formatCurrencyAmount, normalizeCurrencyCode } from './format-helpers';
 import {
   summarizeAvailabilityRules,
   type DerivedAvailabilitySummary,
@@ -386,14 +387,6 @@ export function createEmptyOptionCard(
   };
 }
 
-function formatCurrency(amount: number, currency = 'TRY') {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 function formatPriceLabel(
   amount?: number | null,
   childPrice?: number | null,
@@ -406,7 +399,7 @@ function formatPriceLabel(
     return 'Pricing needs review';
   }
 
-  const effectiveCurrency = currency ?? 'TRY';
+  const effectiveCurrency = normalizeCurrencyCode(currency);
   const travelerPricingRows = asRecordArray(pricingContent?.travelerTypePricing);
   const travelerPricing = new Map<string, { label: string; price: number | null }>();
 
@@ -428,17 +421,17 @@ function formatPriceLabel(
     const label = (configured?.label ?? humanizeLabel(travelerType)).toLowerCase();
     return effectivePrice === 0
       ? `${label} free`
-      : `${label} ${formatCurrency(effectivePrice, effectiveCurrency)}`;
+      : `${label} ${formatCurrencyAmount(effectivePrice, effectiveCurrency)}`;
   };
 
-  const base = formatCurrency(amount, effectiveCurrency);
+  const base = formatCurrencyAmount(amount, effectiveCurrency);
   const extras = [
     formatTravelerPrice('child', childPrice),
     formatTravelerPrice('infant', infantPrice),
     formatTravelerPrice('senior'),
     formatTravelerPrice('youth'),
     originalPrice && originalPrice > amount
-      ? `was ${formatCurrency(originalPrice, effectiveCurrency)}`
+      ? `was ${formatCurrencyAmount(originalPrice, effectiveCurrency)}`
       : null,
   ].filter(Boolean);
 
@@ -756,7 +749,7 @@ export function deriveTourOperationalSummary(
       : null;
   const fromPriceSummary =
     sourceOption && sourceOption.price > 0
-      ? `From ${formatCurrency(sourceOption.price, currency)}`
+      ? `From ${formatCurrencyAmount(sourceOption.price, currency)}`
       : 'Price pending from options';
   const aggregatedLanguageSummary =
     activeOptions.length === 0
@@ -1478,6 +1471,7 @@ export function createEmptyTourStudio(
   const studio: SuperAdminTourStudio = {
     tour: {
       id: '',
+      slug: null,
       title: 'New draft tour',
       catalogStatus: 'draft',
       isTrashed: false,
@@ -1634,22 +1628,24 @@ export async function getSuperAdminTourStudio(
   tourId: string
 ): Promise<SuperAdminTourStudio | null> {
   const tours = await listSuperAdminTours();
-  const selectedTour = tours.find((tour) => tour.id === tourId);
+  const selectedTour = tours.find((tour) => tour.id === tourId || tour.slug === tourId);
 
   if (!selectedTour) {
     return null;
   }
 
+  const selectedTourId = selectedTour.id;
   const [detail, rawOptions, references] = await Promise.all([
-    fetchAdminGateway<PublicTourDetailRecord>(`/api/admin/tours/${tourId}`),
-    fetchAdminGateway<AdminGatewayTourOptionRecord[]>(`/api/admin/tours/${tourId}/options`),
+    fetchAdminGateway<PublicTourDetailRecord>(`/api/admin/tours/${selectedTourId}`),
+    fetchAdminGateway<AdminGatewayTourOptionRecord[]>(`/api/admin/tours/${selectedTourId}/options`),
     getTourEditorReferenceData(),
   ]);
+  const tourCurrency = normalizeCurrencyCode(detail.currency);
 
   const options = applyOptionComparisons(
-    rawOptions.map((option) => mapOptionCard(option, detail.currency))
+    rawOptions.map((option) => mapOptionCard(option, tourCurrency))
   );
-  const operationalSummary = deriveTourOperationalSummary(options, detail.currency ?? 'TRY');
+  const operationalSummary = deriveTourOperationalSummary(options, tourCurrency);
   const persistedMeetingInfo = summarizePersistedMeetingInfo(detail.meetingInfo);
   const legacyBlockers = getTourBlockers();
   const legacyWarnings = getTourWarnings(detail, options, operationalSummary);
@@ -1676,7 +1672,7 @@ export async function getSuperAdminTourStudio(
     infantDiscount: detail.infantDiscount ?? null,
     basePriceDiscount: detail.basePriceDiscount ?? null,
     otaPrice: detail.otaPrice ?? null,
-    currency: detail.currency ?? 'TRY',
+    currency: tourCurrency,
     capacity: operationalSummary.defaultCapacity ?? detail.capacity ?? null,
     durationText: asString(detail.durationText),
     durationHours: detail.durationHours ?? null,
