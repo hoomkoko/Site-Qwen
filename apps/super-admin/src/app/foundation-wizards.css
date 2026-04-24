@@ -687,14 +687,17 @@
 
 .ts-availability-entry {
   display: grid;
-  max-width: 760px;
-  gap: 34px;
+  width: min(100%, 920px);
+  max-width: 920px;
+  gap: 18px;
 }
 
 .ts-availability-entry-title {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .ts-availability-entry-title h3,
@@ -706,20 +709,20 @@
 }
 
 .ts-availability-entry-title h3 {
-  font-size: 3rem;
-  line-height: 1;
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  line-height: 1.15;
 }
 
 .ts-availability-entry-title span {
   display: inline-flex;
-  width: 42px;
-  height: 42px;
+  width: 26px;
+  height: 26px;
   align-items: center;
   justify-content: center;
-  border: 3px solid var(--accent);
+  border: 1.5px solid var(--accent);
   border-radius: 999px;
   color: var(--accent);
-  font-size: 1.45rem;
+  font-size: 0.98rem;
   font-weight: 800;
   line-height: 1;
 }
@@ -727,55 +730,82 @@
 .ts-availability-entry > p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 1.75rem;
-  line-height: 1.35;
+  max-width: 74ch;
+  font-size: 0.94rem;
+  line-height: 1.55;
 }
 
 .ts-entry-choice-group {
   display: grid;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background: rgba(248, 250, 252, 0.72);
 }
 
 .ts-entry-choice-group h4 {
-  font-size: 2rem;
-  line-height: 1.1;
+  grid-column: 1 / -1;
+  font-size: 1rem;
+  line-height: 1.25;
 }
 
 .ts-entry-choice {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
   max-width: 100%;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.86);
   color: var(--text-primary);
   cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.ts-entry-choice:hover {
+  border-color: rgba(59, 130, 246, 0.2);
+  background: #ffffff;
+}
+
+.ts-entry-choice:has(input:checked) {
+  border-color: rgba(59, 130, 246, 0.34);
+  background: rgba(59, 130, 246, 0.06);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .ts-entry-choice input {
-  width: 34px;
-  height: 34px;
-  margin: 3px 0 0;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
   accent-color: var(--accent);
 }
 
 .ts-entry-choice span {
   display: grid;
-  gap: 8px;
+  gap: 4px;
 }
 
 .ts-entry-choice strong {
   color: var(--text-primary);
-  font-size: 1.85rem;
-  line-height: 1.12;
-  font-weight: 800;
+  font-size: 0.96rem;
+  line-height: 1.25;
+  font-weight: 700;
   letter-spacing: 0;
 }
 
 .ts-entry-choice small {
   color: var(--text-secondary);
-  font-size: 1.12rem;
-  line-height: 1.35;
-  font-weight: 700;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  font-weight: 600;
 }
 
 .ts-pricing-category-panel,
@@ -1069,43 +1099,50 @@
 
 @media (max-width: 700px) {
   .ts-availability-entry {
-    gap: 26px;
+    gap: 16px;
   }
 
   .ts-availability-entry-title h3 {
-    font-size: 2.2rem;
+    font-size: 1.28rem;
   }
 
   .ts-availability-entry-title span {
-    width: 34px;
-    height: 34px;
-    font-size: 1.15rem;
+    width: 24px;
+    height: 24px;
+    font-size: 0.9rem;
   }
 
   .ts-availability-entry > p {
-    font-size: 1.25rem;
+    font-size: 0.88rem;
+  }
+
+  .ts-entry-choice-group {
+    grid-template-columns: 1fr;
+    padding: 12px;
   }
 
   .ts-entry-choice-group h4 {
-    font-size: 1.45rem;
+    font-size: 0.95rem;
   }
 
   .ts-entry-choice {
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 10px;
+    min-height: 64px;
+    padding: 10px;
   }
 
   .ts-entry-choice input {
-    width: 24px;
-    height: 24px;
+    width: 15px;
+    height: 15px;
   }
 
   .ts-entry-choice strong {
-    font-size: 1.25rem;
+    font-size: 0.9rem;
   }
 
   .ts-entry-choice small {
-    font-size: 0.95rem;
+    font-size: 0.76rem;
   }
 }
 

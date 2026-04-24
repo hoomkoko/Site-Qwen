@@ -17,6 +17,7 @@ import type { TourOptionViewModel, TourPdpViewModel } from '../lib/pdp-view-mode
 import {
   buildPdpOptionPriceDisplay,
   getPdpPricingUnitLabel,
+  isPdpOptionBookableOnDate,
   type PdpOptionAvailabilityState,
 } from '../lib/pdp-booking';
 
@@ -89,6 +90,7 @@ export function TourOptionsSection({
                 : null;
           const languageLabel = formatLanguageLabel(option, selectedLanguage, isSelected);
           const meetingLabel = formatMeetingLabel(option);
+          const canonicalDateLabel = formatOptionCanonicalDateLabel(option);
           const benefits = buildBenefitLines(option);
 
           return (
@@ -143,7 +145,7 @@ export function TourOptionsSection({
                   <div className="text-muted-foreground mt-3 grid gap-2 text-sm">
                     <CompactFact icon={<Timer size={15} />} value={vm.summary.durationLabel} />
                     <CompactFact icon={<Languages size={15} />} value={languageLabel} />
-                    <CompactFact icon={<CalendarDays size={15} />} value={selectedDateLabel} />
+                    <CompactFact icon={<CalendarDays size={15} />} value={canonicalDateLabel} />
                     <CompactFact icon={<MapPin size={15} />} value={meetingLabel} />
                   </div>
 
@@ -310,6 +312,34 @@ function formatDateKey(dateKey: string) {
     day: 'numeric',
     year: 'numeric',
   });
+}
+
+function addDaysToDateKey(dateKey: string, days: number) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const date = new Date(year, (month || 1) - 1, day || 1);
+  date.setDate(date.getDate() + days);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+function resolveOptionCanonicalStartDate(option: TourOptionViewModel) {
+  if (!option.availableFrom) return null;
+
+  for (let offset = 0; offset <= 730; offset += 1) {
+    const candidate = addDaysToDateKey(option.availableFrom, offset);
+    if (option.availableUntil && candidate > option.availableUntil) return null;
+    if (isPdpOptionBookableOnDate(option, candidate)) return candidate;
+  }
+
+  return null;
+}
+
+function formatOptionCanonicalDateLabel(option: TourOptionViewModel) {
+  const startDate = resolveOptionCanonicalStartDate(option);
+  return startDate ? `Starts ${formatDateKey(startDate)}` : null;
 }
 
 function formatQuantityLabel(pricingType: string, counts: BookingCounts) {

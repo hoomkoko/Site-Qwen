@@ -1,7 +1,14 @@
 import { superAdminTelemetryEventSchema } from '@sealand/validation';
 import { NextResponse } from 'next/server';
 
+import { getSuperAdminSession } from '@/lib/super-admin-auth';
+
 export async function POST(request: Request) {
+  const session = await getSuperAdminSession();
+  if (!session) {
+    return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
   let payload: unknown;
 
   try {
