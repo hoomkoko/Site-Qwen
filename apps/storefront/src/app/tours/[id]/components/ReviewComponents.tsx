@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { MessageSquare, Plus, ThumbsUp, X } from 'lucide-react';
+import { Plus, ThumbsUp, X } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
 import { reviewsApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
@@ -101,10 +101,7 @@ export function ReviewsSummary({ avgRating, count, reviews, t }: ReviewsSummaryP
 interface ReviewCardProps {
   review: any;
   index: number;
-  isAdmin: boolean;
   onOpenImages: (images: string[], idx: number) => void;
-  onReplyPosted: () => void;
-  t: (key: string) => string;
 }
 
 function formatReviewSubLabel(rev: any): string {
@@ -115,16 +112,7 @@ function formatReviewSubLabel(rev: any): string {
   return [country, date].filter(Boolean).join(' • ');
 }
 
-export function ReviewCard({
-  review: rev,
-  index,
-  isAdmin,
-  onOpenImages,
-  onReplyPosted,
-  t,
-}: ReviewCardProps) {
-  const [inlineReplyOpen, setInlineReplyOpen] = useState(false);
-  const [inlineReplyText, setInlineReplyText] = useState('');
+export function ReviewCard({ review: rev, index, onOpenImages }: ReviewCardProps) {
   const [helpful, setHelpful] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -142,19 +130,6 @@ export function ReviewCard({
   const textPalette = ['#0369a1', '#15803d', '#a16207', '#6d28d9'];
   const avatarBg = bgPalette[index % bgPalette.length];
   const avatarColor = textPalette[index % textPalette.length];
-
-  const submitReply = async () => {
-    if (!inlineReplyText.trim()) return;
-    try {
-      await reviewsApi.update(rev.id, { adminReply: inlineReplyText });
-      setInlineReplyOpen(false);
-      setInlineReplyText('');
-      toast('Reply posted!', 'success');
-      onReplyPosted();
-    } catch {
-      toast('Failed to post reply', 'error');
-    }
-  };
 
   return (
     <div className="mb-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
@@ -251,47 +226,6 @@ export function ReviewCard({
             </div>
           </div>
           <p className="text-muted-foreground m-0 text-sm leading-relaxed">{rev.adminReply}</p>
-        </div>
-      )}
-
-      {/* Inline Admin Reply Form */}
-      {isAdmin && (
-        <div style={{ marginTop: 'var(--space-3)' }}>
-          {inlineReplyOpen ? (
-            <div className="border-border flex flex-col gap-3 rounded-xl border bg-white p-4">
-              <textarea
-                className="border-border focus:ring-marine/30 w-full resize-none rounded-lg border p-3 text-sm outline-none focus:ring-2"
-                value={inlineReplyText}
-                onChange={(e) => setInlineReplyText(e.target.value)}
-                placeholder="Write your official response..."
-                rows={3}
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  className="text-muted-foreground hover:bg-muted rounded-lg px-4 py-2 text-sm font-semibold transition-colors"
-                  onClick={() => setInlineReplyOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  className="bg-marine hover:bg-marine/90 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors"
-                  onClick={submitReply}
-                >
-                  Post Reply
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors"
-              onClick={() => {
-                setInlineReplyOpen(true);
-                setInlineReplyText(rev.adminReply || '');
-              }}
-            >
-              <MessageSquare size={14} /> {rev.adminReply ? 'Edit Reply' : 'Reply to Review'}
-            </button>
-          )}
         </div>
       )}
     </div>

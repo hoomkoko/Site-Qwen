@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/generated/prisma';
 import { getCurrentUser, requireAdminCapability, AuthError } from '@/lib/auth';
-import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
+import { hasAdminAccess } from '@sealand/auth';
 import {
   errorResponse,
   successResponse,
@@ -13,7 +13,7 @@ import {
   logAudit,
   getClientIp,
 } from '@/lib/api-utils';
-import { buildPostAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
+import { buildPostAuditSnapshot } from '@/lib/control-plane/audit-snapshots';
 import { updatePostSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { sanitizePostUploadAssets } from '@/lib/non-gallery-upload-assets';

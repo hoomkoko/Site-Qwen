@@ -16,7 +16,6 @@ import {
   ApiAuthUser,
   AuthMeResponse,
 } from '@/lib/api-client';
-import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
 
 export interface AuthUser {
   id: string;
@@ -39,7 +38,6 @@ type UpdateUserData = Partial<Pick<AuthUser, 'name' | 'email' | 'phone' | 'addre
 
 interface AuthContextType {
   user: AuthUser | null;
-  isAdmin: boolean;
   loading: boolean;
   login: (
     email: string,
@@ -184,13 +182,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const isAdmin = hasAdminAccess(user?.role);
-
   return (
     <AuthContext.Provider
       value={{
         user,
-        isAdmin,
         loading,
         login,
         register,

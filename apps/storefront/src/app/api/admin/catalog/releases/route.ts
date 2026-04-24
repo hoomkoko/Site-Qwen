@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
-import { listCatalogReleases } from '@/features/admin/catalog/lib/catalog-release-store';
+import { listCatalogReleases } from '@/lib/control-plane/catalog-release-store';
 
 export async function GET(req: NextRequest) {
   try {

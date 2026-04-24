@@ -9,13 +9,11 @@ interface Props {
   reviews: any[];
   reviewCount: number;
   avgRating: string | number;
-  isAdmin: boolean;
   user: any;
   tourId: string | number;
   t: (key: string) => string;
   onOpenImages: (images: string[], idx: number) => void;
   onLoadMore: () => void;
-  onReplyPosted: () => void;
   onReviewSubmitted: () => void | Promise<void>;
 }
 
@@ -23,13 +21,11 @@ export function TourReviewsSection({
   reviews,
   reviewCount,
   avgRating,
-  isAdmin,
   user,
   tourId,
   t,
   onOpenImages,
   onLoadMore,
-  onReplyPosted,
   onReviewSubmitted,
 }: Props) {
   const uiText = (key: string, fallback: string) => {
@@ -65,10 +61,7 @@ export function TourReviewsSection({
                   key={rev.id || idx}
                   review={rev}
                   index={idx}
-                  isAdmin={isAdmin}
                   onOpenImages={onOpenImages}
-                  onReplyPosted={onReplyPosted}
-                  t={t}
                 />
               ))}
             </div>

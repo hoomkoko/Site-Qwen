@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { AuthError, requireAdminCapability } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { listAdminJobRuns } from '@/lib/admin-job-runs';
-import { adminJobCatalog } from '@/features/admin/jobs/lib/admin-job-catalog';
+import { adminJobCatalog } from '@/lib/control-plane/job-catalog';
 
 export async function GET() {
   try {

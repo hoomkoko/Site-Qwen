@@ -10,7 +10,7 @@ import {
   safeJsonParse,
   handlePrismaUniqueError,
 } from '@/lib/api-utils';
-import { buildDestinationAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
+import { buildDestinationAuditSnapshot } from '@/lib/control-plane/audit-snapshots';
 import { updateDestinationSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 

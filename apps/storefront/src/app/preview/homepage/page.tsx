@@ -2,7 +2,7 @@ import '@/styles/home.css';
 
 import { HomePageShell } from '@/app/home/components/HomePageShell';
 import { getHomepageData } from '@/app/home/homepage-data';
-import { requireAdminCapabilityPageAccess } from '@/features/admin/shared/utils/require-admin-capability-page-access';
+import { requireControlPlaneCapabilityPageAccess } from '@/lib/control-plane/page-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +36,7 @@ function resolvePreviewLocale(value: string | string[] | undefined): PreviewLoca
 }
 
 export default async function HomepagePreviewPage({ searchParams }: HomepagePreviewPageProps) {
-  await requireAdminCapabilityPageAccess('homepage:manage');
+  await requireControlPlaneCapabilityPageAccess('homepage:manage');
 
   const params = (await searchParams) ?? {};
   const previewState = getSingleParam(params.state) === 'draft' ? 'draft' : 'live';

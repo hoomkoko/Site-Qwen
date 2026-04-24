@@ -13,11 +13,11 @@ import {
 } from '@/lib/api-utils';
 import { revalidateTourPublicSurfaces } from '@/lib/catalog-cache';
 import { mergeCanonicalOptionContent, toJsonField } from '@/lib/canonical-tour-option';
-import { upsertLiveTourOptionFromSnapshot } from '@/features/admin/catalog/lib/catalog-release-engine';
+import { upsertLiveTourOptionFromSnapshot } from '@/lib/control-plane/catalog-release-engine';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
-} from '@/features/admin/catalog/lib/catalog-version-store';
+} from '@/lib/control-plane/catalog-version-store';
 
 type Params = { params: Promise<{ id: string }> };
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
+import { hasAdminAccess } from '@sealand/auth';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import BlogDetailClient from './BlogDetailClient';

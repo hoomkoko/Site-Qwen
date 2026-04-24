@@ -1683,15 +1683,6 @@
   color: var(--primary);
 }
 
-.profile-menu-item--admin {
-  border-left: 3px solid var(--primary);
-  background: var(--primary-light);
-  border-radius: 0 12px 12px 0;
-}
-.profile-menu-item--admin:hover {
-  background: rgba(77, 124, 138, 0.15);
-}
-
 .profile-divider {
   border: none;
   border-top: 1px solid #f1f5f9;
@@ -2293,9 +2284,6 @@
   }
   .mob-fs-link--accordion {
     justify-content: flex-start;
-  }
-  .mob-fs-link--admin {
-    color: var(--primary);
   }
   .mob-fs-icon {
     width: 22px;

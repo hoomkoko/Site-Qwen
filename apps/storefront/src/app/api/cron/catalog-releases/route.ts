@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { executeScheduledCatalogReleases } from '@/features/admin/catalog/lib/catalog-release-engine';
+import { executeScheduledCatalogReleases } from '@/lib/control-plane/catalog-release-engine';
 import { revalidateTourPublicSurfaces } from '@/lib/catalog-cache';
 import { log } from '@/lib/logger';
 

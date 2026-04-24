@@ -55,12 +55,12 @@ vi.mock('@/lib/catalog-cache', () => ({
   revalidateTourPublicSurfaces: revalidateTourPublicSurfacesMock,
 }));
 
-vi.mock('@/features/admin/catalog/lib/catalog-release-engine', () => ({
+vi.mock('@/lib/control-plane/catalog-release-engine', () => ({
   archiveLiveTourOption: archiveLiveTourOptionMock,
   upsertLiveTourOptionFromSnapshot: upsertLiveTourOptionFromSnapshotMock,
 }));
 
-vi.mock('@/features/admin/catalog/lib/catalog-version-store', () => ({
+vi.mock('@/lib/control-plane/catalog-version-store', () => ({
   catalogDraftWorkspaceStatuses: ['draft', 'in_review', 'approved', 'scheduled'],
   createCatalogEntityVersion: createCatalogEntityVersionMock,
   getLatestCatalogEntityVersion: getLatestCatalogEntityVersionMock,

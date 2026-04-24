@@ -1,14 +1,15 @@
-import { getSharedStaffSessionCookieName, getSharedStaffSessionCookieOptions } from '@sealand/auth';
+import {
+  getSharedStaffSessionCookieName,
+  getSharedStaffSessionCookieOptions,
+  hasAdminAccess,
+  hasAdminCapability,
+  type AdminCapability,
+} from '@sealand/auth';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import { prisma } from './prisma';
 import type { User } from '../generated/prisma';
-import {
-  hasAdminAccess,
-  hasAdminCapability,
-  type AdminCapability,
-} from '@/features/admin/shared/utils/permissions';
 import { sanitizeUserUploadAvatar } from '@/lib/non-gallery-upload-assets';
 
 function getJwtSecret(): Uint8Array {

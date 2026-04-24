@@ -14,8 +14,8 @@ import {
   normalizeHomepageSnapshot,
   saveHomepageDraft,
   summarizeHomepageChange,
-} from '@/features/admin/homepage/lib/homepage-admin-store';
-import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
+} from '@/lib/control-plane/homepage-store';
+import { createCatalogEntityVersion } from '@/lib/control-plane/catalog-version-store';
 
 function extractSnapshotPatch(body: unknown) {
   const source = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};

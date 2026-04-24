@@ -5,7 +5,7 @@ import { Prisma } from '@/generated/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { errorResponse, safeJsonParse, successResponse } from '@/lib/api-utils';
-import type { AdminCapability } from '@/features/admin/shared/utils/permissions';
+import type { AdminCapability } from '@sealand/auth';
 
 const LEASE_SECONDS = 90;
 const editableEntityTypes = ['Tour', 'TourOption', 'GalleryImage'] as const;

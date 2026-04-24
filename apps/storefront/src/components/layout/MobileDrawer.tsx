@@ -10,7 +10,6 @@ import {
   Building2,
   Search,
   User,
-  ShieldCheck,
   ChevronRight,
   ArrowRight,
   X,
@@ -32,7 +31,6 @@ interface MobileDrawerProps {
   open: boolean;
   onClose: () => void;
   user: MobileUser | null;
-  isAdmin: boolean;
   onLogout: () => void;
   onOpenAuth: (type: 'login' | 'signup') => void;
   mobExpanded: string | null;
@@ -44,7 +42,6 @@ export function MobileDrawer({
   open,
   onClose,
   user,
-  isAdmin,
   onLogout,
   onOpenAuth,
   mobExpanded,
@@ -210,14 +207,6 @@ export function MobileDrawer({
             </span>
             About
           </Link>
-          {isAdmin && (
-            <Link href="/admin" className="mob-fs-link mob-fs-link--admin" onClick={onClose}>
-              <span className="mob-fs-icon">
-                <ShieldCheck size={18} />
-              </span>
-              Admin Panel
-            </Link>
-          )}
         </nav>
       </div>
     </>

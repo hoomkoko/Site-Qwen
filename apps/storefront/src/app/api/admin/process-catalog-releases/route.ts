@@ -8,7 +8,7 @@ import {
 } from '@/lib/admin-operation-telemetry';
 import { completeAdminJobRun, failAdminJobRun, startAdminJobRun } from '@/lib/admin-job-runs';
 import { revalidateTourPublicSurfaces } from '@/lib/catalog-cache';
-import { executeScheduledCatalogReleases } from '@/features/admin/catalog/lib/catalog-release-engine';
+import { executeScheduledCatalogReleases } from '@/lib/control-plane/catalog-release-engine';
 
 // POST /api/admin/process-catalog-releases
 // Runs due scheduled catalog releases (tour + option snapshots).

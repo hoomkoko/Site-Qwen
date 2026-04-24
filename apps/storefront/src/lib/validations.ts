@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
-import { adminRoleValues } from '@/features/admin/shared/schemas/admin-role-schema';
+import { adminRoleValues } from '@sealand/auth';
 
 // ─── Common Schemas ───────────────────────────────────────────
 

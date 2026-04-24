@@ -24,7 +24,7 @@ import {
   calculateCheckoutQuote,
   PromoCalculationInput,
 } from '@/lib/pricing';
-import { hasAdminAccess } from '@/features/admin/shared/utils/permissions';
+import { hasAdminAccess } from '@sealand/auth';
 
 // GET /api/bookings - user gets own bookings, admin gets all
 export async function GET(req: NextRequest) {

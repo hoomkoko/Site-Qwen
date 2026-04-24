@@ -18,7 +18,7 @@ import {
 import {
   recordCatalogReleaseApproval,
   updateCatalogReleaseStatus,
-} from '@/features/admin/catalog/lib/catalog-release-store';
+} from '@/lib/control-plane/catalog-release-store';
 
 type Params = { params: Promise<{ releaseId: string }> };
 

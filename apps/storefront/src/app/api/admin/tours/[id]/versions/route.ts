@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 
 import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
-import { listCatalogEntityVersions } from '@/features/admin/catalog/lib/catalog-version-store';
+import { listCatalogEntityVersions } from '@/lib/control-plane/catalog-version-store';
 
 type Params = { params: Promise<{ id: string }> };
 

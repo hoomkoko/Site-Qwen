@@ -9,7 +9,7 @@ import {
   serializeCatalogQaIssue,
   syncCatalogQaIssues,
   syncCatalogQaIssuesForTour,
-} from '@/features/admin/catalog/lib/catalog-qa-issue-store';
+} from '@/lib/control-plane/catalog-qa-issue-store';
 
 function parseStatus(value: string | null) {
   return value === 'open' || value === 'acknowledged' || value === 'resolved' || value === 'ignored'

@@ -1,9 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import type { SafeUser } from '@/lib/auth';
-import {
-  getAdminJobDefinition,
-  type AdminJobKey,
-} from '@/features/admin/jobs/lib/admin-job-catalog';
+import { getAdminJobDefinition, type AdminJobKey } from '@/lib/control-plane/job-catalog';
 
 type CompleteJobRunInput = {
   recordsTouched?: number | null;

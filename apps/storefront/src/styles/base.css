@@ -74,7 +74,7 @@ textarea {
 
 /* ── Form-element defaults ──────────────────────────────────
    CRITICAL: Must be inside @layer base so that Tailwind
-   utilities and admin.css overrides can take precedence.
+   utilities can take precedence.
    ────────────────────────────────────────────────────────── */
 @layer base {
   :where(

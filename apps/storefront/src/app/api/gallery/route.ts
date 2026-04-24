@@ -6,7 +6,7 @@ import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, parsePagination } from '@/lib/api-utils';
 import { createGallerySchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
-import { createCatalogEntityVersion } from '@/features/admin/catalog/lib/catalog-version-store';
+import { createCatalogEntityVersion } from '@/lib/control-plane/catalog-version-store';
 import { attachDuplicateInsights } from '@/lib/media-automation';
 
 function toJsonField(value: Record<string, unknown> | null | undefined) {

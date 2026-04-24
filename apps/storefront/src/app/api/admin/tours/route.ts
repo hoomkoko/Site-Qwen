@@ -21,7 +21,7 @@ import { createTourSchema, validateBody } from '@/lib/validations';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
-} from '@/features/admin/catalog/lib/catalog-version-store';
+} from '@/lib/control-plane/catalog-version-store';
 import { sanitizeTourGalleryMediaSnapshot } from '@/lib/gallery-backed-assets';
 
 function hasMeaningfulText(value: unknown) {

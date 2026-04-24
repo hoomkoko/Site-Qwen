@@ -12,7 +12,7 @@ import {
   handlePrismaUniqueError,
   logAudit,
 } from '@/lib/api-utils';
-import { buildLocationAuditSnapshot } from '@/features/admin/shared/lib/admin-audit-snapshots';
+import { buildLocationAuditSnapshot } from '@/lib/control-plane/audit-snapshots';
 import { createLocationSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 

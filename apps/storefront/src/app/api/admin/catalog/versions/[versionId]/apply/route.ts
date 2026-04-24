@@ -10,7 +10,7 @@ import {
   logAdminOperationSuccess,
 } from '@/lib/admin-operation-telemetry';
 import { prisma } from '@/lib/prisma';
-import { applyCatalogVersionToDraft } from '@/features/admin/catalog/lib/catalog-release-engine';
+import { applyCatalogVersionToDraft } from '@/lib/control-plane/catalog-release-engine';
 
 type Params = { params: Promise<{ versionId: string }> };
 
@@ -64,7 +64,6 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     revalidatePath('/');
     revalidatePath('/tours');
-    revalidatePath('/admin');
     revalidatePath('/governance/releases');
     revalidatePath('/catalog/tours');
     revalidatePath('/catalog/options');
