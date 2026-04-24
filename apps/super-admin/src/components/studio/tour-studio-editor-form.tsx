@@ -212,6 +212,7 @@ export function TourStudioEditorForm({
   onSaveSuccess?: () => void;
 }) {
   const [state, formAction] = useActionState(updateTourStudioAction, initialState);
+  const handledMutationStateRef = useRef<StudioMutationState | null>(null);
   const saveIntentInputRef = useRef<HTMLInputElement>(null);
   const [activeSection, setActiveSection] = useState<TourStudioSection | null>(
     initialSection ?? DEFAULT_TOUR_STUDIO_SECTION
@@ -236,6 +237,12 @@ export function TourStudioEditorForm({
   );
 
   useEffect(() => {
+    if (state.status === 'idle' || handledMutationStateRef.current === state) {
+      return;
+    }
+
+    handledMutationStateRef.current = state;
+
     if (state.status === 'success') {
       toast.success(state.message || 'Tour saved.');
       markClean();
