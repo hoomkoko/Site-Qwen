@@ -471,7 +471,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         .filter((stop) => stop.coords)
         .map((stop) => ({
           title: stop.title,
-          description: stop.description,
+          info: stop.info ?? stop.description,
           duration: stop.duration,
           lat: stop.coords![0],
           lng: stop.coords![1],
