@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   getCheckoutItemGuestCount,
+  getPickupCoordinateAnswers,
   getPickupSystemQuestions,
   hasRequiredPickupBookingAnswers,
   normalizeCheckoutCartItem,
   normalizeCheckoutOption,
+  PICKUP_LATITUDE_ANSWER,
+  PICKUP_LONGITUDE_ANSWER,
 } from '@/lib/checkout';
 
 describe('normalizeCheckoutOption', () => {
@@ -145,5 +148,36 @@ describe('pickup checkout questions', () => {
       })
     ).toBe(true);
     expect(hasRequiredPickupBookingAnswers({ 'Hotel Name': 'Pera Palace' })).toBe(false);
+  });
+
+  it('normalizes pickup geofence and coordinate answers', () => {
+    const item = normalizeCheckoutCartItem({
+      tourId: 'tour-1',
+      title: 'Bosphorus',
+      option: {
+        id: 'option-1',
+        label: 'Hotel pickup',
+        pickupEnabled: true,
+        pickupGeofence: {
+          type: 'circle',
+          center: { lat: '41.0082', lng: '28.9784' },
+          radiusMeters: '650',
+        },
+      },
+      bookingAnswers: {
+        [PICKUP_LATITUDE_ANSWER]: '41.0083',
+        [PICKUP_LONGITUDE_ANSWER]: '28.9785',
+      },
+    });
+
+    expect(item.option?.pickupGeofence).toEqual({
+      type: 'circle',
+      center: { lat: 41.0082, lng: 28.9784 },
+      radiusMeters: 650,
+    });
+    expect(getPickupCoordinateAnswers(item.bookingAnswers)).toEqual({
+      lat: 41.0083,
+      lng: 28.9785,
+    });
   });
 });

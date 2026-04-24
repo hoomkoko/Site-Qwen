@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/generated/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
+import { superAdminOptionStudioCreateSchema } from '@sealand/validation';
 import {
   errorResponse,
   successResponse,
@@ -10,17 +11,13 @@ import {
   logAudit,
   getClientIp,
 } from '@/lib/api-utils';
-import { createTourOptionSchema } from '@/features/admin/tour-options/lib/tour-option-schema';
+import { mergeCanonicalOptionContent, toJsonField } from '@/lib/canonical-tour-option';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
 } from '@/features/admin/catalog/lib/catalog-version-store';
 
 type Params = { params: Promise<{ id: string }> };
-
-function toJsonField(value: unknown) {
-  return value === null || value === undefined ? Prisma.DbNull : (value as Prisma.InputJsonValue);
-}
 
 // GET /api/admin/tours/[id]/options
 export async function GET(_req: NextRequest, { params }: Params) {
@@ -86,7 +83,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse('Invalid JSON body', 400);
 
-    const parsed = createTourOptionSchema.safeParse(body);
+    const parsed = superAdminOptionStudioCreateSchema.safeParse({ tourId, ...body });
     if (!parsed.success) {
       const msg = parsed.error.issues.map((i) => i.message).join(', ');
       return errorResponse(msg, 400);
@@ -98,6 +95,15 @@ export async function POST(req: NextRequest, { params }: Params) {
       sortOrder: parsed.data.sortOrder ?? optionsCount,
       isDefault: parsed.data.isDefault || optionsCount === 0,
     };
+    const optionalOptionFields = nextData as typeof nextData & {
+      summaryBullets?: string[];
+      availabilityNote?: string | null;
+    };
+    const optionContent = mergeCanonicalOptionContent(
+      nextData.optionContent,
+      nextData,
+      body as Record<string, unknown>
+    );
 
     const result = await prisma.$transaction(async (tx) => {
       const option = await tx.tourOption.create({
@@ -120,8 +126,8 @@ export async function POST(req: NextRequest, { params }: Params) {
           status: 'draft',
           languages: nextData.languages,
           timeSlots: nextData.timeSlots,
-          summaryBullets: nextData.summaryBullets,
-          availabilityNote: nextData.availabilityNote,
+          summaryBullets: optionalOptionFields.summaryBullets ?? [],
+          availabilityNote: optionalOptionFields.availabilityNote ?? null,
           meetingOverride:
             nextData.meetingOverride === undefined
               ? Prisma.DbNull
@@ -140,17 +146,22 @@ export async function POST(req: NextRequest, { params }: Params) {
             nextData.policyOverrides === undefined
               ? Prisma.DbNull
               : toJsonField(nextData.policyOverrides),
-          optionContent:
-            nextData.optionContent === undefined
-              ? Prisma.DbNull
-              : toJsonField(nextData.optionContent),
+          optionContent: toJsonField(optionContent),
         },
       });
 
       const optionSnapshot = {
         ...option,
         status: nextData.status,
-        optionContent: nextData.optionContent ?? null,
+        infantPrice: nextData.infantPrice ?? null,
+        ageRangeIds: nextData.ageRangeIds,
+        travelerTypePricing: nextData.travelerTypePricing,
+        childMustBeWithAdult: nextData.childMustBeWithAdult,
+        pricingDateBlocks: nextData.pricingDateBlocks,
+        addons: nextData.addons,
+        requiredQuestions: nextData.requiredQuestions,
+        conditionalQuestions: nextData.conditionalQuestions,
+        optionContent,
       };
 
       const version = await createCatalogEntityVersion({

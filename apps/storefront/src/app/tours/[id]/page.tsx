@@ -28,8 +28,6 @@ const tourDetailSelect = {
   currency: true,
   capacity: true,
   mainImage: true,
-  sideImages: true,
-  images: true,
   gallery: true,
   badge: true,
   highlights: true,
@@ -51,8 +49,6 @@ const tourDetailSelect = {
   comboDiscount: true,
   otaPrice: true,
   importantInfo: true,
-  bookingQuestions: true,
-  addons: true,
   guideInfo: true,
   meetingInfo: true,
   tourContent: true,
@@ -85,6 +81,22 @@ const tourDetailSelect = {
     orderBy: [{ verified: 'desc' as const }, { createdAt: 'desc' as const }],
   },
 };
+
+function resolveCanonicalOfferPrice(tour: {
+  price: number;
+  tourOptions: Array<{ price: number; isDefault: boolean; sortOrder: number }>;
+}) {
+  const pricedOptions = tour.tourOptions
+    .filter((option) => option.price > 0)
+    .sort((left, right) => left.price - right.price);
+  const sourceOption =
+    pricedOptions[0] ??
+    tour.tourOptions.find((option) => option.isDefault) ??
+    tour.tourOptions[0] ??
+    null;
+
+  return sourceOption?.price ?? tour.price;
+}
 
 /** Recursively convert Date instances to ISO strings for safe serialization. */
 function serializeDates(obj: unknown): unknown {
@@ -157,7 +169,7 @@ export default async function TourPage({ params }: Props) {
         url: `${BASE_URL}/tours/${tour.slug || tour.id}`,
         offers: {
           '@type': 'Offer',
-          price: tour.price,
+          price: resolveCanonicalOfferPrice(tour),
           priceCurrency: tour.currency,
           availability: 'https://schema.org/InStock',
         },

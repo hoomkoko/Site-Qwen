@@ -68,3 +68,73 @@ export function isPointInsidePickupGeofence(point: GeoPoint, geofence: PickupGeo
 
   return pointInPolygon(point, geofence.vertices);
 }
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function toFiniteNumber(value: unknown) {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parsePoint(value: unknown): GeoPoint | null {
+  const record = asRecord(value);
+  if (!record) return null;
+
+  const lat = toFiniteNumber(record.lat);
+  const lng = toFiniteNumber(record.lng);
+  if (lat === null || lng === null) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
+}
+
+export function parsePickupGeofence(value: unknown): PickupGeofence | null {
+  const raw =
+    typeof value === 'string' && value.trim().length > 0
+      ? (() => {
+          try {
+            return JSON.parse(value) as unknown;
+          } catch {
+            return null;
+          }
+        })()
+      : value;
+
+  const record = asRecord(raw);
+  if (!record) return null;
+
+  if (record.type === 'circle') {
+    const center = parsePoint(record.center);
+    const radiusMeters = toFiniteNumber(record.radiusMeters);
+    if (!center || radiusMeters === null || radiusMeters <= 0) return null;
+    return { type: 'circle', center, radiusMeters };
+  }
+
+  if (record.type === 'polygon' && Array.isArray(record.vertices)) {
+    const vertices = record.vertices
+      .map((point) => parsePoint(point))
+      .filter((point): point is GeoPoint => Boolean(point));
+    if (vertices.length < 3) return null;
+    return { type: 'polygon', vertices };
+  }
+
+  return null;
+}
+
+export function getPickupGeofenceFromOptionContent(optionContent: unknown) {
+  const content = asRecord(optionContent);
+  const operations = asRecord(content?.operations);
+  const logistics = asRecord(operations?.logistics);
+  return parsePickupGeofence(logistics?.pickupGeofence);
+}
+
+export function describePickupGeofence(geofence: PickupGeofence | null) {
+  if (!geofence) return null;
+  if (geofence.type === 'circle') {
+    return `Pickup region: ${Math.round(geofence.radiusMeters)}m radius`;
+  }
+  return `Pickup region: ${geofence.vertices.length} point polygon`;
+}

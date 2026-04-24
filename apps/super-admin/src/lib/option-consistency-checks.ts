@@ -1,7 +1,7 @@
 ﻿import type { TourStudioOptionCard } from './super-admin-studio-data';
 import type { OptionEditorSectionId } from './option-editor-sections';
 import {
-  getOptionPickupAreas,
+  getOptionPickupCoverageCount,
   isPickupEnabledFromMeetingOverride,
 } from './operational-master-data';
 import { resolveOptionContent } from './option-content';
@@ -303,7 +303,7 @@ export function getOptionEditorSectionCompletion(
     option.meetingOverride,
     option.meetingPoint
   );
-  const pickupCoverageCount = getOptionPickupAreas(option.optionContent).length;
+  const pickupCoverageCount = getOptionPickupCoverageCount(option.optionContent);
   const meetingConfigured =
     option.meetingSummary !== 'Meeting setup needed' &&
     option.meetingSummary !== PICKUP_COVERAGE_NEEDED;

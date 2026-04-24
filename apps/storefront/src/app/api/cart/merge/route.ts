@@ -29,6 +29,7 @@ const mergeItemSchema = z.object({
       bookingQuestions: z
         .array(z.object({ question: z.string(), required: z.boolean().optional() }))
         .optional(),
+      pickupGeofence: z.unknown().optional().nullable(),
     })
     .passthrough()
     .optional()

@@ -1,6 +1,11 @@
 import type { Prisma } from '@/generated/prisma';
 import { AuthError, requireAuth } from '@/lib/auth';
-import { hasRequiredPickupBookingAnswers } from '@/lib/checkout';
+import { getPickupCoordinateAnswers, hasRequiredPickupBookingAnswers } from '@/lib/checkout';
+import {
+  getPickupGeofenceFromOptionContent,
+  isPointInsidePickupGeofence,
+  type PickupGeofence,
+} from '@/lib/geofence';
 import { extractOptionIdFromSelection } from '@/lib/option-availability';
 import { prisma } from '@/lib/prisma';
 import { log } from '@/lib/logger';
@@ -99,6 +104,13 @@ export async function validatePickupAnswersForCheckoutItems(items: CheckoutPicku
   const pickupOptionIds = new Set(
     optionRows.filter((option) => isPickupEnabledOption(option)).map((option) => option.id)
   );
+  const pickupGeofenceByOptionId = new Map<string, PickupGeofence>(
+    optionRows
+      .map(
+        (option) => [option.id, getPickupGeofenceFromOptionContent(option.optionContent)] as const
+      )
+      .filter((entry): entry is readonly [string, PickupGeofence] => Boolean(entry[1]))
+  );
 
   for (const item of items) {
     const optionId = extractOptionIdFromSelection(item.option);
@@ -111,6 +123,26 @@ export async function validatePickupAnswersForCheckoutItems(items: CheckoutPicku
         tourId: item.tourId,
         message: 'Hotel Name and Hotel Address are required for pickup bookings.',
       };
+    }
+
+    const pickupGeofence = optionId ? pickupGeofenceByOptionId.get(optionId) : null;
+    if (requiresPickup && pickupGeofence) {
+      const pickupCoordinate = getPickupCoordinateAnswers(item.bookingAnswers);
+      if (!pickupCoordinate) {
+        return {
+          ok: false as const,
+          tourId: item.tourId,
+          message: 'Please select your hotel location on the pickup map.',
+        };
+      }
+
+      if (!isPointInsidePickupGeofence(pickupCoordinate, pickupGeofence)) {
+        return {
+          ok: false as const,
+          tourId: item.tourId,
+          message: 'Selected pickup location is outside the configured pickup zone.',
+        };
+      }
     }
   }
 

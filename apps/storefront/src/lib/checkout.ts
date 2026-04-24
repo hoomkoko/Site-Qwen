@@ -1,3 +1,5 @@
+import { parsePickupGeofence, type GeoPoint, type PickupGeofence } from '@/lib/geofence';
+
 export type CheckoutOption =
   | {
       id?: string;
@@ -12,12 +14,14 @@ export type CheckoutOption =
       languages?: string[];
       travelerTypePricing?: Array<Record<string, unknown>>;
       bookingQuestions?: Array<{ question: string; required?: boolean }>;
+      pickupGeofence?: PickupGeofence | null;
     }
   | undefined;
 
-type CheckoutOptionInput = Partial<Exclude<CheckoutOption, undefined>> & {
+type CheckoutOptionInput = Partial<Omit<Exclude<CheckoutOption, undefined>, 'pickupGeofence'>> & {
   id?: string;
   label?: string;
+  pickupGeofence?: unknown;
 };
 
 export interface CheckoutCartItemInput {
@@ -72,6 +76,8 @@ export interface CheckoutContactInput {
 
 export const PICKUP_HOTEL_NAME_QUESTION = 'Hotel Name';
 export const PICKUP_HOTEL_ADDRESS_QUESTION = 'Hotel Address';
+export const PICKUP_LATITUDE_ANSWER = '__pickupLatitude';
+export const PICKUP_LONGITUDE_ANSWER = '__pickupLongitude';
 export const PICKUP_SYSTEM_QUESTIONS = [
   PICKUP_HOTEL_NAME_QUESTION,
   PICKUP_HOTEL_ADDRESS_QUESTION,
@@ -85,6 +91,16 @@ export function hasRequiredPickupBookingAnswers(
   answers: Record<string, string> | null | undefined
 ) {
   return PICKUP_SYSTEM_QUESTIONS.every((question) => answers?.[question]?.trim());
+}
+
+export function getPickupCoordinateAnswers(
+  answers: Record<string, string> | null | undefined
+): GeoPoint | null {
+  const lat = Number(answers?.[PICKUP_LATITUDE_ANSWER]);
+  const lng = Number(answers?.[PICKUP_LONGITUDE_ANSWER]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
 }
 
 export function normalizeCheckoutOption(option?: CheckoutCartItemInput['option']): CheckoutOption {
@@ -112,6 +128,8 @@ export function normalizeCheckoutOption(option?: CheckoutCartItemInput['option']
     normalized.travelerTypePricing = option.travelerTypePricing;
   }
   if (Array.isArray(option.bookingQuestions)) normalized.bookingQuestions = option.bookingQuestions;
+  const pickupGeofence = parsePickupGeofence(option.pickupGeofence);
+  if (pickupGeofence) normalized.pickupGeofence = pickupGeofence;
   return normalized;
 }
 

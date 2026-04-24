@@ -193,7 +193,7 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
         internalLabel: 'SUNSET_DECK_V1',
         privateFlag: false,
       },
-      addonsAndQuestions: {
+      guestExperience: {
         addons: [{ label: 'Hotel transfer', amount: 15, pricingMode: 'one-time' }],
       },
     },

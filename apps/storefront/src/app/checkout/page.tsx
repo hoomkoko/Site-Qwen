@@ -12,13 +12,19 @@ import { useI18n } from '@/context/I18nContext';
 import { toast } from '@/components/Toast';
 import {
   CheckoutCartItem,
+  getPickupCoordinateAnswers,
   getPickupSystemQuestions,
   normalizeCheckoutCartItem,
+  PICKUP_HOTEL_ADDRESS_QUESTION,
+  PICKUP_LATITUDE_ANSWER,
+  PICKUP_LONGITUDE_ANSWER,
 } from '@/lib/checkout';
+import { isPointInsidePickupGeofence } from '@/lib/geofence';
 import { calculateCheckoutQuote } from '@/lib/pricing';
 import { CheckoutConfirmation, ConfirmedBooking } from './components/CheckoutConfirmation';
 import { InternationalPhoneInput } from './components/InternationalPhoneInput';
 import { OrderSummary } from './components/OrderSummary';
+import { PickupLocationPicker } from './components/PickupLocationPicker';
 import { TermsAndConditionsModal } from './components/TermsAndConditionsModal';
 import { CreditCard, Banknote, ShieldCheck, Check, ChevronRight } from 'lucide-react';
 
@@ -256,9 +262,21 @@ export default function CheckoutPage() {
   const handleS2 = () => {
     for (const item of itemsWithQ) {
       const questions = getItemQuestions(item);
+      const key = String(item.cartId);
       for (const q of questions) {
-        if (!questionAnswers[String(item.cartId)]?.[q]?.trim()) {
+        if (!questionAnswers[key]?.[q]?.trim()) {
           toast(`Please answer: "${q}"`, 'warning');
+          return;
+        }
+      }
+      if (item.option?.pickupEnabled && item.option.pickupGeofence) {
+        const pickupPoint = getPickupCoordinateAnswers(questionAnswers[key]);
+        if (!pickupPoint) {
+          toast('Please select your hotel location on the pickup map.', 'warning');
+          return;
+        }
+        if (!isPointInsidePickupGeofence(pickupPoint, item.option.pickupGeofence)) {
+          toast('Selected pickup location is outside the configured pickup zone.', 'error');
           return;
         }
       }
@@ -533,25 +551,54 @@ export default function CheckoutPage() {
                 return (
                   <div key={key} className="co-bq-block">
                     <p className="co-bq-tour">{item.title}</p>
-                    {qs.map((q: string) => (
-                      <div key={q} className="co-form-group co-form-group--full">
-                        <label className="co-label">
-                          {q} <span className="co-required">*</span>
-                        </label>
-                        <input
-                          className="co-input"
-                          type="text"
-                          value={questionAnswers[key]?.[q] || ''}
-                          onChange={(e) =>
-                            setQuestionAnswers((prev) => ({
-                              ...prev,
-                              [key]: { ...(prev[key] || {}), [q]: e.target.value },
-                            }))
-                          }
-                          placeholder="Your answer..."
-                        />
-                      </div>
-                    ))}
+                    {qs.map((q: string) => {
+                      if (q === PICKUP_HOTEL_ADDRESS_QUESTION && item.option?.pickupGeofence) {
+                        return (
+                          <PickupLocationPicker
+                            key={q}
+                            geofence={item.option.pickupGeofence}
+                            address={questionAnswers[key]?.[q] || ''}
+                            point={getPickupCoordinateAnswers(questionAnswers[key])}
+                            onAddressChange={(value) =>
+                              setQuestionAnswers((prev) => ({
+                                ...prev,
+                                [key]: { ...(prev[key] || {}), [q]: value },
+                              }))
+                            }
+                            onPointChange={(point) =>
+                              setQuestionAnswers((prev) => ({
+                                ...prev,
+                                [key]: {
+                                  ...(prev[key] || {}),
+                                  [PICKUP_LATITUDE_ANSWER]: String(point.lat),
+                                  [PICKUP_LONGITUDE_ANSWER]: String(point.lng),
+                                },
+                              }))
+                            }
+                          />
+                        );
+                      }
+
+                      return (
+                        <div key={q} className="co-form-group co-form-group--full">
+                          <label className="co-label">
+                            {q} <span className="co-required">*</span>
+                          </label>
+                          <input
+                            className="co-input"
+                            type="text"
+                            value={questionAnswers[key]?.[q] || ''}
+                            onChange={(e) =>
+                              setQuestionAnswers((prev) => ({
+                                ...prev,
+                                [key]: { ...(prev[key] || {}), [q]: e.target.value },
+                              }))
+                            }
+                            placeholder="Your answer..."
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })}

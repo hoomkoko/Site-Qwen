@@ -26,6 +26,7 @@ export function BookingDetailDrawer({
       onClose={onClose}
       title={booking.tourTitle}
       subtitle={`${booking.reference} | ${booking.tourDateLabel}`}
+      width="560px"
       footer={
         <div className="booking-drawer-footer">
           {booking.status === 'pending' && (
@@ -122,9 +123,9 @@ export function BookingDetailDrawer({
           )}
         </DrawerFactGrid>
         {booking.specialRequests && (
-          <div className="drawer-fact booking-drawer-special">
-            <div className="drawer-fact-label">Special requests</div>
-            <div className="drawer-fact-value booking-drawer-special-value">
+          <div className="ui-drawer-fact booking-drawer-special">
+            <div className="ui-drawer-fact-label">Special requests</div>
+            <div className="ui-drawer-fact-value booking-drawer-special-value">
               {booking.specialRequests}
             </div>
           </div>

@@ -275,8 +275,6 @@ export function TourStudioEditorForm({
 
   // -- Conditional form behavior state --------------------------------------
   const [isFeaturedState, setIsFeaturedState] = useState<boolean>(() => studio.isFeatured);
-  const [videoUrlState, setVideoUrlState] = useState<string>(studio.videoUrl ?? '');
-  const [verticalVideoState, setVerticalVideoState] = useState<string>(studio.verticalVideo ?? '');
   const [foodIncludedState, setFoodIncludedState] = useState<boolean>(() =>
     Boolean(inclusions?.foodIncluded)
   );
@@ -580,56 +578,43 @@ export function TourStudioEditorForm({
                 />
                 <span>I reviewed the photo quality and compliance requirements.</span>
               </label>
-              <label className="field">
-                <span>Horizontal Video URL</span>
-                <span className="field-hint">
-                  Shows as the Watch Video action at the top of the PDP.
-                </span>
-                <input
-                  type="text"
-                  inputMode="url"
-                  name="videoUrl"
-                  defaultValue={studio.videoUrl ?? ''}
-                  placeholder="Paste horizontal video URL"
-                  onChange={(event) => {
-                    setVideoUrlState(event.target.value);
-                    markDirty();
-                  }}
-                />
-              </label>
               <div className="field">
                 <MediaPickerField
                   name="verticalVideo"
-                  label="Vertical Video URL"
+                  label="Vertical video"
                   defaultValue={studio.verticalVideo ?? ''}
                   assets={mediaAssets}
                   uploadCategory="tour-vertical-video"
                   mediaKind="video"
-                  hint="Shown in the fixed left-side video rail on desktop."
-                  placeholder="Paste vertical video URL"
+                  videoOrientation="vertical"
+                  allowUpload={false}
+                  hint="Shown in the fixed left-side video rail on desktop. Choose a YouTube link or browse the shared video library."
+                  placeholder="Paste YouTube link"
                   onChange={markDirty}
-                  onValueChange={setVerticalVideoState}
+                />
+              </div>
+              <div className="field">
+                <MediaPickerField
+                  name="videoUrl"
+                  label="Horizontal video"
+                  defaultValue={studio.videoUrl ?? ''}
+                  assets={mediaAssets}
+                  uploadCategory="tour-horizontal-video"
+                  mediaKind="video"
+                  videoOrientation="horizontal"
+                  allowUpload={false}
+                  hint="Shows as the Watch Video action at the top of the PDP. Choose a YouTube link or browse the shared video library."
+                  placeholder="Paste YouTube link"
+                  onChange={markDirty}
                 />
               </div>
             </div>
-            {videoUrlState.trim() || verticalVideoState.trim() ? (
-              <div className="field field-span-full">
-                <span className="studio-preset-label">Video preview</span>
-                <p className="field-hint">
-                  {videoUrlState.trim()
-                    ? `Horizontal: ${videoUrlState.trim()}`
-                    : `Vertical: ${verticalVideoState.trim()}`}
-                </p>
-                <a
-                  className="control-secondary-link"
-                  href={(videoUrlState.trim() || verticalVideoState.trim()) as string}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open video
-                </a>
-              </div>
-            ) : null}
+            <div className="field field-span-full">
+              <span className="field-hint">
+                Each slot now shows its own thumbnail preview in-place so you can confirm whether
+                the media is vertical or horizontal before saving.
+              </span>
+            </div>
           </section>
 
           <input

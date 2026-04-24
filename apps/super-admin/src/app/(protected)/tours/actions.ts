@@ -242,6 +242,44 @@ function parsePickupAreaRows(value: FormDataEntryValue | null) {
     .filter((row) => Boolean(row.label || row.address));
 }
 
+function parsePickupGeofence(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
+
+  let row: {
+    type?: string;
+    center?: { lat?: string | number; lng?: string | number };
+    radiusMeters?: string | number;
+    address?: string | null;
+  };
+
+  try {
+    const parsed = JSON.parse(value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    row = parsed;
+  } catch {
+    return null;
+  }
+
+  if (!row || row.type !== 'circle') return null;
+
+  const lat = Number(row.center?.lat);
+  const lng = Number(row.center?.lng);
+  const radiusMeters = Number(row.radiusMeters);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(radiusMeters)) {
+    return null;
+  }
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180 || radiusMeters <= 0) {
+    return null;
+  }
+
+  return {
+    type: 'circle' as const,
+    center: { lat, lng },
+    radiusMeters,
+    address: parseOptionalText(row.address),
+  };
+}
+
 function parseMeetingPointRows(value: FormDataEntryValue | null) {
   return parseJsonRows<{
     id?: string;
@@ -814,6 +852,7 @@ async function buildOptionPayload(formData: FormData) {
     ? logisticsMode === 'pickup'
     : parseCheckbox(formData.get('pickupOverrideEnabled'));
   const pickupAreas = parsePickupAreaRows(formData.get('pickupAreas'));
+  const pickupGeofence = parsePickupGeofence(formData.get('pickupGeofence'));
   const ageRangeIds = parseTextListValues(formData.getAll('ageRangeIds')) as TravelerCategoryId[];
   const basePrice = parseOptionalNumber(formData.get('price')) ?? 0;
   const childPrice = parseOptionalNumber(formData.get('childPrice'));
@@ -1103,6 +1142,7 @@ async function buildOptionPayload(formData: FormData) {
           logisticsMode ||
           meetingAddresses.length > 0 ||
           pickupAreas.length > 0 ||
+          pickupGeofence ||
           meetingPointPhotoUrl ||
           arrivalTimingNote ||
           pickupTimingNote ||
@@ -1117,6 +1157,7 @@ async function buildOptionPayload(formData: FormData) {
                 durationValidityMode,
                 meetingAddresses: meetingAddresses.length > 0 ? meetingAddresses : undefined,
                 pickupAreas: pickupAreas.length > 0 ? pickupAreas : undefined,
+                pickupGeofence: pickupGeofence ?? undefined,
                 meetingPointPhotoUrl,
                 arrivalTimingNote,
                 pickupTimingNote,
@@ -1435,17 +1476,27 @@ export async function createOptionStudioAction(
           originalPrice: parsed.data.originalPrice,
           discountPct: parsed.data.discountPct,
           pricingType: parsed.data.pricingType,
+          ageRangeIds: parsed.data.ageRangeIds,
+          travelerTypePricing: parsed.data.travelerTypePricing,
+          childMustBeWithAdult: parsed.data.childMustBeWithAdult,
           isDefault: effectiveIsDefault,
           isPopular: parsed.data.isPopular,
+          reserveNowPay: parsed.data.reserveNowPay,
           sortOrder: parsed.data.sortOrder,
           greetingLang: null,
           meetingPoint: parsed.data.meetingPoint || null,
+          cancellationHrs: parsed.data.cancellationHrs,
           languages: parsed.data.languages,
           timeSlots: parsed.data.timeSlots,
           meetingOverride: parsed.data.meetingOverride,
           pricingTiers: parsed.data.pricingTiers,
+          pricingDateBlocks: parsed.data.pricingDateBlocks,
           scheduleRules: parsed.data.scheduleRules,
           capacityRules: parsed.data.capacityRules,
+          policyOverrides: parsed.data.policyOverrides,
+          addons: parsed.data.addons,
+          requiredQuestions: parsed.data.requiredQuestions,
+          conditionalQuestions: parsed.data.conditionalQuestions,
           optionContent: parsed.data.optionContent,
         }),
       }
@@ -1529,17 +1580,27 @@ export async function updateOptionStudioAction(
           originalPrice: parsed.data.originalPrice,
           discountPct: parsed.data.discountPct,
           pricingType: parsed.data.pricingType,
+          ageRangeIds: parsed.data.ageRangeIds,
+          travelerTypePricing: parsed.data.travelerTypePricing,
+          childMustBeWithAdult: parsed.data.childMustBeWithAdult,
           isDefault: effectiveIsDefault,
           isPopular: parsed.data.isPopular,
+          reserveNowPay: parsed.data.reserveNowPay,
           sortOrder: parsed.data.sortOrder,
           greetingLang: null,
           meetingPoint: parsed.data.meetingPoint || null,
+          cancellationHrs: parsed.data.cancellationHrs,
           languages: parsed.data.languages,
           timeSlots: parsed.data.timeSlots,
           meetingOverride: parsed.data.meetingOverride,
           pricingTiers: parsed.data.pricingTiers,
+          pricingDateBlocks: parsed.data.pricingDateBlocks,
           scheduleRules: parsed.data.scheduleRules,
           capacityRules: parsed.data.capacityRules,
+          policyOverrides: parsed.data.policyOverrides,
+          addons: parsed.data.addons,
+          requiredQuestions: parsed.data.requiredQuestions,
+          conditionalQuestions: parsed.data.conditionalQuestions,
           optionContent: parsed.data.optionContent,
         }),
       }

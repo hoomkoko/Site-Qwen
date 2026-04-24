@@ -4,6 +4,7 @@
 // directly by section components.
 
 import type { LucideIcon } from 'lucide-react';
+import type { PickupGeofence } from '@/lib/geofence';
 
 // ─── Sub-models ──────────────────────────────────────────────────────────────
 
@@ -29,7 +30,14 @@ export interface PdpPricing {
   originalFromPrice: number | null;
   otaPrice: number | null;
   discountPct: number;
-  pricingType: 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR';
+  pricingType:
+    | 'PER_PERSON'
+    | 'PER_GROUP'
+    | 'PER_VEHICLE'
+    | 'PER_BOAT'
+    | 'PER_TABLE'
+    | 'PER_PACKAGE'
+    | 'PER_HOUR';
   isGroupPackage: boolean;
   customTag: string | null;
   adultPrice: number;
@@ -136,6 +144,7 @@ export interface TourOptionViewModel {
   policyOverrides: Record<string, unknown> | null;
   optionContent: Record<string, unknown> | null;
   pickupEnabled: boolean;
+  pickupGeofence: PickupGeofence | null;
   pickupAreas: PdpPickupArea[];
   meetingAddresses: MeetingPointViewModel[];
   logisticsMode: string | null;

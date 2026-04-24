@@ -31,6 +31,8 @@ interface MediaPickerFieldProps {
   assets?: MediaPickerAsset[];
   uploadCategory?: string;
   mediaKind?: 'image' | 'video';
+  videoOrientation?: 'horizontal' | 'vertical';
+  allowUpload?: boolean;
   onChange?: () => void;
   onValueChange?: (value: string) => void;
 }
@@ -79,6 +81,64 @@ const initialUploadState: MediaUploadQueueState = {
 
 function isVideoUrl(value: string) {
   return /\.(mp4|mov|webm|ogg|m4v)(\?.*)?$/i.test(value);
+}
+
+function normalizeYouTubeVideoId(candidate: string | null | undefined) {
+  const value = candidate?.trim();
+
+  if (!value) {
+    return null;
+  }
+
+  const match = value.match(/^[A-Za-z0-9_-]{6,}$/);
+  return match ? match[0] : null;
+}
+
+function getYouTubeVideoId(value: string) {
+  try {
+    const parsed = new URL(value.trim());
+    const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+
+    if (host === 'youtu.be') {
+      return normalizeYouTubeVideoId(parsed.pathname.split('/').filter(Boolean)[0]);
+    }
+
+    if (!host.endsWith('youtube.com')) {
+      return null;
+    }
+
+    const directParam = normalizeYouTubeVideoId(parsed.searchParams.get('v'));
+    if (directParam) {
+      return directParam;
+    }
+
+    const pathSegments = parsed.pathname.split('/').filter(Boolean);
+    if (pathSegments.length < 2) {
+      return null;
+    }
+
+    if (['embed', 'shorts', 'live'].includes(pathSegments[0] ?? '')) {
+      return normalizeYouTubeVideoId(pathSegments[1]);
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function getYouTubeThumbnailUrl(value: string) {
+  const videoId = getYouTubeVideoId(value);
+  return videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null;
+}
+
+function isVideoAsset(asset: MediaPickerAsset) {
+  const category = asset.category?.toLowerCase() ?? '';
+  return isVideoUrl(asset.url) || category.includes('video');
+}
+
+function matchesMediaKind(asset: MediaPickerAsset, mediaKind: 'image' | 'video') {
+  return mediaKind === 'video' ? isVideoAsset(asset) : !isVideoAsset(asset);
 }
 
 function filterAssets(
@@ -268,6 +328,8 @@ export function MediaPickerField({
   assets,
   uploadCategory,
   mediaKind = 'image',
+  videoOrientation = 'horizontal',
+  allowUpload = true,
   onChange,
   onValueChange,
 }: MediaPickerFieldProps) {
@@ -288,14 +350,24 @@ export function MediaPickerField({
   );
 
   const libraryAssets = useMemo(
-    () => dedupeAssets([...(assets ?? []), ...uploadedAssets]),
-    [assets, uploadedAssets]
+    () =>
+      dedupeAssets([...(assets ?? []), ...uploadedAssets]).filter((asset) =>
+        matchesMediaKind(asset, mediaKind)
+      ),
+    [assets, mediaKind, uploadedAssets]
   );
   const visible = useMemo(
     () => filterAssets(libraryAssets, filter, query),
     [libraryAssets, filter, query]
   );
   const selectedAsset = libraryAssets.find((asset) => asset.url === url) ?? null;
+  const youtubeThumbnailUrl = mediaKind === 'video' ? getYouTubeThumbnailUrl(url) : null;
+  const previewLabel =
+    mediaKind === 'video'
+      ? videoOrientation === 'vertical'
+        ? 'Vertical video'
+        : 'Horizontal video'
+      : 'Selected image';
 
   function handleUrlChange(nextUrl: string) {
     setUrl(nextUrl);
@@ -375,8 +447,21 @@ export function MediaPickerField({
       <input type="hidden" name={name} value={url} />
 
       {url ? (
-        <div className="mpf-preview">
-          {isVideoUrl(url) ? (
+        <div
+          className="mpf-preview"
+          data-aspect={mediaKind === 'video' ? videoOrientation : 'horizontal'}
+        >
+          {mediaKind === 'video' && youtubeThumbnailUrl ? (
+            <Image
+              src={youtubeThumbnailUrl}
+              alt={`${previewLabel} thumbnail`}
+              className="mpf-preview-img"
+              unoptimized
+              loading="lazy"
+              width={720}
+              height={videoOrientation === 'vertical' ? 1280 : 405}
+            />
+          ) : mediaKind === 'video' || isVideoUrl(url) ? (
             <video
               src={url}
               className="mpf-preview-video"
@@ -395,18 +480,33 @@ export function MediaPickerField({
               height={720}
             />
           )}
+          {mediaKind === 'video' ? (
+            <div className="mpf-preview-badges">
+              <span className="mpf-preview-badge">{previewLabel}</span>
+              <span className="mpf-preview-badge" data-tone="neutral">
+                {youtubeThumbnailUrl ? 'YouTube' : selectedAsset ? 'Library video' : 'Video URL'}
+              </span>
+            </div>
+          ) : null}
           <button
             type="button"
             className="mpf-clear-btn"
             onClick={() => handleUrlChange('')}
-            aria-label="Clear selected image"
+            aria-label={`Clear selected ${mediaKind}`}
           >
             Clear
           </button>
         </div>
       ) : (
-        <div className="mpf-preview mpf-preview-empty">
-          <span className="mpf-preview-placeholder">No image selected</span>
+        <div
+          className="mpf-preview mpf-preview-empty"
+          data-aspect={mediaKind === 'video' ? videoOrientation : 'horizontal'}
+        >
+          <span className="mpf-preview-placeholder">
+            {mediaKind === 'video'
+              ? `No ${previewLabel.toLowerCase()} selected`
+              : 'No image selected'}
+          </span>
         </div>
       )}
 
@@ -421,8 +521,16 @@ export function MediaPickerField({
       ) : url ? (
         <div className="mpf-selection-note" data-tone="warning">
           <div>
-            <strong>Custom URL selected</strong>
-            <span>This image is not mapped to the shared media library yet.</span>
+            <strong>
+              {mediaKind === 'video' && youtubeThumbnailUrl
+                ? 'Custom YouTube link selected'
+                : 'Custom URL selected'}
+            </strong>
+            <span>
+              {mediaKind === 'video'
+                ? 'This video is not mapped to the shared media library yet.'
+                : 'This image is not mapped to the shared media library yet.'}
+            </span>
           </div>
         </div>
       ) : null}
@@ -440,27 +548,29 @@ export function MediaPickerField({
         <button type="button" className="mpf-browse-btn" onClick={() => setModalOpen(true)}>
           Browse Library
         </button>
-        <div className="mpf-inline-upload-form">
-          <input
-            ref={uploadInputRef}
-            type="file"
-            name="files"
-            accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
-            className="mpf-upload-input"
-            onChange={(event) => {
-              submitInlineUpload(event.currentTarget.files);
-              event.currentTarget.value = '';
-            }}
-          />
-          <button
-            type="button"
-            className="mpf-browse-btn"
-            onClick={() => uploadInputRef.current?.click()}
-            disabled={isUploading}
-          >
-            {isUploading ? 'Uploading...' : 'Upload'}
-          </button>
-        </div>
+        {allowUpload ? (
+          <div className="mpf-inline-upload-form">
+            <input
+              ref={uploadInputRef}
+              type="file"
+              name="files"
+              accept={mediaKind === 'video' ? 'video/*' : 'image/*'}
+              className="mpf-upload-input"
+              onChange={(event) => {
+                submitInlineUpload(event.currentTarget.files);
+                event.currentTarget.value = '';
+              }}
+            />
+            <button
+              type="button"
+              className="mpf-browse-btn"
+              onClick={() => uploadInputRef.current?.click()}
+              disabled={isUploading}
+            >
+              {isUploading ? 'Uploading...' : 'Upload'}
+            </button>
+          </div>
+        ) : null}
       </div>
       {uploadState.status !== 'idle' && uploadState.message ? (
         <p className={`form-alert form-alert-${uploadState.status}`}>{uploadState.message}</p>
@@ -541,7 +651,7 @@ export function MediaPickerField({
                     onClick={() => selectAsset(asset)}
                     title={asset.alt ?? asset.id}
                   >
-                    {isVideoUrl(asset.url) ? (
+                    {mediaKind === 'video' || isVideoUrl(asset.url) ? (
                       <video
                         src={asset.url}
                         className="mpf-asset-video"

@@ -136,9 +136,17 @@ export function TourBookingSidebar({
                   <span className="text-muted-foreground text-sm">
                     {effectivePricingType === 'PER_GROUP'
                       ? '/ group'
-                      : effectivePricingType === 'PER_HOUR'
-                        ? '/ hour'
-                        : '/ person'}
+                      : effectivePricingType === 'PER_VEHICLE'
+                        ? '/ vehicle'
+                        : effectivePricingType === 'PER_BOAT'
+                          ? '/ boat'
+                          : effectivePricingType === 'PER_TABLE'
+                            ? '/ table'
+                            : effectivePricingType === 'PER_PACKAGE'
+                              ? '/ package'
+                              : effectivePricingType === 'PER_HOUR'
+                                ? '/ hour'
+                                : '/ person'}
                   </span>
                   {otaP > 0 && otaP > finalPrice && (
                     <span className="ml-auto rounded-full bg-[var(--bg-success)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-success)]">

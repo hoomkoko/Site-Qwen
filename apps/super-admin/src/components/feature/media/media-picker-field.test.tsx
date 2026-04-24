@@ -115,6 +115,42 @@ describe('media picker inline upload', () => {
     expect(container.textContent).toContain('Uploaded 1 item(s) successfully.');
   });
 
+  it('renders a YouTube thumbnail preview and hides inline upload in video mode', async () => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <MediaPickerField
+          name="verticalVideo"
+          mediaKind="video"
+          videoOrientation="vertical"
+          allowUpload={false}
+          defaultValue="https://www.youtube.com/shorts/tnOuX-OWq-g"
+        />
+      );
+    });
+
+    const preview = container.querySelector('.mpf-preview-img') as HTMLImageElement | null;
+    const previewFrame = container.querySelector('.mpf-preview');
+    const browseButton = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Browse Library')
+    );
+    const uploadButton = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Upload')
+    );
+
+    expect(preview?.getAttribute('src')).toBe(
+      'https://img.youtube.com/vi/tnOuX-OWq-g/hqdefault.jpg'
+    );
+    expect(previewFrame?.getAttribute('data-aspect')).toBe('vertical');
+    expect(container.textContent).toContain('Vertical video');
+    expect(container.textContent).toContain('YouTube');
+    expect(browseButton).toBeTruthy();
+    expect(uploadButton).toBeUndefined();
+  });
+
   it('appends uploaded assets in the multi-value picker', async () => {
     uploadMediaInlineActionMock.mockResolvedValue({
       status: 'success',

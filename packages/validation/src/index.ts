@@ -554,6 +554,11 @@ const refineOptionStudioPayload = (
 export const superAdminOptionStudioUpdateSchema =
   superAdminOptionStudioSchemaBase.superRefine(refineOptionStudioPayload);
 
+export const superAdminOptionStudioPatchSchema = superAdminOptionStudioSchemaBase.partial().extend({
+  tourId: z.string().min(1),
+  optionId: z.string().min(1),
+});
+
 export const superAdminOptionStudioCreateSchema = superAdminOptionStudioSchemaBase
   .omit({
     optionId: true,

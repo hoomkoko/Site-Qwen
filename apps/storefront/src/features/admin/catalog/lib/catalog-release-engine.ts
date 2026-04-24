@@ -2,6 +2,7 @@ import { Prisma } from '@/generated/prisma';
 import type { PrismaClient } from '@/generated/prisma';
 import { prisma } from '@/lib/prisma';
 import { sanitizeTourGalleryMediaSnapshot } from '@/lib/gallery-backed-assets';
+import { mergeCanonicalOptionContent } from '@/lib/canonical-tour-option';
 
 import {
   catalogDraftWorkspaceStatuses,
@@ -173,6 +174,8 @@ function buildOptionCreateData(
   optionId: string,
   tourId: string
 ) {
+  const optionContent = mergeCanonicalOptionContent(snapshot.optionContent, snapshot, snapshot);
+
   return {
     id: optionId,
     tourId,
@@ -206,11 +209,13 @@ function buildOptionCreateData(
     scheduleRules: asJsonValue(snapshot.scheduleRules),
     capacityRules: asJsonValue(snapshot.capacityRules),
     policyOverrides: asJsonValue(snapshot.policyOverrides),
-    optionContent: asJsonValue(snapshot.optionContent),
+    optionContent: asJsonValue(optionContent),
   } satisfies Prisma.TourOptionUncheckedCreateInput;
 }
 
 function buildOptionUpdateData(snapshot: Record<string, unknown>) {
+  const optionContent = mergeCanonicalOptionContent(snapshot.optionContent, snapshot, snapshot);
+
   return {
     title: asString(snapshot.title) ?? 'Untitled option',
     description: asString(snapshot.description),
@@ -242,8 +247,39 @@ function buildOptionUpdateData(snapshot: Record<string, unknown>) {
     scheduleRules: asJsonValue(snapshot.scheduleRules),
     capacityRules: asJsonValue(snapshot.capacityRules),
     policyOverrides: asJsonValue(snapshot.policyOverrides),
-    optionContent: asJsonValue(snapshot.optionContent),
+    optionContent: asJsonValue(optionContent),
   } satisfies Prisma.TourOptionUncheckedUpdateInput;
+}
+
+async function syncTourPricingFromOptions(tx: PrismaScope, tourId: string) {
+  const options = await tx.tourOption.findMany({
+    where: { tourId, status: 'active' },
+    orderBy: [{ isDefault: 'desc' }, { isPopular: 'desc' }, { sortOrder: 'asc' }],
+  });
+
+  const pricedOptions = options
+    .filter((option) => option.price > 0)
+    .sort((left, right) => left.price - right.price);
+  const sourceOption =
+    pricedOptions[0] ?? options.find((option) => option.isDefault) ?? options[0] ?? null;
+
+  if (!sourceOption) {
+    return;
+  }
+
+  await tx.tour.update({
+    where: { id: tourId },
+    data: {
+      price: sourceOption.price,
+      adultPrice: sourceOption.price,
+      childPrice: sourceOption.childPrice,
+      pricingType: sourceOption.pricingType,
+      adultDiscount: sourceOption.discountPct,
+      childDiscount: sourceOption.discountPct,
+      basePriceDiscount: sourceOption.discountPct,
+      isGroupPackage: sourceOption.pricingType === 'PER_GROUP',
+    },
+  });
 }
 
 async function normalizeDefaultOption(tx: PrismaScope, tourId: string) {
@@ -374,12 +410,15 @@ export async function applyTourPublishFromSnapshot(params: {
   }
 
   await normalizeDefaultOption(params.tx, params.tourId);
+  await syncTourPricingFromOptions(params.tx, params.tourId);
+
+  const syncedLiveTour = await params.tx.tour.findUnique({ where: { id: params.tourId } });
 
   const tourVersion = await createCatalogEntityVersion({
     tx: params.tx,
     entityType: 'Tour',
     entityId: params.tourId,
-    snapshot: liveTour,
+    snapshot: syncedLiveTour ?? liveTour,
     before: liveBefore,
     status: 'published',
     changeNote: params.changeNote ?? null,
@@ -390,7 +429,7 @@ export async function applyTourPublishFromSnapshot(params: {
   });
 
   return {
-    tour: liveTour,
+    tour: syncedLiveTour ?? liveTour,
     tourVersion,
     appliedOptionIds,
   };

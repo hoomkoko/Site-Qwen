@@ -168,8 +168,14 @@ export interface ApiTourOption {
   description?: string | null;
   price?: number;
   childPrice?: number;
+  infantPrice?: number | null;
   originalPrice?: number | null;
   discountPct?: number | null;
+  travelerTypePricing?: Array<Record<string, unknown>>;
+  pricingDateBlocks?: Array<Record<string, unknown>>;
+  addons?: Array<Record<string, unknown>>;
+  requiredQuestions?: Array<Record<string, unknown>>;
+  conditionalQuestions?: Array<Record<string, unknown>>;
   languages?: string[];
   timeSlots?: string[];
   summaryBullets?: string[];

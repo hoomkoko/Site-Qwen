@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  createTourOptionSchema,
-  updateTourOptionSchema,
-} from '@/features/admin/tour-options/lib/tour-option-schema';
+  superAdminOptionStudioCreateSchema,
+  superAdminOptionStudioPatchSchema,
+} from '@sealand/validation';
 
 describe('tour option validation', () => {
   it('accepts shell-style create payloads with nullable sort order and meeting override fields', () => {
-    const parsed = createTourOptionSchema.safeParse({
+    const parsed = superAdminOptionStudioCreateSchema.safeParse({
+      tourId: 'tour-1',
       title: 'Morning Departure',
+      status: 'active',
       price: 0,
+      pricingType: 'PER_PERSON',
       sortOrder: null,
       meetingOverride: {
         label: null,
@@ -22,7 +25,9 @@ describe('tour option validation', () => {
   });
 
   it('accepts update payloads with null sort order', () => {
-    const parsed = updateTourOptionSchema.safeParse({
+    const parsed = superAdminOptionStudioPatchSchema.safeParse({
+      tourId: 'tour-1',
+      optionId: 'option-1',
       sortOrder: null,
     });
 

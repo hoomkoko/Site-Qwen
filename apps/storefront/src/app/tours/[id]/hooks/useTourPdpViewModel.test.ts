@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildViewModel } from './useTourPdpViewModel';
+
+const text = (_key: string, fallback: string) => fallback;
+
+describe('buildViewModel canonical PDP aggregation', () => {
+  it('uses saved tourOptions and ignores legacy option/add-on/question fallback shapes', () => {
+    const vm = buildViewModel(
+      {
+        id: 'tour-1',
+        slug: 'bosphorus',
+        title: 'Bosphorus Cruise',
+        subtitle: 'Admin subtitle',
+        description: 'Canonical PDP description',
+        fullDesc: 'Legacy full description',
+        mainImage: '/media/hero.jpg',
+        image: '/legacy/image.jpg',
+        gallery: ['/media/gallery-1.jpg'],
+        includes: ['Guide'],
+        inclusions: ['Legacy inclusion'],
+        excludes: ['Drinks'],
+        exclusions: ['Legacy exclusion'],
+        addons: [{ id: 'legacy-addon', label: 'Legacy addon', price: 999 }],
+        bookingQuestions: [{ question: 'Legacy question' }],
+        options: [
+          {
+            id: 'legacy-option',
+            title: 'Legacy option',
+            price: 1,
+            status: 'active',
+          },
+        ],
+        tourOptions: [
+          {
+            id: 'canonical-option',
+            title: 'Sunset option',
+            price: 120,
+            childPrice: 60,
+            pricingType: 'PER_PERSON',
+            status: 'active',
+            isDefault: true,
+            languages: ['English'],
+            optionContent: {
+              pricing: {
+                travelerTypePricing: [
+                  { travelerType: 'adult', label: 'Adult', price: 120 },
+                  { travelerType: 'infant', label: 'Infant', price: 0, isFree: true },
+                ],
+              },
+              guestExperience: {
+                addons: [{ id: 'canonical-addon', label: 'Lunch', amount: 20 }],
+                requiredQuestions: [{ question: 'Hotel name', required: true }],
+              },
+            },
+          },
+        ],
+      },
+      [],
+      [],
+      'tour-1',
+      text
+    );
+
+    expect(vm.options).toHaveLength(1);
+    expect(vm.options[0].id).toBe('canonical-option');
+    expect(vm.media.hero).toBe('/media/hero.jpg');
+    expect(vm.media.gallery).not.toContain('/legacy/image.jpg');
+    expect(vm.content.descriptionHtml).toBe('Canonical PDP description');
+    expect(vm.content.inclusions).toEqual(['Guide']);
+    expect(vm.content.exclusions).toEqual(['Drinks']);
+    expect(vm.addons.map((addon) => addon.id)).toEqual(['canonical-addon']);
+    expect(vm.bookingQuestions.map((question) => question.question)).toEqual(['Hotel name']);
+    expect(vm.options[0].infantPrice).toBe(0);
+  });
+
+  it('derives pricing summary from active canonical options deterministically', () => {
+    const vm = buildViewModel(
+      {
+        id: 'tour-1',
+        slug: 'bosphorus',
+        title: 'Bosphorus Cruise',
+        price: 999,
+        pricingType: 'PER_PERSON',
+        tourOptions: [
+          {
+            id: 'default-option',
+            title: 'Default',
+            price: 200,
+            pricingType: 'PER_PERSON',
+            status: 'active',
+            isDefault: true,
+            sortOrder: 0,
+          },
+          {
+            id: 'lower-option',
+            title: 'Lower priced',
+            price: 150,
+            pricingType: 'PER_PACKAGE',
+            status: 'active',
+            isDefault: false,
+            sortOrder: 1,
+          },
+        ],
+      },
+      [],
+      [],
+      'tour-1',
+      text
+    );
+
+    expect(vm.options[0].id).toBe('default-option');
+    expect(vm.pricing.fromPrice).toBe(150);
+    expect(vm.pricing.pricingType).toBe('PER_PACKAGE');
+  });
+});

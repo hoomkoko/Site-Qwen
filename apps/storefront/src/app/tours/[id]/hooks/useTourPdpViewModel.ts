@@ -3,7 +3,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams } from 'next/navigation';
+import { resolveCanonicalOptionContent } from '@sealand/catalog-types';
 import { toursApi } from '@/lib/api-client';
+import { describePickupGeofence, getPickupGeofenceFromOptionContent } from '@/lib/geofence';
 import { Clock, Languages, Check, Ticket, MapPin, Users } from 'lucide-react';
 import { humanizeLabel } from '../components/pdpUtils';
 import type {
@@ -97,16 +99,18 @@ export function useTourPdpViewModel(
   return { vm, loading, allTours };
 }
 
-function buildViewModel(
+export function buildViewModel(
   raw: any,
   allTours: any[],
   reviews: ReviewViewModel[],
   currentId: string,
   uiText: (key: string, fallback: string) => string
 ): TourPdpViewModel {
-  const tourOptions = normalizeOptions(raw.options || raw.tourOptions || []);
+  const tourOptions = normalizeOptions(raw.tourOptions || []);
   const defaultOption = tourOptions.find((option) => option.isDefault) || tourOptions[0] || null;
+  const pricingOption = selectPricingOption(tourOptions) ?? defaultOption;
   const tourContent = asRecord(raw.tourContent);
+  const summaryContent = asRecord(tourContent?.summary);
   const aboutActivity = asRecord(tourContent?.aboutActivity);
   const importantRaw = asRecord(tourContent?.important) || {};
   const logistics = normalizeLogistics(raw.meetingInfo, defaultOption);
@@ -137,7 +141,6 @@ function buildViewModel(
 
   const durationLabel = firstString(
     raw.durationText,
-    raw.duration,
     asRecord(defaultOption?.optionContent?.merchandising)?.durationOverride
   );
 
@@ -190,19 +193,21 @@ function buildViewModel(
       : null,
   ].filter((item): item is PdpFactItem => Boolean(item));
 
-  const pricingType = normalizePricingType(defaultOption?.pricingType ?? raw.pricingType);
-  const fromPrice = defaultOption?.price ?? asNumber(raw.adultPrice) ?? asNumber(raw.price) ?? 0;
-  const childPrice = defaultOption?.childPrice ?? asNumber(raw.childPrice) ?? 0;
-  const infantPrice = defaultOption?.infantPrice ?? asNumber(raw.infantPrice) ?? 0;
-  const discountPct = defaultOption?.discountPct ?? asNumber(raw.adultDiscount) ?? 0;
-  const originalFromPrice = defaultOption?.originalPrice ?? asNumber(raw.originalPrice);
+  const pricingType = normalizePricingType(pricingOption?.pricingType ?? raw.pricingType);
+  const fromPrice = pricingOption?.price ?? asNumber(raw.price) ?? 0;
+  const childPrice = pricingOption?.childPrice ?? 0;
+  const infantPrice = pricingOption?.infantPrice ?? 0;
+  const discountPct = pricingOption?.discountPct ?? 0;
+  const originalFromPrice = pricingOption?.originalPrice ?? null;
+  const marketingBadges = asStringArray(summaryContent?.marketingBadges);
+  const trustLabels = asStringArray(summaryContent?.trustLabels);
 
   return {
     identity: {
       id: String(raw.id),
       slug: asString(raw.slug) ?? String(raw.id),
       title: asString(raw.title) ?? '',
-      subtitle: firstString(raw.subtitle, raw.shortDescription),
+      subtitle: firstString(raw.subtitle, summaryContent?.shortDescription),
       categoryName:
         asString(asRecord(raw.category)?.name) ??
         (typeof raw.category === 'string' ? raw.category : null),
@@ -216,8 +221,13 @@ function buildViewModel(
         ? raw.reviews.length
         : (asNumber(raw.reviewCount) ?? 0),
       bookingCountLabel: null,
-      badges: uniqueStrings([asString(raw.badge), asString(raw.customTag)]),
-      likelyToSellOut: false,
+      badges: uniqueStrings([
+        asString(raw.badge),
+        asString(raw.customTag),
+        ...marketingBadges,
+        ...trustLabels,
+      ]),
+      likelyToSellOut: Boolean(summaryContent?.likelyToSellOut),
     },
     pricing: {
       fromPrice,
@@ -237,8 +247,8 @@ function buildViewModel(
       basePriceDiscount: defaultOption ? 0 : (asNumber(raw.basePriceDiscount) ?? 0),
     },
     media: {
-      hero: firstString(raw.mainImage, raw.image),
-      gallery: uniqueStrings([raw.mainImage || raw.image, ...asStringArray(raw.gallery)]),
+      hero: firstString(raw.mainImage),
+      gallery: uniqueStrings([raw.mainImage, ...asStringArray(raw.gallery)]),
       videoUrl: asString(raw.videoUrl),
       verticalVideo: asString(raw.verticalVideo),
       videos: asStringArray(raw.videos),
@@ -258,9 +268,9 @@ function buildViewModel(
     content: {
       aboutActivityItems,
       highlights: asStringArray(raw.highlights),
-      descriptionHtml: firstString(raw.fullDesc, raw.description),
-      inclusions: uniqueStrings([...asStringArray(raw.inclusions), ...asStringArray(raw.includes)]),
-      exclusions: uniqueStrings([...asStringArray(raw.exclusions), ...asStringArray(raw.excludes)]),
+      descriptionHtml: firstString(raw.description),
+      inclusions: uniqueStrings(asStringArray(raw.includes)),
+      exclusions: uniqueStrings(asStringArray(raw.excludes)),
       important: {
         whatToBring: asStringArray(importantRaw.whatToBring),
         notAllowed: asStringArray(importantRaw.notAllowed),
@@ -274,17 +284,14 @@ function buildViewModel(
     guideInfo: normalizeGuideInfo(raw.guideInfo),
     audioGuide: normalizeAudioGuide(raw.audioGuide || asRecord(raw.guideInfo)?.audioGuide),
     schedule: {
-      availableDays: deriveAvailableDays(defaultOption, raw),
-      slots: deriveScheduleSlots(defaultOption, raw),
+      availableDays: deriveAvailableDays(defaultOption),
+      slots: deriveScheduleSlots(defaultOption),
       availableFrom: defaultOption?.availableFrom ?? null,
       availableUntil: defaultOption?.availableUntil ?? null,
       blackoutDates: defaultOption?.blackoutDates ?? [],
     },
-    addons: mergeAddons(defaultOption?.addons ?? [], normalizeAddons(raw.addons)),
-    bookingQuestions: mergeBookingQuestions(
-      defaultOption?.bookingQuestions ?? [],
-      normalizeBookingQuestions(raw.bookingQuestions)
-    ),
+    addons: defaultOption?.addons ?? [],
+    bookingQuestions: defaultOption?.bookingQuestions ?? [],
     policyFaqs: buildPolicyFaqs({
       raw,
       tourContent,
@@ -300,11 +307,12 @@ function buildViewModel(
 function normalizeOptions(raw: any[]): TourOptionViewModel[] {
   return (Array.isArray(raw) ? raw : [])
     .map((option: any): TourOptionViewModel => {
-      const optionContent = asRecord(option.optionContent);
-      const pricing = asRecord(optionContent?.pricing);
-      const operations = asRecord(optionContent?.operations);
+      const resolvedOptionContent = resolveCanonicalOptionContent(option.optionContent);
+      const optionContent = resolvedOptionContent.raw;
+      const pricing = resolvedOptionContent.pricing;
+      const operations = resolvedOptionContent.operations;
       const logistics = asRecord(operations?.logistics);
-      const guestExperience = asRecord(optionContent?.guestExperience);
+      const guestExperience = resolvedOptionContent.guestExperience;
       const meetingOverride = asRecord(option.meetingOverride);
       const policyOverrides = asRecord(option.policyOverrides);
       const scheduleRules = asRecord(option.scheduleRules);
@@ -323,10 +331,12 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
         meetingOverride
       );
       const logisticsMode = firstString(operations?.logisticsMode, logistics?.mode);
+      const pickupGeofence = getPickupGeofenceFromOptionContent(optionContent);
       const pickupEnabled =
         asBoolean(meetingOverride?.pickupOverrideEnabled) === true ||
         logisticsMode === 'pickup' ||
-        pickupAreas.length > 0;
+        pickupAreas.length > 0 ||
+        Boolean(pickupGeofence);
       const cancellationHrs =
         asNumber(option.cancellationHrs) ?? asNumber(policyOverrides?.freeCancelHours);
 
@@ -368,11 +378,13 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
         policyOverrides,
         optionContent,
         pickupEnabled,
+        pickupGeofence,
         pickupAreas,
         meetingAddresses,
         logisticsMode,
         logisticsSummary: buildOptionLogisticsSummary({
           pickupEnabled,
+          pickupGeofence,
           pickupAreas,
           meetingAddresses,
           logistics,
@@ -404,6 +416,17 @@ function normalizeOptions(raw: any[]): TourOptionViewModel[] {
       if (!a.isPopular && b.isPopular) return 1;
       return a.sortOrder - b.sortOrder;
     });
+}
+
+function selectPricingOption(options: TourOptionViewModel[]) {
+  const activeOptions = options.filter((option) => option.status.toLowerCase() !== 'inactive');
+  const pricedOptions = activeOptions.filter((option) => option.price > 0);
+
+  if (pricedOptions.length > 0) {
+    return [...pricedOptions].sort((left, right) => left.price - right.price)[0];
+  }
+
+  return activeOptions.find((option) => option.isDefault) ?? activeOptions[0] ?? null;
 }
 
 function normalizeItinerary(raw: any[] | undefined): ItineraryStopViewModel[] {
@@ -442,17 +465,21 @@ function normalizeSimilarTours(allTours: any[], currentId: string): SimilarTourV
   return allTours
     .filter((tour: any) => String(tour.id) !== currentId)
     .slice(0, 6)
-    .map((tour: any) => ({
-      id: String(tour.id),
-      slug: asString(tour.slug) ?? String(tour.id),
-      title: asString(tour.title) ?? '',
-      mainImage: firstString(tour.mainImage, tour.image) ?? '',
-      price: asNumber(tour.price) ?? asNumber(tour.adultPrice) ?? asNumber(tour.basePrice) ?? 0,
-      rating: asNumber(tour.rating) ?? 0,
-      reviewCount: asNumber(tour.reviewCount) ?? 0,
-      duration: firstString(tour.durationText, tour.duration) ?? '',
-      badge: asString(tour.badge),
-    }));
+    .map((tour: any) => {
+      const priceOption = selectPricingOption(normalizeOptions(tour.tourOptions || []));
+
+      return {
+        id: String(tour.id),
+        slug: asString(tour.slug) ?? String(tour.id),
+        title: asString(tour.title) ?? '',
+        mainImage: firstString(tour.mainImage) ?? '',
+        price: priceOption?.price ?? asNumber(tour.price) ?? 0,
+        rating: asNumber(tour.rating) ?? 0,
+        reviewCount: asNumber(tour.reviewCount) ?? 0,
+        duration: firstString(tour.durationText) ?? '',
+        badge: asString(tour.badge),
+      };
+    });
 }
 
 function normalizeLogistics(meetingInfo: any, option?: TourOptionViewModel | null): PdpLogistics {
@@ -724,6 +751,7 @@ function buildCutoffLabel(cutoff: Record<string, unknown> | null) {
 
 function buildOptionLogisticsSummary(params: {
   pickupEnabled: boolean;
+  pickupGeofence: ReturnType<typeof getPickupGeofenceFromOptionContent>;
   pickupAreas: PdpPickupArea[];
   meetingAddresses: MeetingPointViewModel[];
   logistics: Record<string, unknown> | null;
@@ -732,6 +760,7 @@ function buildOptionLogisticsSummary(params: {
   if (params.pickupEnabled) {
     return firstString(
       params.logistics?.pickupDescription,
+      describePickupGeofence(params.pickupGeofence),
       params.pickupAreas[0]?.label,
       params.pickupAreas[0]?.address,
       params.meetingOverride?.label
@@ -838,16 +867,6 @@ function mergeFaqs(primary: { q: string; a: string }[], secondary: { q: string; 
   });
 }
 
-function mergeAddons(primary: PdpAddon[], secondary: PdpAddon[]) {
-  const seen = new Set<string>();
-  return [...primary, ...secondary].filter((addon) => {
-    const key = addon.id || addon.label;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
 function mergeBookingQuestions(primary: PdpBookingQuestion[], secondary: PdpBookingQuestion[]) {
   const seen = new Set<string>();
   return [...primary, ...secondary].filter((question) => {
@@ -858,10 +877,9 @@ function mergeBookingQuestions(primary: PdpBookingQuestion[], secondary: PdpBook
   });
 }
 
-function deriveAvailableDays(option: TourOptionViewModel | null, raw: any): number[] {
+function deriveAvailableDays(option: TourOptionViewModel | null): number[] {
   const adminDays = option?.availableDays ?? [];
-  if (adminDays.length > 0) return adminDays;
-  return asNumberArray(raw.schedule?.days || raw.availableDays);
+  return adminDays.length > 0 ? adminDays : [];
 }
 
 function deriveAvailableDaysFromRules(scheduleRules: Record<string, unknown> | null): number[] {
@@ -875,10 +893,9 @@ function deriveAvailableDaysFromRules(scheduleRules: Record<string, unknown> | n
   return Array.from(new Set(adminDays)).sort();
 }
 
-function deriveScheduleSlots(option: TourOptionViewModel | null, raw: any): string[] {
+function deriveScheduleSlots(option: TourOptionViewModel | null): string[] {
   const optionSlots = option?.timeSlots ?? [];
-  if (optionSlots.length > 0) return optionSlots;
-  return asStringArray(raw.schedule?.slots);
+  return optionSlots.length > 0 ? optionSlots : [];
 }
 
 function extractWindowStartTimes(scheduleRules: Record<string, unknown> | null): string[] {
@@ -956,9 +973,22 @@ function resolveMeetingMode(
   return modeMap[tourMode ?? ''] || 'unknown';
 }
 
-function normalizePricingType(value: unknown): 'PER_PERSON' | 'PER_GROUP' | 'PER_HOUR' {
+function normalizePricingType(
+  value: unknown
+):
+  | 'PER_PERSON'
+  | 'PER_GROUP'
+  | 'PER_VEHICLE'
+  | 'PER_BOAT'
+  | 'PER_TABLE'
+  | 'PER_PACKAGE'
+  | 'PER_HOUR' {
   const pricingType = asString(value)?.toUpperCase();
   if (pricingType === 'PER_GROUP') return 'PER_GROUP';
+  if (pricingType === 'PER_VEHICLE') return 'PER_VEHICLE';
+  if (pricingType === 'PER_BOAT') return 'PER_BOAT';
+  if (pricingType === 'PER_TABLE') return 'PER_TABLE';
+  if (pricingType === 'PER_PACKAGE') return 'PER_PACKAGE';
   if (pricingType === 'PER_HOUR') return 'PER_HOUR';
   return 'PER_PERSON';
 }
@@ -1029,13 +1059,6 @@ function asStringArray(value: unknown): string[] {
   }
   const single = asString(value);
   return single ? [single] : [];
-}
-
-function asNumberArray(value: unknown): number[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item) => asNumber(item))
-    .filter((item): item is number => typeof item === 'number' && Number.isFinite(item));
 }
 
 function uniqueStrings(values: unknown[]): string[] {

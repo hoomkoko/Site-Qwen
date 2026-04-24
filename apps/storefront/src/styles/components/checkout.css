@@ -3198,3 +3198,107 @@ button.co-terms-link {
   border-bottom: none !important;
   padding-bottom: 0 !important;
 }
+
+/* ─── Checkout pickup zone picker ─────────────────────────────────────────── */
+
+.co-pickup-picker {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid #dbe7e5;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(240, 253, 250, 0.7), rgba(255, 255, 255, 0.96));
+}
+
+.co-pickup-picker-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.co-pickup-picker-head div {
+  display: grid;
+  gap: 0.18rem;
+}
+
+.co-pickup-picker-head strong {
+  color: var(--text-heading);
+  font-size: 0.95rem;
+}
+
+.co-pickup-picker-head span {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.co-pickup-zone-pill {
+  flex-shrink: 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.co-pickup-zone-pill[data-state='inside'] {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.co-pickup-zone-pill[data-state='outside'] {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.co-pickup-map,
+.co-pickup-map-fallback {
+  min-height: 280px;
+  overflow: hidden;
+  border: 1px solid #dbe7e5;
+  border-radius: 16px;
+  background: #f8fafc;
+}
+
+.co-pickup-map-fallback {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: #64748b;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.co-pickup-coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.co-pickup-coordinates label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.co-pickup-coordinates span,
+.co-pickup-hint {
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.co-pickup-hint {
+  margin: 0;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .co-pickup-picker-head,
+  .co-pickup-coordinates {
+    grid-template-columns: 1fr;
+  }
+
+  .co-pickup-picker-head {
+    display: grid;
+  }
+}

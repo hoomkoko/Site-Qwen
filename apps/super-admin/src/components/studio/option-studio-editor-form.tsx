@@ -10,6 +10,7 @@ import { MediaPickerField } from '@/components/feature/media/media-picker-field'
 import { StatusBadge } from '@/components/shell/status-badge';
 import { UnsavedChangesBar } from '@/components/ui/control-plane-primitives';
 import { DayOfWeekSelector } from '@/components/forms/day-of-week-selector';
+import { GoogleMapsPicker } from '@/components/forms/google-maps-picker';
 import {
   InlineRepeaterTable,
   type ColumnDef,
@@ -401,6 +402,36 @@ function parseMeetingAddresses(operationsContent: Record<string, unknown> | null
   );
 }
 
+type PickupGeofenceDraft = {
+  type: 'circle';
+  center: { lat: number; lng: number };
+  radiusMeters: number;
+  address: string | null;
+} | null;
+
+function toFiniteNumber(value: unknown) {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parsePickupGeofenceDraft(value: unknown): PickupGeofenceDraft {
+  const record = asRecord(value);
+  if (!record || record.type !== 'circle') return null;
+
+  const center = asRecord(record.center);
+  const lat = toFiniteNumber(center?.lat);
+  const lng = toFiniteNumber(center?.lng);
+  const radiusMeters = toFiniteNumber(record.radiusMeters);
+  if (lat === null || lng === null || radiusMeters === null || radiusMeters <= 0) return null;
+
+  return {
+    type: 'circle',
+    center: { lat, lng },
+    radiusMeters,
+    address: asString(record.address),
+  };
+}
+
 // â”€â”€â”€ Column definitions for InlineRepeaterTable â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const pricingTierColumns: ColumnDef[] = [
@@ -705,6 +736,36 @@ export function OptionStudioEditorForm({
       ? 'defined_locations'
       : 'service_area'
   );
+  const initialPickupGeofence = parsePickupGeofenceDraft(logisticsContent?.pickupGeofence);
+  const [pickupZoneLocation, setPickupZoneLocation] = useState(() => ({
+    lat: initialPickupGeofence ? String(initialPickupGeofence.center.lat) : '',
+    lng: initialPickupGeofence ? String(initialPickupGeofence.center.lng) : '',
+    address:
+      initialPickupGeofence?.address ??
+      asString(pickupAreaRows[0]?.address) ??
+      asString(pickupAreaRows[0]?.label) ??
+      '',
+  }));
+  const [pickupZoneRadiusMeters, setPickupZoneRadiusMeters] = useState(() =>
+    String(initialPickupGeofence?.radiusMeters ?? 750)
+  );
+  const pickupGeofenceValue = useMemo(() => {
+    const lat = Number(pickupZoneLocation.lat);
+    const lng = Number(pickupZoneLocation.lng);
+    const radiusMeters = Number(pickupZoneRadiusMeters);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(radiusMeters)) {
+      return '';
+    }
+    if (radiusMeters <= 0) return '';
+
+    return JSON.stringify({
+      type: 'circle',
+      center: { lat, lng },
+      radiusMeters,
+      address: pickupZoneLocation.address || null,
+    });
+  }, [pickupZoneLocation, pickupZoneRadiusMeters]);
   const [pickupLeadTimeMode, setPickupLeadTimeMode] = useState<'at_start' | 'before_start'>(() => {
     const savedMode = asString(logisticsContent?.pickupLeadTimeMode);
     if (savedMode === 'at_start') return 'at_start';
@@ -2107,6 +2168,53 @@ export function OptionStudioEditorForm({
                       maxRows={24}
                     />
                   </div>
+                  {pickupCoverageMode === 'service_area' ? (
+                    <div className="field field-span-full">
+                      <span>Pickup service region</span>
+                      <p className="field-hint">
+                        Define the center and radius for hotel/address pickup. Customers will select
+                        their hotel location during checkout and payment is blocked when the
+                        coordinate is outside this region.
+                      </p>
+                      <input type="hidden" name="pickupGeofence" value={pickupGeofenceValue} />
+                      <GoogleMapsPicker
+                        lat={pickupZoneLocation.lat}
+                        lng={pickupZoneLocation.lng}
+                        address={pickupZoneLocation.address}
+                        onLocationChange={(location) => {
+                          setPickupZoneLocation(location);
+                          markDirty();
+                        }}
+                      />
+                      <label className="field" style={{ marginTop: 12 }}>
+                        <span>Pickup radius in meters</span>
+                        <input
+                          name="_pickupRadiusMeters"
+                          type="number"
+                          min={50}
+                          max={50000}
+                          step={50}
+                          value={pickupZoneRadiusMeters}
+                          onChange={(event) => {
+                            setPickupZoneRadiusMeters(event.target.value);
+                            markDirty();
+                          }}
+                        />
+                      </label>
+                      {pickupGeofenceValue ? (
+                        <p className="field-hint">
+                          Region ready: {pickupZoneRadiusMeters}m around{' '}
+                          {pickupZoneLocation.address || 'selected map point'}.
+                        </p>
+                      ) : (
+                        <p className="form-alert form-alert-error">
+                          Select a map point and radius to enable checkout geofence validation.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <input type="hidden" name="pickupGeofence" value="" />
+                  )}
                   <div className="field field-span-full">
                     <span>When do you pick up your customers?</span>
                     <div className="studio-checkbox-grid">

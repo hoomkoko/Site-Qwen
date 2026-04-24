@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@/generated/prisma';
 import {
   errorResponse,
   successResponse,
@@ -26,8 +27,6 @@ const publicTourSelect = {
   currency: true,
   capacity: true,
   mainImage: true,
-  sideImages: true,
-  images: true,
   gallery: true,
   badge: true,
   highlights: true,
@@ -49,8 +48,6 @@ const publicTourSelect = {
   comboDiscount: true,
   otaPrice: true,
   importantInfo: true,
-  bookingQuestions: true,
-  addons: true,
   guideInfo: true,
   meetingInfo: true,
   startDate: true,
@@ -63,7 +60,15 @@ const publicTourSelect = {
   updatedAt: true,
   category: true,
   location: true,
-} as const;
+  tourOptions: {
+    where: { status: 'active' },
+    orderBy: [
+      { isDefault: 'desc' as const },
+      { isPopular: 'desc' as const },
+      { sortOrder: 'asc' as const },
+    ],
+  },
+} satisfies Prisma.TourSelect;
 
 // Light select — fields=light, excludes heavy fields for listing cards
 const lightTourSelect = {
@@ -96,7 +101,28 @@ const lightTourSelect = {
   createdAt: true,
   category: { select: { id: true, name: true, slug: true } },
   location: { select: { id: true, name: true, slug: true } },
-} as const;
+  tourOptions: {
+    where: { status: 'active' },
+    select: {
+      id: true,
+      title: true,
+      price: true,
+      childPrice: true,
+      originalPrice: true,
+      discountPct: true,
+      pricingType: true,
+      isPopular: true,
+      isDefault: true,
+      sortOrder: true,
+      status: true,
+    },
+    orderBy: [
+      { isDefault: 'desc' as const },
+      { isPopular: 'desc' as const },
+      { sortOrder: 'asc' as const },
+    ],
+  },
+} satisfies Prisma.TourSelect;
 
 // GET /api/tours — public list with filters, cursor & page pagination
 export async function GET(req: NextRequest) {

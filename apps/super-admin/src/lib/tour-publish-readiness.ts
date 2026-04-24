@@ -83,11 +83,19 @@ function hasMeetingPointConfigured(option: NormalizedOption) {
 
 function getOptionPickupCoverageCount(option: NormalizedOption) {
   const operations = asRecord(asRecord(option.content)?.operations);
-  const pickupAreas = asRecordArray(asRecord(operations?.logistics)?.pickupAreas).filter(
+  const logistics = asRecord(operations?.logistics);
+  const pickupAreas = asRecordArray(logistics?.pickupAreas).filter(
     (area) => asString(area.label) || asString(area.address)
   );
+  const pickupGeofence = asRecord(logistics?.pickupGeofence);
+  const pickupGeofenceCenter = asRecord(pickupGeofence?.center);
+  const hasPickupGeofence =
+    pickupGeofence?.type === 'circle' &&
+    Number.isFinite(Number(pickupGeofenceCenter?.lat)) &&
+    Number.isFinite(Number(pickupGeofenceCenter?.lng)) &&
+    Number(pickupGeofence?.radiusMeters) > 0;
 
-  return pickupAreas.length;
+  return pickupAreas.length + (hasPickupGeofence ? 1 : 0);
 }
 
 function getOptionLabel(option: NormalizedOption, index: number) {

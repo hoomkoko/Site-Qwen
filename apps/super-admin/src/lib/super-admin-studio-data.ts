@@ -1095,6 +1095,14 @@ function mapOptionCard(
     option.isPopular ? 'Popular' : null,
     option.reserveNowPay ? 'Reserve now pay later' : null,
   ].filter((item): item is string => Boolean(item));
+  const infantPrice =
+    asRecordArray(resolvedOptionContent.pricing?.travelerTypePricing)
+      .map((row) =>
+        asString(row.travelerType ?? row.ageRangeId) === 'infant' ? asNumber(row.price) : null
+      )
+      .find((value) => value !== null) ??
+    option.infantPrice ??
+    null;
 
   return {
     id: option.id,
@@ -1103,7 +1111,7 @@ function mapOptionCard(
     status: option.status ?? 'active',
     price: option.price ?? 0,
     childPrice: option.childPrice ?? null,
-    infantPrice: option.infantPrice ?? null,
+    infantPrice,
     originalPrice: option.originalPrice ?? null,
     discountPct: option.discountPct ?? null,
     pricingType: option.pricingType ?? 'PER_PERSON',

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCapability, AuthError } from '@/lib/auth';
+import { superAdminOptionStudioPatchSchema } from '@sealand/validation';
 import {
   errorResponse,
   successResponse,
@@ -9,7 +10,7 @@ import {
   logAudit,
   getClientIp,
 } from '@/lib/api-utils';
-import { updateTourOptionSchema } from '@/features/admin/tour-options/lib/tour-option-schema';
+import { applyOptionPayloadToSnapshot } from '@/lib/canonical-tour-option';
 import {
   catalogDraftWorkspaceStatuses,
   createCatalogEntityVersion,
@@ -60,7 +61,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const body = await safeJsonParse(req);
     if (!body) return errorResponse('Invalid JSON body', 400);
 
-    const parsed = updateTourOptionSchema.safeParse(body);
+    const parsed = superAdminOptionStudioPatchSchema.safeParse({ tourId, optionId, ...body });
     if (!parsed.success) {
       const msg = parsed.error.issues.map((i) => i.message).join(', ');
       return errorResponse(msg, 400);
@@ -79,84 +80,11 @@ export async function PUT(req: NextRequest, { params }: Params) {
         tourId,
       };
 
-      const updated = {
-        ...baseSnapshot,
-        title: parsed.data.title ?? baseSnapshot.title ?? existing.title,
-        description:
-          parsed.data.description !== undefined
-            ? parsed.data.description
-            : baseSnapshot.description,
-        status: parsed.data.status ?? baseSnapshot.status ?? existing.status,
-        price: parsed.data.price ?? baseSnapshot.price ?? existing.price,
-        childPrice:
-          parsed.data.childPrice !== undefined ? parsed.data.childPrice : baseSnapshot.childPrice,
-        originalPrice:
-          parsed.data.originalPrice !== undefined
-            ? parsed.data.originalPrice
-            : baseSnapshot.originalPrice,
-        discountPct:
-          parsed.data.discountPct !== undefined
-            ? parsed.data.discountPct
-            : baseSnapshot.discountPct,
-        pricingType:
-          parsed.data.pricingType !== undefined
-            ? parsed.data.pricingType
-            : baseSnapshot.pricingType,
-        isDefault:
-          parsed.data.isDefault !== undefined ? parsed.data.isDefault : baseSnapshot.isDefault,
-        isPopular:
-          parsed.data.isPopular !== undefined ? parsed.data.isPopular : baseSnapshot.isPopular,
-        greetingLang:
-          parsed.data.greetingLang !== undefined
-            ? parsed.data.greetingLang
-            : baseSnapshot.greetingLang,
-        reserveNowPay:
-          parsed.data.reserveNowPay !== undefined
-            ? parsed.data.reserveNowPay
-            : baseSnapshot.reserveNowPay,
-        meetingPoint:
-          parsed.data.meetingPoint !== undefined
-            ? parsed.data.meetingPoint
-            : baseSnapshot.meetingPoint,
-        cancellationHrs:
-          parsed.data.cancellationHrs !== undefined
-            ? parsed.data.cancellationHrs
-            : baseSnapshot.cancellationHrs,
-        sortOrder:
-          parsed.data.sortOrder !== undefined ? parsed.data.sortOrder : baseSnapshot.sortOrder,
-        languages: parsed.data.languages ?? baseSnapshot.languages ?? existing.languages,
-        timeSlots: parsed.data.timeSlots ?? baseSnapshot.timeSlots ?? existing.timeSlots,
-        summaryBullets:
-          parsed.data.summaryBullets ?? baseSnapshot.summaryBullets ?? existing.summaryBullets,
-        availabilityNote:
-          parsed.data.availabilityNote !== undefined
-            ? parsed.data.availabilityNote
-            : baseSnapshot.availabilityNote,
-        meetingOverride:
-          parsed.data.meetingOverride !== undefined
-            ? parsed.data.meetingOverride
-            : (baseSnapshot.meetingOverride ?? null),
-        pricingTiers:
-          parsed.data.pricingTiers !== undefined
-            ? parsed.data.pricingTiers
-            : (baseSnapshot.pricingTiers ?? null),
-        scheduleRules:
-          parsed.data.scheduleRules !== undefined
-            ? parsed.data.scheduleRules
-            : (baseSnapshot.scheduleRules ?? null),
-        capacityRules:
-          parsed.data.capacityRules !== undefined
-            ? parsed.data.capacityRules
-            : (baseSnapshot.capacityRules ?? null),
-        policyOverrides:
-          parsed.data.policyOverrides !== undefined
-            ? parsed.data.policyOverrides
-            : (baseSnapshot.policyOverrides ?? null),
-        optionContent:
-          parsed.data.optionContent !== undefined
-            ? parsed.data.optionContent
-            : ((baseSnapshot as Record<string, unknown>).optionContent ?? null),
-      };
+      const updated = applyOptionPayloadToSnapshot(
+        baseSnapshot,
+        parsed.data,
+        body as Record<string, unknown>
+      );
 
       const version = await createCatalogEntityVersion({
         tx,

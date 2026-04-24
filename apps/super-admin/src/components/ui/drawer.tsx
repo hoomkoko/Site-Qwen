@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface DrawerProps {
   open: boolean;
@@ -82,7 +83,10 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
 
   if (!open) return null;
 
-  return (
+  const portalTarget = typeof document === 'undefined' ? null : document.body;
+  if (!portalTarget) return null;
+
+  return createPortal(
     <>
       <div className="ui-drawer-overlay" onClick={onClose} aria-hidden="true" />
       <div
@@ -126,7 +130,8 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
         <div className="ui-drawer-body">{children}</div>
         {footer && <div className="ui-drawer-footer">{footer}</div>}
       </div>
-    </>
+    </>,
+    portalTarget
   );
 }
 

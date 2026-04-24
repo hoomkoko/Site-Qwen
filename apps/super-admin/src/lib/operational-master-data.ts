@@ -110,8 +110,30 @@ export function getOptionPickupAreas(optionContent: unknown) {
     .filter((entry) => asString(entry.label) || asString(entry.address));
 }
 
+export function getOptionPickupGeofence(optionContent: unknown) {
+  const logistics = asRecord(getOperationsContent(optionContent)?.logistics);
+  const geofence = asRecord(logistics?.pickupGeofence);
+  const center = asRecord(geofence?.center);
+  const lat = typeof center?.lat === 'number' ? center.lat : Number(center?.lat);
+  const lng = typeof center?.lng === 'number' ? center.lng : Number(center?.lng);
+  const radiusMeters =
+    typeof geofence?.radiusMeters === 'number'
+      ? geofence.radiusMeters
+      : Number(geofence?.radiusMeters);
+
+  if (geofence?.type !== 'circle') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(radiusMeters)) {
+    return null;
+  }
+  if (radiusMeters <= 0) return null;
+
+  return { type: 'circle' as const, center: { lat, lng }, radiusMeters };
+}
+
 export function getOptionPickupCoverageCount(optionContent: unknown) {
-  return getOptionPickupAreas(optionContent).length;
+  return (
+    getOptionPickupAreas(optionContent).length + (getOptionPickupGeofence(optionContent) ? 1 : 0)
+  );
 }
 
 export function hasOptionPickupCoverage(optionContent: unknown) {

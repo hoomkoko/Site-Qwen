@@ -139,3 +139,42 @@ export interface ReleaseSnapshot {
   scheduledFor?: string | null;
   publishedAt?: string | null;
 }
+
+export interface CanonicalOptionContent {
+  raw: Record<string, unknown> | null;
+  identity: Record<string, unknown> | null;
+  merchandising: Record<string, unknown> | null;
+  pricing: Record<string, unknown> | null;
+  operations: Record<string, unknown> | null;
+  guestExperience: Record<string, unknown> | null;
+  release: Record<string, unknown> | null;
+  policyMeta: Record<string, unknown> | null;
+}
+
+export function asCatalogRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function mergeCatalogRecords(
+  ...records: Array<Record<string, unknown> | null>
+): Record<string, unknown> | null {
+  const merged = Object.assign({}, ...records.filter(Boolean));
+  return Object.keys(merged).length > 0 ? merged : null;
+}
+
+export function resolveCanonicalOptionContent(value: unknown): CanonicalOptionContent {
+  const raw = asCatalogRecord(value);
+
+  return {
+    raw,
+    identity: mergeCatalogRecords(asCatalogRecord(raw?.identity)),
+    merchandising: mergeCatalogRecords(asCatalogRecord(raw?.merchandising)),
+    pricing: mergeCatalogRecords(asCatalogRecord(raw?.pricing)),
+    operations: mergeCatalogRecords(asCatalogRecord(raw?.operations)),
+    guestExperience: mergeCatalogRecords(asCatalogRecord(raw?.guestExperience)),
+    release: mergeCatalogRecords(asCatalogRecord(raw?.release)),
+    policyMeta: mergeCatalogRecords(asCatalogRecord(raw?.policy)),
+  };
+}

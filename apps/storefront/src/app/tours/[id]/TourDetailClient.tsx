@@ -41,7 +41,7 @@ import { humanizeLabel } from './components/pdpUtils';
 import { ReviewLightbox } from './components/ReviewLightbox';
 import { ShareModal } from './components/ShareModal';
 import { getSectionPresence } from './lib/pdp-view-model';
-import { validateBooking, buildCartPayload } from './lib/pdp-booking';
+import { calculatePdpBookingTotal, validateBooking, buildCartPayload } from './lib/pdp-booking';
 import { cn } from '@/lib/utils';
 
 // ─── Hooks ──────────────────────────────────────────────────────────────────
@@ -301,20 +301,12 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       }
 
       const optionPricingType = option?.pricingType || vm.pricing.pricingType;
-      const optionAddons = option?.addons?.length ? option.addons : vm.addons;
-      const addonsSum = optionAddons.reduce((sum, addon) => {
-        if (!booking.selectedAddons.includes(addon.id)) return sum;
-        return sum + (addon.perPerson ? addon.price * booking.counts.adult : addon.price);
-      }, 0);
-      const optionTotal =
-        optionPricingType === 'PER_HOUR'
-          ? booking.counts.hours * (option?.price || vm.pricing.basePrice || 0) + addonsSum
-          : optionPricingType === 'PER_GROUP'
-            ? (option?.price || vm.pricing.basePrice || vm.pricing.fromPrice || 0) + addonsSum
-            : booking.counts.adult * (option?.price || vm.pricing.adultPrice || 0) +
-              booking.counts.child * (option?.childPrice || vm.pricing.childPrice || 0) +
-              booking.counts.infant * (option?.infantPrice ?? vm.pricing.infantPrice ?? 0) +
-              addonsSum;
+      const { totalPrice: optionTotal } = calculatePdpBookingTotal({
+        vm,
+        option: option ?? null,
+        counts: booking.counts,
+        selectedAddons: booking.selectedAddons,
+      });
       const payload = {
         ...buildCartPayload(vm, {
           ...booking,

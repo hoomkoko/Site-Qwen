@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { resolveOptionContent } from './option-content';
 
 describe('option-content', () => {
-  it('resolves legacy option content buckets into the canonical editor model', () => {
+  it('resolves canonical option content buckets into the editor model', () => {
     const resolved = resolveOptionContent({
       identity: {
         internalLabel: 'ops-shared',
         privateFlag: false,
       },
-      addonsAndQuestions: {
+      guestExperience: {
         addons: [{ label: 'Hotel pickup', amount: 15, pricingMode: 'one_time' }],
         requiredQuestions: [{ question: 'Hotel name', hint: 'Needed for pickup' }],
         conditionalQuestions: [{ question: 'Child age', condition: 'when childCount > 0' }],
