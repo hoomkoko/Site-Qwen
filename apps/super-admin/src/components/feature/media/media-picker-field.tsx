@@ -375,6 +375,19 @@ export function MediaPickerField({
     onValueChange?.(nextUrl);
   }
 
+  const urlInput = (
+    <input
+      type={mediaKind === 'video' ? 'text' : 'url'}
+      className="mpf-url-input"
+      name={`${name}-url`}
+      value={url}
+      placeholder={placeholder}
+      autoComplete="off"
+      aria-label={mediaKind === 'video' ? `${label} YouTube link` : label}
+      onChange={(event) => handleUrlChange(event.target.value)}
+    />
+  );
+
   function resetDialogFilters() {
     setQuery('');
     setFilter('all');
@@ -438,7 +451,11 @@ export function MediaPickerField({
   }
 
   return (
-    <div className="mpf-field">
+    <div
+      className="mpf-field"
+      data-media-kind={mediaKind}
+      data-video-orientation={mediaKind === 'video' ? videoOrientation : undefined}
+    >
       <div className="mpf-label">
         <span>{label}</span>
         {hint ? <span className="field-hint">{hint}</span> : null}
@@ -535,16 +552,15 @@ export function MediaPickerField({
         </div>
       ) : null}
 
-      <div className="mpf-input-row">
-        <input
-          type={mediaKind === 'video' ? 'text' : 'url'}
-          className="mpf-url-input"
-          name={`${name}-url`}
-          value={url}
-          placeholder={placeholder}
-          autoComplete="off"
-          onChange={(event) => handleUrlChange(event.target.value)}
-        />
+      <div className="mpf-input-row" data-media-kind={mediaKind}>
+        {mediaKind === 'video' ? (
+          <label className="mpf-video-url-option">
+            <span>YouTube link</span>
+            {urlInput}
+          </label>
+        ) : (
+          urlInput
+        )}
         <button type="button" className="mpf-browse-btn" onClick={() => setModalOpen(true)}>
           Browse Library
         </button>

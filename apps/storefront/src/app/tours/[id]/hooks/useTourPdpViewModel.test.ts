@@ -112,5 +112,6 @@ describe('buildViewModel canonical PDP aggregation', () => {
     expect(vm.options[0].id).toBe('default-option');
     expect(vm.pricing.fromPrice).toBe(150);
     expect(vm.pricing.pricingType).toBe('PER_PACKAGE');
+    expect(vm.pricing.isGroupPackage).toBe(true);
   });
 });

@@ -5,6 +5,25 @@
  * Covers both tour-studio and option-studio since they share a design language.
  */
 
+/* ── Tour Studio: media/video slots ─────────────────────────────────────────── */
+
+.tour-video-picker-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.72fr) minmax(280px, 1.28fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.tour-video-picker-slot {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .tour-video-picker-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ── Option modal: backdrop ──────────────────────────────────────────────────── */
 
 .ts-option-modal-backdrop {

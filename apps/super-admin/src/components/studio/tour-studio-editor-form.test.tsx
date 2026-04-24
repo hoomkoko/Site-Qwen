@@ -55,7 +55,12 @@ vi.mock('@/components/data/inline-repeater-table', () => ({
 }));
 
 vi.mock('@/components/feature/media/media-picker-field', () => ({
-  MediaPickerField: ({ label }: { label?: string }) => <div>{label ?? 'Media Picker'}</div>,
+  MediaPickerField: ({ label, hint }: { label?: string; hint?: string }) => (
+    <div>
+      {label ?? 'Media Picker'}
+      {hint}
+    </div>
+  ),
   MediaPickerMultiField: () => null,
 }));
 
@@ -175,5 +180,8 @@ describe('TourStudioEditorForm', () => {
     expect(container.textContent).toContain('Horizontal Video URL');
     expect(container.textContent).toContain('Vertical Video URL');
     expect(container.textContent).toContain('Watch Video action at the top of the PDP');
+    expect(container.textContent.indexOf('Vertical Video URL')).toBeLessThan(
+      container.textContent.indexOf('Horizontal Video URL')
+    );
   });
 });

@@ -147,6 +147,7 @@ describe('media picker inline upload', () => {
     expect(previewFrame?.getAttribute('data-aspect')).toBe('vertical');
     expect(container.textContent).toContain('Vertical video');
     expect(container.textContent).toContain('YouTube');
+    expect(container.textContent).toContain('YouTube link');
     expect(browseButton).toBeTruthy();
     expect(uploadButton).toBeUndefined();
   });

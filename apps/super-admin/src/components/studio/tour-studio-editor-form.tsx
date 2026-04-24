@@ -578,35 +578,37 @@ export function TourStudioEditorForm({
                 />
                 <span>I reviewed the photo quality and compliance requirements.</span>
               </label>
-              <div className="field">
-                <MediaPickerField
-                  name="verticalVideo"
-                  label="Vertical video"
-                  defaultValue={studio.verticalVideo ?? ''}
-                  assets={mediaAssets}
-                  uploadCategory="tour-vertical-video"
-                  mediaKind="video"
-                  videoOrientation="vertical"
-                  allowUpload={false}
-                  hint="Shown in the fixed left-side video rail on desktop. Choose a YouTube link or browse the shared video library."
-                  placeholder="Paste YouTube link"
-                  onChange={markDirty}
-                />
-              </div>
-              <div className="field">
-                <MediaPickerField
-                  name="videoUrl"
-                  label="Horizontal video"
-                  defaultValue={studio.videoUrl ?? ''}
-                  assets={mediaAssets}
-                  uploadCategory="tour-horizontal-video"
-                  mediaKind="video"
-                  videoOrientation="horizontal"
-                  allowUpload={false}
-                  hint="Shows as the Watch Video action at the top of the PDP. Choose a YouTube link or browse the shared video library."
-                  placeholder="Paste YouTube link"
-                  onChange={markDirty}
-                />
+              <div className="tour-video-picker-grid field-span-full" aria-label="Tour videos">
+                <div className="field tour-video-picker-slot" data-video-slot="vertical">
+                  <MediaPickerField
+                    name="verticalVideo"
+                    label="Vertical Video URL"
+                    defaultValue={studio.verticalVideo ?? ''}
+                    assets={mediaAssets}
+                    uploadCategory="tour-vertical-video"
+                    mediaKind="video"
+                    videoOrientation="vertical"
+                    allowUpload={false}
+                    hint="Shown in the fixed left-side video rail on desktop. Add a YouTube link or browse the shared video library."
+                    placeholder="Paste YouTube link"
+                    onChange={markDirty}
+                  />
+                </div>
+                <div className="field tour-video-picker-slot" data-video-slot="horizontal">
+                  <MediaPickerField
+                    name="videoUrl"
+                    label="Horizontal Video URL"
+                    defaultValue={studio.videoUrl ?? ''}
+                    assets={mediaAssets}
+                    uploadCategory="tour-horizontal-video"
+                    mediaKind="video"
+                    videoOrientation="horizontal"
+                    allowUpload={false}
+                    hint="Shows as the Watch Video action at the top of the PDP. Add a YouTube link or browse the shared video library."
+                    placeholder="Paste YouTube link"
+                    onChange={markDirty}
+                  />
+                </div>
               </div>
             </div>
             <div className="field field-span-full">

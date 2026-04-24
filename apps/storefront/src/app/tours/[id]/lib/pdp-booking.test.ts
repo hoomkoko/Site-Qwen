@@ -16,7 +16,7 @@ const vm = {
     basePriceDiscount: 0,
   },
   addons: [],
-} as TourPdpViewModel;
+} as unknown as TourPdpViewModel;
 
 describe('PDP booking pricing', () => {
   it('uses option traveler prices and discounts for per-person totals', () => {

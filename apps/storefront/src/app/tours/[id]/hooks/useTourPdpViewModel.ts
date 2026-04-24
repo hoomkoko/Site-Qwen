@@ -235,7 +235,7 @@ export function buildViewModel(
       otaPrice: asNumber(raw.otaPrice),
       discountPct,
       pricingType,
-      isGroupPackage: pricingType === 'PER_GROUP' || Boolean(raw.isGroupPackage),
+      isGroupPackage: isFixedUnitPricingType(pricingType) || Boolean(raw.isGroupPackage),
       customTag: asString(raw.customTag),
       adultPrice: fromPrice,
       childPrice,
@@ -991,6 +991,16 @@ function normalizePricingType(
   if (pricingType === 'PER_PACKAGE') return 'PER_PACKAGE';
   if (pricingType === 'PER_HOUR') return 'PER_HOUR';
   return 'PER_PERSON';
+}
+
+function isFixedUnitPricingType(pricingType: string) {
+  return (
+    pricingType === 'PER_GROUP' ||
+    pricingType === 'PER_VEHICLE' ||
+    pricingType === 'PER_BOAT' ||
+    pricingType === 'PER_TABLE' ||
+    pricingType === 'PER_PACKAGE'
+  );
 }
 
 function labelize(value: string) {
