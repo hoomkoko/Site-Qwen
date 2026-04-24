@@ -35,14 +35,12 @@ import { TourItinerarySection } from './components/TourItinerarySection';
 import { TourMeetingSection } from './components/TourMeetingSection';
 import { TourImportantInfoSection } from './components/TourImportantInfoSection';
 import { TourPdpLoading, TourPdpNotFound } from './components/TourPdpEmptyStates';
-import { VerticalVideoRail } from './components/VerticalVideoRail';
 import { VideoModal } from './components/VideoModal';
 import { humanizeLabel } from './components/pdpUtils';
 import { ReviewLightbox } from './components/ReviewLightbox';
 import { ShareModal } from './components/ShareModal';
 import { getSectionPresence } from './lib/pdp-view-model';
 import { calculatePdpBookingTotal, validateBooking, buildCartPayload } from './lib/pdp-booking';
-import { cn } from '@/lib/utils';
 
 // ─── Hooks ──────────────────────────────────────────────────────────────────
 import { useTourPdpViewModel } from './hooks/useTourPdpViewModel';
@@ -374,18 +372,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
   return (
     <GoogleMapsProvider>
-      <div
-        className={cn(
-          'tour-pdp-shell mx-auto max-w-[1280px] px-4 py-6 sm:px-6',
-          vm.media.verticalVideo && 'xl:pl-36'
-        )}
-      >
-        <VerticalVideoRail
-          videoUrl={vm.media.verticalVideo}
-          title={vm.identity.title}
-          uiText={uiText}
-        />
-
+      <div className="tour-pdp-shell mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
         {/* ─── Header: Breadcrumbs + Title + Trust Row + Actions ─── */}
         <TourPageHeader
           identity={vm.identity}
