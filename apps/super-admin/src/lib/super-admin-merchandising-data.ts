@@ -346,7 +346,7 @@ function mapReviewCandidates(homepage: AdminHomepageResponse, reviews: AdminRevi
       rating: Math.max(0, Math.min(5, Math.round(review.overallRating ?? 0))),
       createdLabel: formatCreatedLabel(review.createdAt),
       sourceLabel: review.sourceLabel?.trim() || (review.verified ? 'Verified booking' : 'Review'),
-      excerpt: review.content?.trim() || review.title?.trim() || 'No review excerpt available.',
+      excerpt: review.content?.trim() || 'No review excerpt available.',
       isSelected: selected.has(review.id),
     }))
     .sort((left, right) => Number(right.isSelected) - Number(left.isSelected));

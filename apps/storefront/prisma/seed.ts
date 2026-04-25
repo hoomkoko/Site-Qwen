@@ -794,7 +794,6 @@ async function main() {
     const reviewsData = [
       {
         userId: reviewerIds[0],
-        title: 'Absolutely unforgettable day in Istanbul',
         content:
           'We booked the Classic option for our anniversary and it exceeded every expectation. The yacht was spotless, Mehmet our guide was knowledgeable and genuinely funny, and the seafood lunch on the Asian shore was the best meal of our entire trip. Hagia Sophia with a private guide is a completely different experience from a self-guided visit. Highly recommend.',
         overallRating: 5,
@@ -806,7 +805,6 @@ async function main() {
       },
       {
         userId: reviewerIds[1],
-        title: 'Best tour we did in Turkey',
         content:
           'We are a family of 4 — two adults and two children aged 9 and 12. The kids were mesmerised for the entire yacht portion — seeing the Bosphorus Bridge from the water is something they still talk about. The guide adapted the commentary perfectly for younger ears. The Grand Bazaar walk at the end was the cherry on top. Great value.',
         overallRating: 5,
@@ -817,7 +815,6 @@ async function main() {
       },
       {
         userId: reviewerIds[2],
-        title: 'Wonderful experience, minor timing issue',
         content:
           'Overall a great tour — the yacht, the guide and the Old City walk were all excellent. I knocked one star only because our pickup was about 20 minutes late with no prior notification. Once we were on the boat everything was smooth and professional. Would still recommend.',
         overallRating: 4,
@@ -829,7 +826,6 @@ async function main() {
       },
       {
         userId: reviewerIds[3],
-        title: 'Booked the Premium option — worth every kuruş',
         content:
           'Travelling as a couple to celebrate our 10th anniversary. We chose the exclusive private charter and it was flawless. The champagne welcome was a lovely touch. Our guide arranged a small birthday surprise at the restaurant — something we had not asked for. The photographs included in the package are stunning.',
         overallRating: 5,
@@ -840,7 +836,6 @@ async function main() {
       },
       {
         userId: reviewerIds[4],
-        title: 'Perfect introduction to Istanbul',
         content:
           'First time in Istanbul. This tour gave us an incredible overview of the city in one day — both from the water and on foot. The pacing was just right, never rushed. The guide spoke excellent English and was patient with our many questions. Booking was easy and the pickup was exactly on time.',
         overallRating: 5,
@@ -856,7 +851,6 @@ async function main() {
         data: {
           tourId: showcaseTourForReviews.id,
           userId: rev.userId,
-          title: rev.title,
           content: rev.content,
           overallRating: rev.overallRating,
           verified: rev.verified,

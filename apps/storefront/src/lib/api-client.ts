@@ -325,7 +325,6 @@ export interface ApiReview {
   userId?: string;
   overallRating?: number;
   rating?: number;
-  title?: string;
   comment?: string;
   content?: string;
   status?: string;
@@ -692,7 +691,6 @@ export const reviewsApi = {
 
   create: (data: {
     tourId: string;
-    title: string;
     content: string;
     ratings: Record<
       'QUALITY' | 'VALUE' | 'GUIDE' | 'MEETING_POINT' | 'ITINERARY' | 'DIFFICULTY',

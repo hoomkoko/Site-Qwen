@@ -19,6 +19,14 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={`rv-status rv-status--${status}`}>{status}</span>;
 }
 
+function getReviewIdentifier(content: string, wordLimit = 9) {
+  const words = content.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return 'No review content';
+
+  const snippet = words.slice(0, wordLimit).join(' ');
+  return words.length > wordLimit ? `${snippet}...` : snippet;
+}
+
 // ─── Star rating ──────────────────────────────────────────────────────────────
 
 function StarRating({ value }: { value: number }) {
@@ -141,6 +149,7 @@ function ReviewDetailDrawer({ review, onClose }: { review: ReviewRecord; onClose
     ITINERARY: 'Itinerary',
     DIFFICULTY: 'Difficulty',
   };
+  const reviewIdentifier = getReviewIdentifier(review.content, 12);
 
   return (
     <aside className="rv-drawer">
@@ -151,7 +160,7 @@ function ReviewDetailDrawer({ review, onClose }: { review: ReviewRecord; onClose
             ✕
           </button>
         </div>
-        <h2 className="rv-drawer-title">{review.title}</h2>
+        <h2 className="rv-drawer-title">{reviewIdentifier}</h2>
         <div className="rv-drawer-meta">
           <StatusBadge status={review.status} />
           <StarRating value={review.overallRating} />
@@ -368,7 +377,6 @@ export function ReviewsQueue({
         if (q) {
           const lq = q.toLowerCase();
           return (
-            r.title.toLowerCase().includes(lq) ||
             r.content.toLowerCase().includes(lq) ||
             r.user.name.toLowerCase().includes(lq) ||
             r.tour.title.toLowerCase().includes(lq)
@@ -512,7 +520,7 @@ export function ReviewsQueue({
                 >
                   <td className="rv-col-tour">
                     <span className="rv-tour-title">{review.tour.title}</span>
-                    <span className="rv-review-title">{review.title}</span>
+                    <span className="rv-review-title">{getReviewIdentifier(review.content)}</span>
                   </td>
                   <td className="rv-col-author">
                     <span className="rv-author-name">{review.user.name}</span>

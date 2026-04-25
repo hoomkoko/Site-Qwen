@@ -214,10 +214,6 @@ const RATING_CATEGORIES = [
 export const createReviewSchema = z.object({
   tourId: z.string().cuid('Invalid tour ID'),
   bookingId: z.string().cuid('Invalid booking ID').optional().nullable(),
-  title: z
-    .string()
-    .min(3, 'Title must be at least 3 characters')
-    .max(100, 'Title cannot exceed 100 characters'),
   content: z
     .string()
     .min(10, 'Review must be at least 10 characters')
@@ -240,7 +236,6 @@ export const createReviewSchema = z.object({
 
 export const updateReviewSchema = z.object({
   rating: z.coerce.number().int().min(1).max(5).optional(),
-  title: z.string().max(120).optional().nullable(),
   comment: z.string().max(5000).optional().nullable(),
   photos: z.array(z.string().max(700000)).max(3).optional(),
   isApproved: z.boolean().optional(),

@@ -343,7 +343,6 @@ model Review {
   overallRating Float          @default(0) // Average of 6 ratings
 
   // Content
-  title   String
   content String
   photos  ReviewPhoto[] // Review fotoğrafları
 

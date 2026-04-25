@@ -56,11 +56,8 @@ export default function ReviewModal({ booking, onClose, onSuccess }: ReviewModal
         (typeof CATS)[number],
         number
       >;
-      const title =
-        text.trim().length > 80 ? text.trim().slice(0, 77) + '...' : text.trim() || 'Review';
       const review = await reviewsApi.create({
         tourId,
-        title,
         content: text.trim(),
         ratings,
         bookingId: booking.id,

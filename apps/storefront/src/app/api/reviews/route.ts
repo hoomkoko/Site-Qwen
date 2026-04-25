@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
 
     const validation = validateBody(createReviewSchema, body);
     if (!validation.success) return validation.response;
-    const { tourId, bookingId, title, content, ratings, language } = validation.data;
+    const { tourId, bookingId, content, ratings, language } = validation.data;
 
     const tour = await prisma.tour.findUnique({ where: { id: tourId } });
     if (!tour) {
@@ -147,7 +147,6 @@ export async function POST(req: NextRequest) {
         where: { id: existing.id },
         data: {
           overallRating: averageCategoryRatings(normalizedRatings),
-          title: title.trim(),
           content: content.trim(),
           language: language || null,
           verified,
@@ -169,7 +168,6 @@ export async function POST(req: NextRequest) {
           tourId,
           userId: user.id,
           overallRating: averageCategoryRatings(normalizedRatings),
-          title: title.trim(),
           content: content.trim(),
           language: language || null,
           verified,

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { fetchAdminGateway } from '@/lib/admin-gateway';
+import { AdminGatewayError, fetchAdminGateway } from '@/lib/admin-gateway';
 import { requireSuperAdminSurfaceAccess } from '@/lib/super-admin-auth';
 import type { StudioMutationState } from '@/app/(protected)/tours/actions';
 
@@ -11,8 +11,57 @@ const IDLE: StudioMutationState = { status: 'idle', message: '' };
 export { IDLE };
 
 function revalidateReviewSurfaces() {
-  revalidatePath('/reviews');
-  revalidatePath('/dashboard');
+  for (const path of ['/reviews', '/dashboard']) {
+    try {
+      revalidatePath(path, 'page');
+    } catch (error) {
+      console.error(`Failed to revalidate ${path} after review mutation`, error);
+    }
+  }
+}
+
+function isNextControlFlowError(error: unknown) {
+  if (!error || typeof error !== 'object' || !('digest' in error)) {
+    return false;
+  }
+
+  const digest = String((error as { digest?: unknown }).digest ?? '');
+  return digest.startsWith('NEXT_REDIRECT') || digest.startsWith('NEXT_NOT_FOUND');
+}
+
+function mutationErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof AdminGatewayError && error.message) {
+    return error.message;
+  }
+
+  return fallback;
+}
+
+async function updateReview(
+  formData: FormData,
+  payload: Record<string, unknown>,
+  successMessage: string,
+  fallbackErrorMessage: string
+): Promise<StudioMutationState> {
+  const reviewId = formData.get('reviewId') as string | null;
+  if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
+
+  try {
+    await requireSuperAdminSurfaceAccess('reviews');
+    await fetchAdminGateway(`/api/admin/reviews/${reviewId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    revalidateReviewSurfaces();
+    return { status: 'success', message: successMessage };
+  } catch (error) {
+    if (isNextControlFlowError(error)) {
+      throw error;
+    }
+
+    return { status: 'error', message: mutationErrorMessage(error, fallbackErrorMessage) };
+  }
 }
 
 // ─── Approve ──────────────────────────────────────────────────────────────────
@@ -21,21 +70,12 @@ export async function approveReviewAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSurfaceAccess('reviews');
-  const reviewId = formData.get('reviewId') as string | null;
-  if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
-
-  try {
-    await fetchAdminGateway(`/api/admin/reviews/${reviewId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'approved' }),
-    });
-    revalidateReviewSurfaces();
-    return { status: 'success', message: 'Review approved.' };
-  } catch {
-    return { status: 'error', message: 'Failed to approve review.' };
-  }
+  return updateReview(
+    formData,
+    { status: 'approved' },
+    'Review approved.',
+    'Failed to approve review.'
+  );
 }
 
 // ─── Reject ───────────────────────────────────────────────────────────────────
@@ -44,21 +84,12 @@ export async function rejectReviewAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSurfaceAccess('reviews');
-  const reviewId = formData.get('reviewId') as string | null;
-  if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
-
-  try {
-    await fetchAdminGateway(`/api/admin/reviews/${reviewId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'rejected' }),
-    });
-    revalidateReviewSurfaces();
-    return { status: 'success', message: 'Review rejected.' };
-  } catch {
-    return { status: 'error', message: 'Failed to reject review.' };
-  }
+  return updateReview(
+    formData,
+    { status: 'rejected' },
+    'Review rejected.',
+    'Failed to reject review.'
+  );
 }
 
 // ─── Hide ─────────────────────────────────────────────────────────────────────
@@ -67,21 +98,7 @@ export async function hideReviewAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSurfaceAccess('reviews');
-  const reviewId = formData.get('reviewId') as string | null;
-  if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
-
-  try {
-    await fetchAdminGateway(`/api/admin/reviews/${reviewId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'hidden' }),
-    });
-    revalidateReviewSurfaces();
-    return { status: 'success', message: 'Review hidden.' };
-  } catch {
-    return { status: 'error', message: 'Failed to hide review.' };
-  }
+  return updateReview(formData, { status: 'hidden' }, 'Review hidden.', 'Failed to hide review.');
 }
 
 // ─── Feature / unfeature ──────────────────────────────────────────────────────
@@ -90,22 +107,13 @@ export async function toggleFeatureReviewAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSurfaceAccess('reviews');
-  const reviewId = formData.get('reviewId') as string | null;
   const featured = formData.get('isFeatured') === 'true';
-  if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
-
-  try {
-    await fetchAdminGateway(`/api/admin/reviews/${reviewId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isFeatured: featured }),
-    });
-    revalidateReviewSurfaces();
-    return { status: 'success', message: featured ? 'Review featured.' : 'Review unfeatured.' };
-  } catch {
-    return { status: 'error', message: 'Failed to update feature state.' };
-  }
+  return updateReview(
+    formData,
+    { isFeatured: featured },
+    featured ? 'Review featured.' : 'Review unfeatured.',
+    'Failed to update feature state.'
+  );
 }
 
 // ─── Admin reply ──────────────────────────────────────────────────────────────
@@ -114,20 +122,6 @@ export async function adminReplyAction(
   _prev: StudioMutationState,
   formData: FormData
 ): Promise<StudioMutationState> {
-  await requireSuperAdminSurfaceAccess('reviews');
-  const reviewId = formData.get('reviewId') as string | null;
   const adminReply = (formData.get('adminReply') as string | null) ?? '';
-  if (!reviewId) return { status: 'error', message: 'Review ID is required.' };
-
-  try {
-    await fetchAdminGateway(`/api/admin/reviews/${reviewId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ adminReply }),
-    });
-    revalidateReviewSurfaces();
-    return { status: 'success', message: 'Reply saved.' };
-  } catch {
-    return { status: 'error', message: 'Failed to save reply.' };
-  }
+  return updateReview(formData, { adminReply }, 'Reply saved.', 'Failed to save reply.');
 }

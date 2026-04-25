@@ -71,7 +71,6 @@ type PreviewHomepageTour = {
 
 type PreviewHomepageReview = {
   id: string;
-  title?: string | null;
   content?: string | null;
   overallRating?: number | null;
   verified?: boolean | null;
@@ -133,7 +132,7 @@ function mapPreviewReviewToHomeReview(review: PreviewHomepageReview): HomeReview
     userName: review.user?.name?.trim() || 'Verified Traveler',
     rating: Number(review.overallRating ?? 0),
     verified: Boolean(review.verified),
-    comment: review.content?.trim() || review.title?.trim() || null,
+    comment: review.content?.trim() || null,
     createdAt:
       typeof review.createdAt === 'string' ? review.createdAt : review.createdAt.toISOString(),
     language: null,

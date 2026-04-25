@@ -66,8 +66,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
           data: normalizedRatings.map((rating) => ({ reviewId: id, ...rating })),
         });
       }
-      if (validatedData.title !== undefined)
-        data.title = validatedData.title?.trim() || review.title;
       if (validatedData.comment !== undefined) data.content = validatedData.comment;
       if (validatedData.photos !== undefined) {
         const uploadedPhotos = await persistReviewPhotos(validatedData.photos);

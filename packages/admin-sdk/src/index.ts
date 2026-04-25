@@ -533,7 +533,6 @@ export interface AdminHomepageFeaturedTourRecord {
 
 export interface AdminHomepageFeaturedReviewRecord {
   id: string;
-  title?: string | null;
   content?: string | null;
   overallRating?: number | null;
   verified?: boolean;

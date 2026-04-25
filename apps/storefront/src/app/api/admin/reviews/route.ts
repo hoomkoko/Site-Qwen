@@ -91,7 +91,6 @@ export async function GET(req: NextRequest) {
 
     if (query) {
       where.OR = [
-        { title: { contains: query, mode: 'insensitive' } },
         { content: { contains: query, mode: 'insensitive' } },
         { user: { name: { contains: query, mode: 'insensitive' } } },
         { tour: { title: { contains: query, mode: 'insensitive' } } },

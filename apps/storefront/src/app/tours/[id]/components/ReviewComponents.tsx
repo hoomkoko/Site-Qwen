@@ -314,16 +314,9 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
         RATING_CATEGORIES.map((cat) => [cat, form.rating])
       ) as Record<(typeof RATING_CATEGORIES)[number], number>;
 
-      // Generate title from text
-      const title =
-        form.text.length > 80
-          ? form.text.slice(0, 77).trimEnd() + '...'
-          : form.text.slice(0, 80) || 'Review';
-
       // Step 1: Create the review
       const review = await reviewsApi.create({
         tourId: String(tourId),
-        title,
         content: form.text,
         ratings,
       });

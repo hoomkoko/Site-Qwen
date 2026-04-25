@@ -19,7 +19,7 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
     });
 
-    return successResponse(reviews.map(serializeReview));
+    return successResponse(await Promise.all(reviews.map((review) => serializeReview(review))));
   } catch (err: unknown) {
     if (err instanceof AuthError) return errorResponse(err.message, err.status);
     return errorResponse('Internal server error', 500);

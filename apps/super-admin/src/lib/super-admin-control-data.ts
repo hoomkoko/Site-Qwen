@@ -153,7 +153,6 @@ function normalizeRoleGroups(
 
 interface AdminReviewRecord {
   id: string;
-  title?: string | null;
   content?: string | null;
   status?: string | null;
   moderationState?: string | null;
@@ -196,7 +195,6 @@ interface AdminReviewsResponse {
 
 export interface ReviewRecord {
   id: string;
-  title: string;
   content: string;
   status: string;
   overallRating: number;
@@ -1072,7 +1070,6 @@ export async function getReviewsWorkspace(params?: {
     const createdAt = r.createdAt ?? '';
     return {
       id: r.id,
-      title: r.title ?? '(no title)',
       content: r.content ?? '',
       status,
       overallRating: r.overallRating ?? 0,
