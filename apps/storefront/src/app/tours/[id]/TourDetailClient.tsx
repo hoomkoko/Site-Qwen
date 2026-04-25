@@ -35,6 +35,7 @@ import { TourImportantInfoSection } from './components/TourImportantInfoSection'
 import { TourPdpLoading, TourPdpNotFound } from './components/TourPdpEmptyStates';
 import { VideoModal } from './components/VideoModal';
 import { humanizeLabel } from './components/pdpUtils';
+import { PDP_CONTENT_TEXT } from './components/pdpTypography';
 import { ReviewLightbox } from './components/ReviewLightbox';
 import { ShareModal } from './components/ShareModal';
 import { getSectionPresence } from './lib/pdp-view-model';
@@ -817,8 +818,8 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
             <div id="tour-faqs-panel" className="max-w-[760px] space-y-5">
               {vm.policyFaqs.map((item) => (
                 <article key={item.q}>
-                  <h3 className="text-foreground m-0 mb-2 text-sm font-black">{item.q}</h3>
-                  <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
+                  <h3 className={`m-0 mb-2 ${PDP_CONTENT_TEXT}`}>{item.q}</h3>
+                  <p className={`m-0 ${PDP_CONTENT_TEXT}`}>{item.a}</p>
                 </article>
               ))}
             </div>
@@ -829,7 +830,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   );
 
   return (
-    <div className="tour-pdp-shell mx-auto max-w-[1120px] px-4 py-6 sm:px-6">
+    <div className="tour-pdp-shell mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
       {/* Header: breadcrumbs, title, trust row, and actions */}
       <TourPageHeader
         identity={vm.identity}

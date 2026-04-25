@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Map, MapPin, Route } from 'lucide-react';
+import { PDP_CONTENT_TEXT } from './pdpTypography';
 
 interface ItineraryStep {
   title: string;
@@ -61,12 +62,12 @@ export function TourItinerarySection({
                 >
                   {isStart ? <Route size={22} strokeWidth={3} /> : <MapPin size={22} />}
                 </span>
-                <h3 className="text-foreground m-0 text-lg leading-snug font-black">
+                <h3 className={`m-0 ${PDP_CONTENT_TEXT}`}>
                   {isStart
                     ? uiText('starting_pickup_location', 'Starting/pickup location')
                     : step.title}
                 </h3>
-                <p className="text-foreground/90 m-0 mt-1 text-base leading-relaxed font-semibold">
+                <p className={`m-0 mt-1 ${PDP_CONTENT_TEXT}`}>
                   {isStart
                     ? uiText('depends_on_selected_option', 'Depends on the selected option')
                     : step.description || [step.duration, step.label].filter(Boolean).join(' - ')}
@@ -79,7 +80,7 @@ export function TourItinerarySection({
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="text-foreground mt-1 inline-flex items-center gap-1 border-b-2 border-current text-base font-black transition-opacity hover:opacity-70"
+              className={`mt-1 inline-flex items-center gap-1 border-b border-current transition-opacity hover:opacity-70 ${PDP_CONTENT_TEXT}`}
             >
               {expanded ? (
                 <>
@@ -106,15 +107,15 @@ export function TourItinerarySection({
               <div className="absolute inset-0 z-10 flex items-center justify-center">
                 <div className="bg-background/90 max-w-[260px] rounded-xl p-4 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">
                   <Map size={40} className="text-marine mx-auto mb-2" />
-                  <p className="text-foreground m-0 text-sm font-bold">Interactive Map</p>
-                  <p className="text-muted-foreground mt-1 mb-0 text-xs">
+                  <p className={`m-0 ${PDP_CONTENT_TEXT}`}>Interactive Map</p>
+                  <p className={`mt-1 mb-0 ${PDP_CONTENT_TEXT}`}>
                     Stops are plotted from the operator itinerary.
                   </p>
                 </div>
               </div>
             )}
           </div>
-          <div className="text-muted-foreground mt-4 flex items-center gap-2 text-base font-semibold">
+          <div className={`mt-4 flex items-center gap-2 ${PDP_CONTENT_TEXT}`}>
             <MapPin size={24} className="text-marine" />
             {uiText('main_stop', 'Main stop')}
           </div>

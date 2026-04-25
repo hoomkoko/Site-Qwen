@@ -336,6 +336,30 @@
   margin-top: 0.75rem;
 }
 
+.gyg-editorial-flow > .tour-pdp-section {
+  position: relative;
+}
+
+.gyg-editorial-flow > .tour-pdp-section + .tour-pdp-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(77, 124, 138, 0.08) 8%,
+    rgba(77, 124, 138, 0.2) 34%,
+    rgba(216, 111, 82, 0.52) 50%,
+    rgba(77, 124, 138, 0.2) 66%,
+    rgba(77, 124, 138, 0.08) 92%,
+    transparent 100%
+  );
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.62);
+}
+
 .gyg-booking-stack {
   display: grid;
   gap: 0.75rem;

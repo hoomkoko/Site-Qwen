@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { MapPin } from 'lucide-react';
+import { PDP_CONTENT_TEXT, PDP_CONTENT_WIDTH } from './pdpTypography';
 import { TourSectionShell } from './TourSectionShell';
 
 interface MeetingPoint {
@@ -58,7 +59,7 @@ export function TourMeetingSection({ meetingInfo, uiText }: TourMeetingSectionPr
 
   return (
     <TourSectionShell id="meeting" title={uiText('meeting_point', 'Meeting point')}>
-      <div className="grid max-w-[760px] gap-3">
+      <div className={`grid ${PDP_CONTENT_WIDTH} gap-3`}>
         {locations.map((location) => (
           <a
             key={location.key}
@@ -71,11 +72,9 @@ export function TourMeetingSection({ meetingInfo, uiText }: TourMeetingSectionPr
             <MapPin size={18} className="text-marine mt-0.5 shrink-0" />
             <span className="min-w-0 flex-1">
               {location.title ? (
-                <span className="text-foreground block text-sm font-bold">{location.title}</span>
+                <span className={`block ${PDP_CONTENT_TEXT}`}>{location.title}</span>
               ) : null}
-              <span className="text-foreground block text-sm leading-relaxed">
-                {location.address}
-              </span>
+              <span className={`block ${PDP_CONTENT_TEXT}`}>{location.address}</span>
             </span>
             <span className="text-marine shrink-0 text-xs font-bold tracking-[0.08em] uppercase">
               Maps

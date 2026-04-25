@@ -52,7 +52,7 @@ export function TourSimilarExperiencesSection({
 
   return (
     <section id="similar" className="gyg-similar-section" aria-labelledby="similar-heading">
-      <div className="mx-auto max-w-[1120px] px-0 py-10 sm:py-12">
+      <div className="mx-auto max-w-none px-0 py-10 sm:py-12">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="similar-heading" className="text-foreground text-xl font-black">
             {uiText('you_might_also_like', 'You might also like')}

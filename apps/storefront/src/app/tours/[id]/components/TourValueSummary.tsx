@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { PdpAudioGuide, PdpSummary, TourOptionViewModel } from '../lib/pdp-view-model';
+import { PDP_CONTENT_TEXT, PDP_CONTENT_WIDTH } from './pdpTypography';
 
 interface TourValueSummaryProps {
   summary: PdpSummary;
@@ -92,18 +93,14 @@ export function TourValueSummary({
       <h2 className="text-foreground m-0 mb-6 text-2xl leading-tight font-black">
         {uiText('about_this_activity', 'About this activity')}
       </h2>
-      <div className="grid max-w-[900px] gap-7">
+      <div className={`grid ${PDP_CONTENT_WIDTH} gap-5`}>
         {factRows.map((row) => (
           <div key={`${row.label}-${row.value ?? ''}`} className="flex items-start gap-4">
             <span className="text-foreground mt-0.5 shrink-0">{row.icon}</span>
             <span className="min-w-0">
-              <span className="text-foreground block text-lg leading-snug font-black">
-                {row.label}
-              </span>
+              <span className={`block ${PDP_CONTENT_TEXT}`}>{row.label}</span>
               {row.value ? (
-                <span className="text-muted-foreground mt-1 block text-base leading-relaxed">
-                  {row.value}
-                </span>
+                <span className={`mt-1 block ${PDP_CONTENT_TEXT}`}>{row.value}</span>
               ) : null}
             </span>
           </div>
