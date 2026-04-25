@@ -55,6 +55,10 @@ function asRecordArray(value: unknown): Array<Record<string, unknown>> {
     .filter((item): item is Record<string, unknown> => Boolean(item));
 }
 
+function isGroupPricingBasis(value: string | null | undefined) {
+  return ['PER_GROUP', 'PER_VEHICLE', 'PER_BOAT', 'PER_TABLE', 'PER_PACKAGE'].includes(value ?? '');
+}
+
 function hasLanguageConfiguration(option: TourStudioOptionCard) {
   return option.languages.length > 0;
 }
@@ -186,6 +190,9 @@ export function deriveOptionWizardWarnings(
   const pricing = asRecord(optionContent.pricing);
   const ageRangeIds = getOptionTravelerCategoryIds(pricing?.ageRangeIds);
   const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
+  const groupSizeBands = asRecordArray(pricing?.groupSizeBands);
+  const groupPriceTiers = asRecordArray(pricing?.groupPriceTiers);
+  const isGroupPricing = isGroupPricingBasis(option.pricingType);
 
   if (!option.title.trim())
     warnings.push({ id: 'title-missing', text: 'Option title is missing', severity: 'blocked' });
@@ -212,7 +219,22 @@ export function deriveOptionWizardWarnings(
       severity: 'blocked',
     });
   }
-  if (ageRangeIds.length === 0) {
+  if (isGroupPricing) {
+    if (groupSizeBands.length === 0) {
+      warnings.push({
+        id: 'group-size-bands-missing',
+        text: 'No group or vehicle size bands are configured for this option',
+        severity: 'blocked',
+      });
+    }
+    if (groupPriceTiers.length === 0) {
+      warnings.push({
+        id: 'group-pricing-structure-missing',
+        text: 'Group pricing is selected but structured group prices are not saved yet',
+        severity: 'warning',
+      });
+    }
+  } else if (ageRangeIds.length === 0) {
     warnings.push({
       id: 'traveler-categories-missing',
       text: 'No traveler categories are selected for this option',
@@ -298,8 +320,11 @@ export function getOptionEditorSectionCompletion(
     (option.timeSlots.length > 0 ? 'START_TIME' : 'OPENING_HOURS');
   const addons = asRecordArray(guestExperience?.addons);
   const travelerTypePricing = asRecordArray(pricing?.travelerTypePricing);
+  const groupSizeBands = asRecordArray(pricing?.groupSizeBands);
+  const groupPriceTiers = asRecordArray(pricing?.groupPriceTiers);
   const pricingDateBlocks = asRecordArray(pricing?.pricingDateBlocks);
   const ageRangeIds = getOptionTravelerCategoryIds(pricing?.ageRangeIds);
+  const isGroupPricing = isGroupPricingBasis(option.pricingType);
   const pickupEnabled = isPickupEnabledFromMeetingOverride(
     option.meetingOverride,
     option.meetingPoint
@@ -318,10 +343,20 @@ export function getOptionEditorSectionCompletion(
       asBoolean(asRecord(operations?.cutoff)?.slotCutoffOverridesEnabled)
     );
   const hasOptionSetupBasics = hasLanguageConfiguration(option);
+  const groupCapacityRules = asRecord(option.capacityRules);
+  const maxGroupsPerTimeSlot =
+    typeof pricing?.maxGroupsPerTimeSlot === 'number'
+      ? pricing.maxGroupsPerTimeSlot
+      : typeof groupCapacityRules?.perBookingMax === 'number'
+        ? groupCapacityRules.perBookingMax
+        : null;
+  const hasGroupPricingReady =
+    groupSizeBands.length > 0 && groupPriceTiers.length > 0 && (maxGroupsPerTimeSlot ?? 0) > 0;
+  const hasTravelerPricingReady = ageRangeIds.length > 0;
   const availabilityPricingBlocked =
     option.price <= 0 ||
     option.pricingType.trim().length === 0 ||
-    ageRangeIds.length === 0 ||
+    (isGroupPricing ? !hasGroupPricingReady : !hasTravelerPricingReady) ||
     option.scheduleSummary === SCHEDULE_NEEDED ||
     (availabilityType !== 'OPENING_HOURS' && option.timeSlots.length === 0);
   const availabilityPricingReady =
@@ -329,6 +364,7 @@ export function getOptionEditorSectionCompletion(
     (pricingDateBlocks.length > 0 ||
       option.pricingTiers.length > 0 ||
       travelerTypePricing.length > 0 ||
+      groupPriceTiers.length > 0 ||
       addons.length > 0);
   return {
     'option-setup': hasOptionSetupBasics ? 'ready' : 'blocked',

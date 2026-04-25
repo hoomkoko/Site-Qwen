@@ -42,6 +42,7 @@ export default async function NewTourOptionPage({ params }: PageProps) {
     <div className="cp-page ts-option-page">
       <OptionStudioEditorForm
         tourId={studio.tour.id}
+        tourCurrency={studio.currency}
         option={option}
         optionCount={studio.options.length}
       />

@@ -27,6 +27,7 @@ import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { normalizeWeekdayCode } from '@/lib/availability-rule-engine';
 import { GYG_GUIDE_MATERIALS } from '@/lib/gyg-taxonomies';
 import { resolveOptionContent } from '@/lib/option-content';
+import { normalizeCurrencyCode } from '@/lib/format-helpers';
 import { isPickupEnabledFromMeetingOverride } from '@/lib/operational-master-data';
 import {
   normalizeOptionEditorSectionId,
@@ -79,7 +80,6 @@ type AvailabilitySubstepId =
   | 'addons';
 
 const AVAILABILITY_SUBSTEPS: Array<{ id: AvailabilitySubstepId; label: string }> = [
-  { id: 'entry', label: 'Entry' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'pricing-categories', label: 'Pricing Categories' },
   { id: 'capacity', label: 'Capacity' },
@@ -161,6 +161,8 @@ function buildLiveSnapshotFromFormData(args: {
   const pricingTierRows = parseJsonRecordArrayFromFormValue(formData.get('pricingTiers'));
   const pricingDateBlockRows = parseJsonRecordArrayFromFormValue(formData.get('pricingDateBlocks'));
   const addonRows = parseJsonRecordArrayFromFormValue(formData.get('optionAddons'));
+  const groupSizeBandRows = parseJsonRecordArrayFromFormValue(formData.get('groupSizeBands'));
+  const groupPriceTierRows = parseJsonRecordArrayFromFormValue(formData.get('groupPriceTiers'));
   const meetingAddressesCount = parseMeetingAddressRows(formData.get('meetingAddresses')).length;
   const languageCount = normalizeMultilineInput(formData.get('languages')).length;
   const hasRecurrence =
@@ -228,6 +230,9 @@ function buildLiveSnapshotFromFormData(args: {
     pricingTierCount: pricingTierRows.length,
     pricingDateBlockCount: pricingDateBlockRows.length,
     addonCount: addonRows.length,
+    groupSizeBandCount: groupSizeBandRows.length,
+    groupPriceTierCount: groupPriceTierRows.length,
+    maxGroupsPerTimeSlot: parseOptionalNumberFromFormValue(formData.get('maxGroupsPerTimeSlot')),
     languageCount,
     hasCutoffSignals,
   };
@@ -256,6 +261,37 @@ type CategoryPriceTierDraft = {
   from: string;
   to: string;
   customerPays: string;
+  payoutAmount: string;
+};
+
+type GroupSizeBandDraft = {
+  id: string;
+  from: string;
+  to: string;
+};
+
+type GroupPriceTierDraft = {
+  id: string;
+  bandId: string;
+  bandType: 'group' | 'additional';
+  customerPays: string;
+  payoutAmount: string;
+};
+
+type AddonQuantityTierDraft = {
+  id: string;
+  from: string;
+  to: string;
+  customerPays: string;
+  payoutAmount: string;
+};
+
+type OptionAddonDraft = {
+  id: string;
+  label: string;
+  pricingMode: OptionAddonPricingMode;
+  description: string;
+  quantityTiers: AddonQuantityTierDraft[];
 };
 
 const DEFAULT_PRICE_TIER_MAX_PARTY_SIZE = '20';
@@ -282,13 +318,45 @@ function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode
   return 'per_person';
 }
 
-function parseOptionAddons(value: unknown): RowData[] {
+function getDefaultAddonQuantityTier(index = 0): AddonQuantityTierDraft {
+  return {
+    id: createRowId('addon-tier', index),
+    from: '1',
+    to: DEFAULT_PRICE_TIER_MAX_PARTY_SIZE,
+    customerPays: '',
+    payoutAmount: '',
+  };
+}
+
+function parseAddonQuantityTiers(
+  value: unknown,
+  fallbackAmount: unknown
+): AddonQuantityTierDraft[] {
+  const parsed = asRecordArray(value).map((record, index) => ({
+    id: asString(record.id) || createRowId('addon-tier', index),
+    from: toInputValue(record.from ?? record.minQuantity ?? '1'),
+    to: toInputValue(record.to ?? record.maxQuantity ?? DEFAULT_PRICE_TIER_MAX_PARTY_SIZE),
+    customerPays: toInputValue(record.customerPays ?? record.amount ?? record.price),
+    payoutAmount: toInputValue(record.payoutAmount ?? record.payout ?? record.netPayout),
+  }));
+
+  if (parsed.length > 0) return parsed;
+
+  return [
+    {
+      ...getDefaultAddonQuantityTier(),
+      customerPays: toInputValue(fallbackAmount ?? ''),
+    },
+  ];
+}
+
+function parseOptionAddons(value: unknown): OptionAddonDraft[] {
   return asRecordArray(value).map((record, index) => ({
     id: asString(record.id) || createRowId('addon', index),
     label: asString(record.label),
-    amount: toInputValue(record.amount ?? record.price),
     pricingMode: normalizeOptionAddonPricingMode(record.pricingMode ?? record.perPerson),
     description: asString(record.description),
+    quantityTiers: parseAddonQuantityTiers(record.quantityTiers, record.amount ?? record.price),
   }));
 }
 
@@ -530,23 +598,6 @@ const blackoutColumns: ColumnDef[] = [
   },
 ];
 
-const optionAddonColumns: ColumnDef[] = [
-  { key: 'label', label: 'Label', type: 'text', placeholder: 'e.g. Audio guide' },
-  { key: 'amount', label: 'Price', type: 'number', width: '100px' },
-  {
-    key: 'pricingMode',
-    label: 'Mode',
-    type: 'select',
-    options: [
-      { value: 'per_person', label: 'Per person' },
-      { value: 'per_booking', label: 'Per booking' },
-      { value: 'quantity_based', label: 'Quantity-based' },
-    ],
-    width: '140px',
-  },
-  { key: 'description', label: 'Description', type: 'text', placeholder: 'Optional' },
-];
-
 const pickupAreaColumns: ColumnDef[] = [
   { key: 'label', label: 'Pickup location', type: 'text', placeholder: 'e.g. Sultanahmet hotels' },
   { key: 'address', label: 'Address / area', type: 'text', placeholder: 'Main area served' },
@@ -778,6 +829,7 @@ function normalizeCategoryPriceTierDraft(
     from: toInputValue(row.from ?? row.minPartySize ?? '1'),
     to: toInputValue(row.to ?? row.maxPartySize ?? DEFAULT_PRICE_TIER_MAX_PARTY_SIZE),
     customerPays: toInputValue(row.customerPays ?? row.amount ?? row.price),
+    payoutAmount: toInputValue(row.payoutAmount ?? row.payout ?? row.netPayout),
   };
 }
 
@@ -816,6 +868,7 @@ function buildInitialCategoryPriceTiers({
           travelerPricingDefaults,
           specialPricingCategoryRows
         ),
+        payoutAmount: '',
       },
     ];
   });
@@ -858,6 +911,7 @@ function syncCategoryPriceTiersForCategories(
         travelerPricingDefaults,
         specialPricingCategoryRows
       ),
+      payoutAmount: '',
     });
   }
 
@@ -877,6 +931,131 @@ function findSpecialPricingCategoryId(label: string | null | undefined) {
     (category) => normalizeLooseLabel(category.label) === normalized
   );
   return match?.id ?? null;
+}
+
+function isGroupPricingBasis(value: string | null | undefined) {
+  return ['PER_GROUP', 'PER_VEHICLE', 'PER_BOAT', 'PER_TABLE', 'PER_PACKAGE'].includes(value ?? '');
+}
+
+function getDefaultGroupSizeBand(index = 0): GroupSizeBandDraft {
+  const size = String(index + 1);
+  return {
+    id: `group-size-${index + 1}`,
+    from: size,
+    to: size,
+  };
+}
+
+function parseGroupSizeBands(value: unknown, fallbackMaxGuests: unknown): GroupSizeBandDraft[] {
+  const parsed = asRecordArray(value).map((record, index) => ({
+    id: asString(record.id) || createRowId('group-size', index),
+    from: toInputValue(record.from ?? record.minPeople ?? record.minPartySize ?? index + 1),
+    to: toInputValue(record.to ?? record.maxPeople ?? record.maxPartySize ?? index + 1),
+  }));
+  if (parsed.length > 0) return parsed;
+
+  const fallbackMax = Number(fallbackMaxGuests);
+  return [
+    {
+      ...getDefaultGroupSizeBand(),
+      to: Number.isFinite(fallbackMax) && fallbackMax > 0 ? String(fallbackMax) : '1',
+    },
+  ];
+}
+
+function parseAdditionalParticipantBands(value: unknown): GroupSizeBandDraft[] {
+  return asRecordArray(value).map((record, index) => ({
+    id: asString(record.id) || createRowId('additional-participant', index),
+    from: toInputValue(record.from ?? record.minPeople ?? record.minPartySize ?? index + 1),
+    to: toInputValue(record.to ?? record.maxPeople ?? record.maxPartySize ?? index + 1),
+  }));
+}
+
+function getDefaultGroupPriceTier(
+  band: GroupSizeBandDraft,
+  bandType: GroupPriceTierDraft['bandType'],
+  index: number,
+  fallbackPrice: number | null | undefined
+): GroupPriceTierDraft {
+  return {
+    id: `${bandType}-price-${index + 1}`,
+    bandId: band.id,
+    bandType,
+    customerPays: bandType === 'group' && index === 0 ? toInputValue(fallbackPrice ?? '') : '',
+    payoutAmount: '',
+  };
+}
+
+function parseGroupPriceTiers({
+  value,
+  groupSizeBands,
+  additionalParticipantBands,
+  fallbackPrice,
+}: {
+  value: unknown;
+  groupSizeBands: GroupSizeBandDraft[];
+  additionalParticipantBands: GroupSizeBandDraft[];
+  fallbackPrice: number | null | undefined;
+}): GroupPriceTierDraft[] {
+  const parsed = asRecordArray(value).map((record, index) => {
+    const bandId = asString(record.bandId);
+    const bandType = asString(record.bandType) === 'additional' ? 'additional' : 'group';
+    if (!bandId) return null;
+
+    return {
+      id: asString(record.id) || createRowId(`${bandType}-price`, index),
+      bandId,
+      bandType,
+      customerPays: toInputValue(record.customerPays ?? record.amount ?? record.price),
+      payoutAmount: toInputValue(record.payoutAmount ?? record.payout ?? record.netPayout),
+    };
+  });
+  const tierByBandId = new Map(
+    parsed
+      .filter((tier): tier is GroupPriceTierDraft => Boolean(tier))
+      .map((tier) => [tier.bandId, tier])
+  );
+
+  return [
+    ...groupSizeBands.map(
+      (band, index) =>
+        tierByBandId.get(band.id) ?? getDefaultGroupPriceTier(band, 'group', index, fallbackPrice)
+    ),
+    ...additionalParticipantBands.map(
+      (band, index) =>
+        tierByBandId.get(band.id) ??
+        getDefaultGroupPriceTier(band, 'additional', groupSizeBands.length + index, null)
+    ),
+  ];
+}
+
+function syncGroupPriceTiersForBands(
+  tiers: GroupPriceTierDraft[],
+  groupBands: GroupSizeBandDraft[],
+  additionalBands: GroupSizeBandDraft[],
+  fallbackPrice: number | null | undefined
+) {
+  const nextBands = [
+    ...groupBands.map((band) => ({ band, bandType: 'group' as const })),
+    ...additionalBands.map((band) => ({ band, bandType: 'additional' as const })),
+  ];
+  const nextBandIds = new Set(nextBands.map(({ band }) => band.id));
+  const existing = tiers.filter((tier) => nextBandIds.has(tier.bandId));
+  const existingBandIds = new Set(existing.map((tier) => tier.bandId));
+
+  for (const { band, bandType } of nextBands) {
+    if (existingBandIds.has(band.id)) continue;
+    existing.push(
+      getDefaultGroupPriceTier(
+        band,
+        bandType,
+        existing.length,
+        bandType === 'group' ? fallbackPrice : null
+      )
+    );
+  }
+
+  return existing;
 }
 
 function getPrimaryPriceLabel(pricingType: string) {
@@ -907,6 +1086,7 @@ function getCompletionPercent(
 
 export function OptionStudioEditorForm({
   tourId,
+  tourCurrency = 'TRY',
   option,
   optionCount,
   initialSection,
@@ -914,6 +1094,7 @@ export function OptionStudioEditorForm({
   onDirtyChange,
 }: {
   tourId: string;
+  tourCurrency?: string | null;
   option: TourStudioOptionCard;
   optionCount?: number;
   initialSection?: OptionEditorSectionId;
@@ -947,6 +1128,7 @@ export function OptionStudioEditorForm({
   const pricingContent = optionContent.pricing;
   const operationsContent = optionContent.operations;
   const guestExperienceContent = optionContent.guestExperience;
+  const currencyCode = normalizeCurrencyCode(tourCurrency);
   const pickupEnabledDefault = isPickupEnabledFromMeetingOverride(
     option.meetingOverride,
     option.meetingPoint
@@ -965,13 +1147,8 @@ export function OptionStudioEditorForm({
     Boolean(asString(recurrence?.endDate))
   );
   const shouldAutoDefault = isCreate && (optionCount ?? 0) === 0;
-  const travelerSpecificPricingDeemphasized = [
-    'PER_GROUP',
-    'PER_VEHICLE',
-    'PER_BOAT',
-    'PER_TABLE',
-    'PER_PACKAGE',
-  ].includes(pricingTypeState);
+  const isGroupPricing = isGroupPricingBasis(pricingTypeState);
+  const travelerSpecificPricingDeemphasized = isGroupPricing;
   const derivedLogisticsMode: 'none' | 'pickup' | 'meeting-point' = pickupEnabledDefault
     ? 'pickup'
     : 'meeting-point';
@@ -1096,7 +1273,7 @@ export function OptionStudioEditorForm({
   const [blackoutRows, setBlackoutRows] = useState<RowData[]>(() =>
     parseRows(scheduleRules?.blackoutDates, ['startDate', 'endDate', 'reason', 'scope'], 'blackout')
   );
-  const [addonRows, setAddonRows] = useState<RowData[]>(() =>
+  const [addonRows, setAddonRows] = useState<OptionAddonDraft[]>(() =>
     parseOptionAddons(guestExperienceContent?.addons)
   );
   const specialPricingCategoryRows = useMemo(() => {
@@ -1181,6 +1358,49 @@ export function OptionStudioEditorForm({
     [pricingCategories]
   );
   const [categoryToAdd, setCategoryToAdd] = useState(selectedPricingCategoryOption?.id ?? '');
+  const [groupSizeBands, setGroupSizeBands] = useState<GroupSizeBandDraft[]>(() =>
+    parseGroupSizeBands(pricingContent?.groupSizeBands, capacityRules?.maxGuests)
+  );
+  const [additionalParticipantBands, setAdditionalParticipantBands] = useState<
+    GroupSizeBandDraft[]
+  >(() => parseAdditionalParticipantBands(pricingContent?.additionalParticipantBands));
+  const [groupPriceTiers, setGroupPriceTiers] = useState<GroupPriceTierDraft[]>(() =>
+    parseGroupPriceTiers({
+      value: pricingContent?.groupPriceTiers,
+      groupSizeBands: parseGroupSizeBands(pricingContent?.groupSizeBands, capacityRules?.maxGuests),
+      additionalParticipantBands: parseAdditionalParticipantBands(
+        pricingContent?.additionalParticipantBands
+      ),
+      fallbackPrice: option.price,
+    })
+  );
+  const [maxGroupsPerTimeSlot, setMaxGroupsPerTimeSlot] = useState(() =>
+    toInputValue(pricingContent?.maxGroupsPerTimeSlot ?? capacityRules?.perBookingMax ?? '1')
+  );
+
+  const activeGroupPriceTiers = useMemo(() => {
+    const bandIds = new Set([
+      ...groupSizeBands.map((band) => band.id),
+      ...additionalParticipantBands.map((band) => band.id),
+    ]);
+    return groupPriceTiers.filter((tier) => bandIds.has(tier.bandId));
+  }, [additionalParticipantBands, groupPriceTiers, groupSizeBands]);
+
+  const serializedGroupPriceTiers = useMemo(
+    () =>
+      activeGroupPriceTiers.map((tier) => {
+        const band =
+          tier.bandType === 'additional'
+            ? additionalParticipantBands.find((item) => item.id === tier.bandId)
+            : groupSizeBands.find((item) => item.id === tier.bandId);
+        return {
+          ...tier,
+          from: band?.from ?? '',
+          to: band?.to ?? '',
+        };
+      }),
+    [activeGroupPriceTiers, additionalParticipantBands, groupSizeBands]
+  );
 
   const updatePricingCategories = (nextCategories: PricingCategoryDraft[]) => {
     const normalizedCategories = dedupePricingCategories(nextCategories);
@@ -1256,6 +1476,7 @@ export function OptionStudioEditorForm({
         from: nextFrom,
         to: DEFAULT_PRICE_TIER_MAX_PARTY_SIZE,
         customerPays: '',
+        payoutAmount: '',
       },
     ]);
     markDirty();
@@ -1264,6 +1485,156 @@ export function OptionStudioEditorForm({
   const removeCategoryPriceTier = (tierId: string) => {
     setCategoryPriceTiers((currentTiers) => currentTiers.filter((tier) => tier.id !== tierId));
     markDirty();
+  };
+
+  const updateGroupSizeBands = (
+    nextGroupBands: GroupSizeBandDraft[],
+    nextAdditionalBands = additionalParticipantBands
+  ) => {
+    setGroupSizeBands(nextGroupBands);
+    setGroupPriceTiers((currentTiers) =>
+      syncGroupPriceTiersForBands(currentTiers, nextGroupBands, nextAdditionalBands, option.price)
+    );
+    markDirty();
+  };
+
+  const updateAdditionalParticipantBands = (
+    nextAdditionalBands: GroupSizeBandDraft[],
+    nextGroupBands = groupSizeBands
+  ) => {
+    setAdditionalParticipantBands(nextAdditionalBands);
+    setGroupPriceTiers((currentTiers) =>
+      syncGroupPriceTiersForBands(currentTiers, nextGroupBands, nextAdditionalBands, option.price)
+    );
+    markDirty();
+  };
+
+  const updateGroupBand = (
+    bandId: string,
+    updater: (band: GroupSizeBandDraft) => GroupSizeBandDraft
+  ) => {
+    updateGroupSizeBands(groupSizeBands.map((band) => (band.id === bandId ? updater(band) : band)));
+  };
+
+  const updateAdditionalParticipantBand = (
+    bandId: string,
+    updater: (band: GroupSizeBandDraft) => GroupSizeBandDraft
+  ) => {
+    updateAdditionalParticipantBands(
+      additionalParticipantBands.map((band) => (band.id === bandId ? updater(band) : band))
+    );
+  };
+
+  const addGroupBand = () => {
+    const lastBand = groupSizeBands.at(-1);
+    const nextFrom =
+      lastBand?.to && Number.isFinite(Number(lastBand.to)) ? String(Number(lastBand.to) + 1) : '1';
+    const nextBand: GroupSizeBandDraft = {
+      id: createRowId('group-size', groupSizeBands.length),
+      from: nextFrom,
+      to: nextFrom,
+    };
+    updateGroupSizeBands([...groupSizeBands, nextBand]);
+  };
+
+  const removeGroupBand = (bandId: string) => {
+    if (groupSizeBands.length <= 1) return;
+    updateGroupSizeBands(groupSizeBands.filter((band) => band.id !== bandId));
+  };
+
+  const addAdditionalParticipantBand = () => {
+    const allBands = [...groupSizeBands, ...additionalParticipantBands];
+    const lastBand = allBands.at(-1);
+    const nextFrom =
+      lastBand?.to && Number.isFinite(Number(lastBand.to)) ? String(Number(lastBand.to) + 1) : '1';
+    const nextBand: GroupSizeBandDraft = {
+      id: createRowId('additional-participant', additionalParticipantBands.length),
+      from: nextFrom,
+      to: nextFrom,
+    };
+    updateAdditionalParticipantBands([...additionalParticipantBands, nextBand]);
+  };
+
+  const removeAdditionalParticipantBand = (bandId: string) => {
+    updateAdditionalParticipantBands(
+      additionalParticipantBands.filter((band) => band.id !== bandId)
+    );
+  };
+
+  const updateGroupPriceTier = (
+    tierId: string,
+    updater: (tier: GroupPriceTierDraft) => GroupPriceTierDraft
+  ) => {
+    setGroupPriceTiers((currentTiers) =>
+      currentTiers.map((tier) => (tier.id === tierId ? updater(tier) : tier))
+    );
+    markDirty();
+  };
+
+  const getGroupPrimaryPrice = () => {
+    const firstTier = activeGroupPriceTiers.find(
+      (tier) => tier.bandType === 'group' && tier.customerPays.trim().length > 0
+    );
+    return firstTier?.customerPays ?? toInputValue(option.price);
+  };
+
+  const updateAddon = (addonId: string, updater: (addon: OptionAddonDraft) => OptionAddonDraft) => {
+    setAddonRows((currentRows) =>
+      currentRows.map((addon) => (addon.id === addonId ? updater(addon) : addon))
+    );
+    markDirty();
+  };
+
+  const addAddon = () => {
+    setAddonRows((currentRows) => [
+      ...currentRows,
+      {
+        id: createRowId('addon', currentRows.length),
+        label: '',
+        pricingMode: 'quantity_based',
+        description: '',
+        quantityTiers: [getDefaultAddonQuantityTier()],
+      },
+    ]);
+    markDirty();
+  };
+
+  const removeAddon = (addonId: string) => {
+    setAddonRows((currentRows) => currentRows.filter((addon) => addon.id !== addonId));
+    markDirty();
+  };
+
+  const addAddonQuantityTier = (addonId: string) => {
+    updateAddon(addonId, (addon) => {
+      const lastTier = addon.quantityTiers.at(-1);
+      const nextFrom =
+        lastTier?.to && Number.isFinite(Number(lastTier.to))
+          ? String(Number(lastTier.to) + 1)
+          : '1';
+      return {
+        ...addon,
+        quantityTiers: [
+          ...addon.quantityTiers,
+          {
+            id: createRowId('addon-tier', addon.quantityTiers.length),
+            from: nextFrom,
+            to: DEFAULT_PRICE_TIER_MAX_PARTY_SIZE,
+            customerPays: '',
+            payoutAmount: '',
+          },
+        ],
+      };
+    });
+  };
+
+  const removeAddonQuantityTier = (addonId: string, tierId: string) => {
+    updateAddon(addonId, (addon) => ({
+      ...addon,
+      quantityTiers:
+        addon.quantityTiers.length > 1
+          ? addon.quantityTiers.filter((tier) => tier.id !== tierId)
+          : addon.quantityTiers,
+    }));
   };
 
   const getCategoryPrimaryPrice = (categoryId: string, fallback: number | null | undefined) => {
@@ -1696,6 +2067,13 @@ export function OptionStudioEditorForm({
             data-collapsed={currentSection !== 'availability-pricing' ? 'true' : undefined}
             aria-label="Availability and pricing substeps"
           >
+            <button
+              type="button"
+              data-active={availabilitySubstep === 'entry' ? 'true' : undefined}
+              onClick={() => setAvailabilitySubstep('entry')}
+            >
+              Pricing model
+            </button>
             {AVAILABILITY_SUBSTEPS.map((substep, index) => (
               <button
                 key={substep.id}
@@ -1838,62 +2216,176 @@ export function OptionStudioEditorForm({
             <input
               type="hidden"
               name="showPricingCategoryAdvanced"
-              value={showPricingCategoryAdvanced ? 'yes' : 'no'}
+              value={!isGroupPricing && showPricingCategoryAdvanced ? 'yes' : 'no'}
             />
             <input
               type="hidden"
               name="pricingCategories"
-              value={JSON.stringify(pricingCategories)}
+              value={JSON.stringify(isGroupPricing ? [] : pricingCategories)}
             />
             <input
               type="hidden"
               name="categoryPriceTiers"
-              value={JSON.stringify(serializedCategoryPriceTiers)}
+              value={JSON.stringify(isGroupPricing ? [] : serializedCategoryPriceTiers)}
             />
-            {effectiveAgeRangeIds.map((ageRangeId) => (
-              <input key={ageRangeId} type="hidden" name="ageRangeIds" value={ageRangeId} />
-            ))}
+            <input
+              type="hidden"
+              name="groupSizeBands"
+              value={JSON.stringify(isGroupPricing ? groupSizeBands : [])}
+            />
+            <input
+              type="hidden"
+              name="additionalParticipantBands"
+              value={JSON.stringify(isGroupPricing ? additionalParticipantBands : [])}
+            />
+            <input
+              type="hidden"
+              name="groupPriceTiers"
+              value={JSON.stringify(isGroupPricing ? serializedGroupPriceTiers : [])}
+            />
+            <input
+              type="hidden"
+              name="maxGroupsPerTimeSlot"
+              value={isGroupPricing ? maxGroupsPerTimeSlot : ''}
+            />
+            {!isGroupPricing
+              ? effectiveAgeRangeIds.map((ageRangeId) => (
+                  <input key={ageRangeId} type="hidden" name="ageRangeIds" value={ageRangeId} />
+                ))
+              : null}
             <div className="ts-pricing-category-panel">
-              <div className="field field-span-full">
-                <span>Tell us more about your prices:</span>
-                <div className="ts-pricing-radio-stack">
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="_pricingCategoryModeUi"
-                      value="same_for_everyone"
-                      checked={pricingCategoryMode === 'same_for_everyone'}
-                      onChange={() => {
-                        setPricingCategoryMode('same_for_everyone');
-                        markDirty();
-                      }}
-                    />
-                    <span>The price is the same for everyone, eg: per participant</span>
-                  </label>
-                  <label className="studio-checkbox">
-                    <input
-                      type="radio"
-                      name="_pricingCategoryModeUi"
-                      value="category_based"
-                      checked={pricingCategoryMode === 'category_based'}
-                      onChange={() => {
-                        setPricingCategoryMode('category_based');
-                        markDirty();
-                      }}
-                    />
-                    <span>Price depends on category, e.g. child, senior, military etc</span>
-                  </label>
+              {isGroupPricing ? (
+                <div className="ts-group-pricing-workspace">
+                  <div className="ts-option-step-cluster-head">
+                    <h4>Group/Vehicle</h4>
+                    <p>
+                      Define the group or vehicle size bands sold for this option. Pricing is set on
+                      the next step.
+                    </p>
+                  </div>
+                  <div className="ts-group-band-card">
+                    <h5>Number of people per group/vehicle</h5>
+                    <div className="ts-group-band-list">
+                      {groupSizeBands.map((band) => (
+                        <div key={band.id} className="ts-group-band-row">
+                          <span>{band.from || '1'} to</span>
+                          <input
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={band.to}
+                            onChange={(event) =>
+                              updateGroupBand(band.id, (current) => ({
+                                ...current,
+                                to: event.target.value,
+                              }))
+                            }
+                            aria-label="Maximum people per group or vehicle"
+                          />
+                          {groupSizeBands.length > 1 ? (
+                            <button
+                              type="button"
+                              className="ts-remove-tier-button"
+                              onClick={() => removeGroupBand(band.id)}
+                            >
+                              Remove
+                            </button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="control-secondary-link ts-tier-add-button"
+                      onClick={addGroupBand}
+                    >
+                      Additional group size
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="control-secondary-link ts-tier-add-button"
+                    onClick={addAdditionalParticipantBand}
+                  >
+                    Additional Persons
+                  </button>
+                  {additionalParticipantBands.length > 0 ? (
+                    <div className="ts-group-band-card">
+                      <h5>Additional participants</h5>
+                      <div className="ts-group-band-list">
+                        {additionalParticipantBands.map((band) => (
+                          <div key={band.id} className="ts-group-band-row">
+                            <span>{band.from || '1'} to</span>
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={band.to}
+                              onChange={(event) =>
+                                updateAdditionalParticipantBand(band.id, (current) => ({
+                                  ...current,
+                                  to: event.target.value,
+                                }))
+                              }
+                              aria-label="Additional participant maximum people"
+                            />
+                            <button
+                              type="button"
+                              className="ts-remove-tier-button"
+                              onClick={() => removeAdditionalParticipantBand(band.id)}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-              <div className="ts-pricing-info-callout" role="note">
-                <span aria-hidden="true">i</span>
-                <p>
-                  Offering multiple participant types can boost bookings by up to 3x compared with
-                  activities with only one participant type.
-                </p>
-              </div>
+              ) : (
+                <>
+                  <div className="field field-span-full">
+                    <span>Tell us more about your prices:</span>
+                    <div className="ts-pricing-radio-stack">
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="_pricingCategoryModeUi"
+                          value="same_for_everyone"
+                          checked={pricingCategoryMode === 'same_for_everyone'}
+                          onChange={() => {
+                            setPricingCategoryMode('same_for_everyone');
+                            markDirty();
+                          }}
+                        />
+                        <span>The price is the same for everyone, eg: per participant</span>
+                      </label>
+                      <label className="studio-checkbox">
+                        <input
+                          type="radio"
+                          name="_pricingCategoryModeUi"
+                          value="category_based"
+                          checked={pricingCategoryMode === 'category_based'}
+                          onChange={() => {
+                            setPricingCategoryMode('category_based');
+                            markDirty();
+                          }}
+                        />
+                        <span>Price depends on category, e.g. child, senior, military etc</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div className="ts-pricing-info-callout" role="note">
+                    <span aria-hidden="true">i</span>
+                    <p>
+                      Offering multiple participant types can boost bookings by up to 3x compared
+                      with activities with only one participant type.
+                    </p>
+                  </div>
+                </>
+              )}
 
-              {pricingCategoryMode === 'category_based' ? (
+              {!isGroupPricing && pricingCategoryMode === 'category_based' ? (
                 <div className="ts-pricing-category-workspace">
                   <div className="ts-pricing-category-toolbar">
                     <strong>Pricing categories:</strong>
@@ -2205,40 +2697,74 @@ export function OptionStudioEditorForm({
                 name="capacityMode"
                 value={availabilityTypeState === 'START_TIME' ? 'per_time_slot' : 'fixed_total'}
               />
-              <label className="field">
-                <span>Minimum travelers to run</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  name="minGuests"
-                  defaultValue={toInputValue(capacityRules?.minGuests)}
-                />
-              </label>
-              <label className="field">
-                <span>
-                  {pricingTypeState === 'PER_GROUP' || pricingTypeState === 'PER_VEHICLE'
-                    ? 'Maximum group / vehicle capacity'
-                    : 'Maximum capacity'}
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  name="maxGuests"
-                  defaultValue={toInputValue(capacityRules?.maxGuests)}
-                />
-              </label>
-              <label className="field">
-                <span>Maximum customers per booking</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  name="perBookingMax"
-                  defaultValue={toInputValue(capacityRules?.perBookingMax)}
-                />
-              </label>
+              {isGroupPricing ? (
+                <>
+                  <label className="field field-span-full">
+                    <span>Max # of groups</span>
+                    <p className="field-hint">
+                      What&apos;s the maximum number of groups you can take per time slot?
+                    </p>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      name="_maxGroupsPerTimeSlotUi"
+                      value={maxGroupsPerTimeSlot}
+                      onChange={(event) => {
+                        setMaxGroupsPerTimeSlot(event.target.value);
+                        markDirty();
+                      }}
+                    />
+                  </label>
+                  <input type="hidden" name="minGuests" value="1" />
+                  <input
+                    type="hidden"
+                    name="maxGuests"
+                    value={Math.max(
+                      1,
+                      Number(maxGroupsPerTimeSlot || 1) *
+                        Math.max(
+                          1,
+                          ...groupSizeBands.map((band) => Number(band.to || band.from || 1))
+                        )
+                    )}
+                  />
+                  <input type="hidden" name="perBookingMax" value={maxGroupsPerTimeSlot || '1'} />
+                </>
+              ) : (
+                <>
+                  <label className="field">
+                    <span>Minimum participants</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      name="minGuests"
+                      defaultValue={toInputValue(capacityRules?.minGuests)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Maximum participants</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      name="maxGuests"
+                      defaultValue={toInputValue(capacityRules?.maxGuests)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Maximum customers per booking</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      name="perBookingMax"
+                      defaultValue={toInputValue(capacityRules?.perBookingMax)}
+                    />
+                  </label>
+                </>
+              )}
             </div>
           </section>
 
@@ -2264,13 +2790,17 @@ export function OptionStudioEditorForm({
             <input
               type="hidden"
               name="price"
-              value={getCategoryPrimaryPrice('adult', option.price)}
+              value={
+                isGroupPricing
+                  ? getGroupPrimaryPrice()
+                  : getCategoryPrimaryPrice('adult', option.price)
+              }
             />
             <input
               type="hidden"
               name="childPrice"
               value={
-                selectedAgeRangeIdSet.has('child')
+                !isGroupPricing && selectedAgeRangeIdSet.has('child')
                   ? getCategoryPrimaryPrice('child', option.childPrice)
                   : ''
               }
@@ -2279,7 +2809,7 @@ export function OptionStudioEditorForm({
               type="hidden"
               name="infantPrice"
               value={
-                selectedAgeRangeIdSet.has('infant')
+                !isGroupPricing && selectedAgeRangeIdSet.has('infant')
                   ? getCategoryPrimaryPrice('infant', option.infantPrice)
                   : ''
               }
@@ -2288,7 +2818,7 @@ export function OptionStudioEditorForm({
               type="hidden"
               name="seniorPrice"
               value={
-                selectedAgeRangeIdSet.has('senior')
+                !isGroupPricing && selectedAgeRangeIdSet.has('senior')
                   ? getCategoryPrimaryPrice('senior', travelerPricingDefaults.senior)
                   : ''
               }
@@ -2297,7 +2827,7 @@ export function OptionStudioEditorForm({
               type="hidden"
               name="youthPrice"
               value={
-                selectedAgeRangeIdSet.has('youth')
+                !isGroupPricing && selectedAgeRangeIdSet.has('youth')
                   ? getCategoryPrimaryPrice('youth', travelerPricingDefaults.youth)
                   : ''
               }
@@ -2305,7 +2835,7 @@ export function OptionStudioEditorForm({
             <input
               type="hidden"
               name="childMustBeWithAdult"
-              value={childAccompanimentRequired ? 'on' : ''}
+              value={!isGroupPricing && childAccompanimentRequired ? 'on' : ''}
             />
             <input type="hidden" name="originalPrice" value={toInputValue(option.originalPrice)} />
             <input type="hidden" name="discountPct" value={toInputValue(option.discountPct)} />
@@ -2320,94 +2850,177 @@ export function OptionStudioEditorForm({
                 </div>
                 <span>{getPrimaryPriceLabel(pricingTypeState)}</span>
               </div>
-              {sellablePricingCategories.map((category) => {
-                const categoryTiers = activeCategoryPriceTiers.filter(
-                  (tier) => tier.categoryId === category.id
-                );
-                return (
-                  <div key={`${category.id}-price-editor`} className="ts-category-price-group">
-                    <h5>{category.label}</h5>
-                    <div
-                      className="ts-tier-price-grid"
-                      role="group"
-                      aria-label={`${category.label} prices`}
-                    >
-                      <span>Number of people</span>
-                      <span>Customer pays</span>
-                      <span aria-hidden="true" />
-                      {categoryTiers.map((tier, tierIndex) => (
+              {isGroupPricing ? (
+                <div className="ts-category-price-group">
+                  <h5>Group/Vehicle</h5>
+                  <div
+                    className="ts-tier-price-grid ts-tier-price-grid-with-payout"
+                    role="group"
+                    aria-label="Group or vehicle prices"
+                  >
+                    <span>Number of people</span>
+                    <span>Customer pays</span>
+                    <span>Payout</span>
+                    <span aria-hidden="true" />
+                    {serializedGroupPriceTiers.map((tier) => {
+                      const band =
+                        tier.bandType === 'additional'
+                          ? additionalParticipantBands.find((item) => item.id === tier.bandId)
+                          : groupSizeBands.find((item) => item.id === tier.bandId);
+                      return (
                         <div key={tier.id} className="ts-tier-price-row">
                           <div className="ts-tier-party-size">
-                            <input
-                              type="number"
-                              min="1"
-                              step="1"
-                              value={tier.from}
-                              onChange={(event) =>
-                                updateCategoryPriceTier(tier.id, (current) => ({
-                                  ...current,
-                                  from: event.target.value,
-                                }))
-                              }
-                              aria-label={`${category.label} tier ${tierIndex + 1} minimum people`}
-                            />
+                            <span>{band?.from ?? '1'}</span>
                             <span>to</span>
-                            <input
-                              type="number"
-                              min="1"
-                              step="1"
-                              value={tier.to}
-                              onChange={(event) =>
-                                updateCategoryPriceTier(tier.id, (current) => ({
-                                  ...current,
-                                  to: event.target.value,
-                                }))
-                              }
-                              aria-label={`${category.label} tier ${tierIndex + 1} maximum people`}
-                            />
+                            <span>{band?.to ?? '1'}</span>
                           </div>
                           <label className="ts-money-input">
-                            <span>EUR</span>
+                            <span>{currencyCode}</span>
                             <input
                               type="number"
                               min="0"
                               step="0.01"
-                              value={category.freeOfCharge ? '0' : tier.customerPays}
-                              disabled={category.freeOfCharge}
-                              data-emphasis={travelerSpecificPricingDeemphasized ? 'low' : 'normal'}
+                              value={tier.customerPays}
                               onChange={(event) =>
-                                updateCategoryPriceTier(tier.id, (current) => ({
+                                updateGroupPriceTier(tier.id, (current) => ({
                                   ...current,
                                   customerPays: event.target.value,
                                 }))
                               }
-                              aria-label={`${category.label} customer pays`}
+                              aria-label="Group customer pays"
                             />
                           </label>
-                          {categoryTiers.length > 1 ? (
-                            <button
-                              type="button"
-                              className="ts-remove-tier-button"
-                              onClick={() => removeCategoryPriceTier(tier.id)}
-                            >
-                              Remove
-                            </button>
-                          ) : (
-                            <span aria-hidden="true" />
-                          )}
+                          <label className="ts-money-input">
+                            <span>{currencyCode}</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={tier.payoutAmount}
+                              onChange={(event) =>
+                                updateGroupPriceTier(tier.id, (current) => ({
+                                  ...current,
+                                  payoutAmount: event.target.value,
+                                }))
+                              }
+                              aria-label="Group payout"
+                            />
+                          </label>
+                          <span aria-hidden="true" />
                         </div>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      className="control-secondary-link ts-tier-add-button"
-                      onClick={() => addCategoryPriceTier(category.id)}
-                    >
-                      Tier price
-                    </button>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </div>
+              ) : (
+                sellablePricingCategories.map((category) => {
+                  const categoryTiers = activeCategoryPriceTiers.filter(
+                    (tier) => tier.categoryId === category.id
+                  );
+                  return (
+                    <div key={`${category.id}-price-editor`} className="ts-category-price-group">
+                      <h5>{category.label}</h5>
+                      <div
+                        className="ts-tier-price-grid"
+                        role="group"
+                        aria-label={`${category.label} prices`}
+                      >
+                        <span>Number of people</span>
+                        <span>Customer pays</span>
+                        <span>Payout</span>
+                        <span aria-hidden="true" />
+                        {categoryTiers.map((tier, tierIndex) => (
+                          <div key={tier.id} className="ts-tier-price-row">
+                            <div className="ts-tier-party-size">
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={tier.from}
+                                onChange={(event) =>
+                                  updateCategoryPriceTier(tier.id, (current) => ({
+                                    ...current,
+                                    from: event.target.value,
+                                  }))
+                                }
+                                aria-label={`${category.label} tier ${tierIndex + 1} minimum people`}
+                              />
+                              <span>to</span>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={tier.to}
+                                onChange={(event) =>
+                                  updateCategoryPriceTier(tier.id, (current) => ({
+                                    ...current,
+                                    to: event.target.value,
+                                  }))
+                                }
+                                aria-label={`${category.label} tier ${tierIndex + 1} maximum people`}
+                              />
+                            </div>
+                            <label className="ts-money-input">
+                              <span>{currencyCode}</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={category.freeOfCharge ? '0' : tier.customerPays}
+                                disabled={category.freeOfCharge}
+                                data-emphasis={
+                                  travelerSpecificPricingDeemphasized ? 'low' : 'normal'
+                                }
+                                onChange={(event) =>
+                                  updateCategoryPriceTier(tier.id, (current) => ({
+                                    ...current,
+                                    customerPays: event.target.value,
+                                  }))
+                                }
+                                aria-label={`${category.label} customer pays`}
+                              />
+                            </label>
+                            <label className="ts-money-input">
+                              <span>{currencyCode}</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={tier.payoutAmount}
+                                onChange={(event) =>
+                                  updateCategoryPriceTier(tier.id, (current) => ({
+                                    ...current,
+                                    payoutAmount: event.target.value,
+                                  }))
+                                }
+                                aria-label={`${category.label} payout`}
+                              />
+                            </label>
+                            {categoryTiers.length > 1 ? (
+                              <button
+                                type="button"
+                                className="ts-remove-tier-button"
+                                onClick={() => removeCategoryPriceTier(tier.id)}
+                              >
+                                Remove
+                              </button>
+                            ) : (
+                              <span aria-hidden="true" />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="control-secondary-link ts-tier-add-button"
+                        onClick={() => addCategoryPriceTier(category.id)}
+                      >
+                        Tier price
+                      </button>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
             <div className="field field-span-full">
@@ -2967,22 +3580,175 @@ export function OptionStudioEditorForm({
               </p>
             </div>
             <div className="field field-span-full">
-              <span>Add-on catalog</span>
+              <span>Add-ons (optional)</span>
               <p className="field-hint">
-                Optional extras sold per person, per booking, or by quantity. Keep marketing copy in
-                merchandising fields, not here.
+                Include all taxes in what the customer pays for your add-ons.
               </p>
-              <InlineRepeaterTable
-                name="optionAddons"
-                value={addonRows}
-                onChange={(next) => {
-                  setAddonRows(next);
-                  markDirty();
-                }}
-                columns={optionAddonColumns}
-                addLabel="Add add-on"
-                emptyMessage="No add-ons configured."
-              />
+              <input name="optionAddons" type="hidden" value={JSON.stringify(addonRows)} />
+              <label className="ts-addon-search">
+                <span className="sr-only">Search add-ons</span>
+                <input type="search" placeholder="Search..." aria-label="Search add-ons" />
+              </label>
+              <div className="ts-addon-list">
+                {addonRows.length === 0 ? (
+                  <p className="irt-empty">No add-ons configured.</p>
+                ) : null}
+                {addonRows.map((addon) => (
+                  <div key={addon.id} className="ts-addon-card">
+                    <div className="ts-addon-card-head">
+                      <label className="field">
+                        <span>Add-on title</span>
+                        <input
+                          type="text"
+                          value={addon.label}
+                          placeholder="BBQ or Seafood Extra"
+                          onChange={(event) =>
+                            updateAddon(addon.id, (current) => ({
+                              ...current,
+                              label: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="ts-remove-text-button"
+                        onClick={() => removeAddon(addon.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <label className="field">
+                      <span>Pricing mode</span>
+                      <select
+                        value={addon.pricingMode}
+                        onChange={(event) =>
+                          updateAddon(addon.id, (current) => ({
+                            ...current,
+                            pricingMode: event.target.value as OptionAddonPricingMode,
+                          }))
+                        }
+                      >
+                        <option value="per_person">Per person</option>
+                        <option value="per_booking">Per booking</option>
+                        <option value="quantity_based">Quantity-based</option>
+                      </select>
+                    </label>
+                    <div
+                      className="ts-tier-price-grid ts-tier-price-grid-with-payout"
+                      role="group"
+                      aria-label={`${addon.label || 'Add-on'} quantity tiers`}
+                    >
+                      <span>Quantity</span>
+                      <span>Customer pays</span>
+                      <span>Payout</span>
+                      <span aria-hidden="true" />
+                      {addon.quantityTiers.map((tier) => (
+                        <div key={tier.id} className="ts-tier-price-row">
+                          <div className="ts-tier-party-size">
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={tier.from}
+                              onChange={(event) =>
+                                updateAddon(addon.id, (current) => ({
+                                  ...current,
+                                  quantityTiers: current.quantityTiers.map((currentTier) =>
+                                    currentTier.id === tier.id
+                                      ? { ...currentTier, from: event.target.value }
+                                      : currentTier
+                                  ),
+                                }))
+                              }
+                              aria-label="Add-on quantity tier minimum"
+                            />
+                            <span>to</span>
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={tier.to}
+                              onChange={(event) =>
+                                updateAddon(addon.id, (current) => ({
+                                  ...current,
+                                  quantityTiers: current.quantityTiers.map((currentTier) =>
+                                    currentTier.id === tier.id
+                                      ? { ...currentTier, to: event.target.value }
+                                      : currentTier
+                                  ),
+                                }))
+                              }
+                              aria-label="Add-on quantity tier maximum"
+                            />
+                          </div>
+                          <label className="ts-money-input">
+                            <span>{currencyCode}</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={tier.customerPays}
+                              onChange={(event) =>
+                                updateAddon(addon.id, (current) => ({
+                                  ...current,
+                                  quantityTiers: current.quantityTiers.map((currentTier) =>
+                                    currentTier.id === tier.id
+                                      ? { ...currentTier, customerPays: event.target.value }
+                                      : currentTier
+                                  ),
+                                }))
+                              }
+                              aria-label="Add-on customer pays"
+                            />
+                          </label>
+                          <label className="ts-money-input">
+                            <span>{currencyCode}</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={tier.payoutAmount}
+                              onChange={(event) =>
+                                updateAddon(addon.id, (current) => ({
+                                  ...current,
+                                  quantityTiers: current.quantityTiers.map((currentTier) =>
+                                    currentTier.id === tier.id
+                                      ? { ...currentTier, payoutAmount: event.target.value }
+                                      : currentTier
+                                  ),
+                                }))
+                              }
+                              aria-label="Add-on payout"
+                            />
+                          </label>
+                          {addon.quantityTiers.length > 1 ? (
+                            <button
+                              type="button"
+                              className="ts-remove-tier-button"
+                              onClick={() => removeAddonQuantityTier(addon.id, tier.id)}
+                            >
+                              Remove
+                            </button>
+                          ) : (
+                            <span aria-hidden="true" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="control-secondary-link ts-tier-add-button"
+                      onClick={() => addAddonQuantityTier(addon.id)}
+                    >
+                      Tier price
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button type="button" className="control-secondary-link" onClick={addAddon}>
+                Add add-on
+              </button>
             </div>
           </section>
 

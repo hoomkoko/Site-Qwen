@@ -426,6 +426,9 @@ function parseCategoryPriceTierRows(value: FormDataEntryValue | null) {
     customerPays?: unknown;
     amount?: unknown;
     price?: unknown;
+    payoutAmount?: unknown;
+    payout?: unknown;
+    netPayout?: unknown;
   }>(value)
     .map((row, index) => {
       const categoryId = parseOptionalText(row.categoryId);
@@ -441,6 +444,67 @@ function parseCategoryPriceTierRows(value: FormDataEntryValue | null) {
         maxPartySize,
         customerPays,
         amount: customerPays,
+        payoutAmount: parseNumberPayload(row.payoutAmount ?? row.payout ?? row.netPayout),
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .slice(0, 60);
+}
+
+function parseGroupSizeBandRows(value: FormDataEntryValue | null, prefix: string) {
+  return parseJsonRows<{
+    id?: string;
+    from?: unknown;
+    to?: unknown;
+    minPeople?: unknown;
+    maxPeople?: unknown;
+    minPartySize?: unknown;
+    maxPartySize?: unknown;
+  }>(value)
+    .map((row, index) => {
+      const from = parseNumberPayload(row.from ?? row.minPeople ?? row.minPartySize);
+      const to = parseNumberPayload(row.to ?? row.maxPeople ?? row.maxPartySize);
+      if (from === null && to === null) return null;
+
+      return {
+        id: parseOptionalText(row.id) ?? `${prefix}-${index + 1}`,
+        from: from ?? to ?? 1,
+        to: to ?? from ?? 1,
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .slice(0, 24);
+}
+
+function parseGroupPriceTierRows(value: FormDataEntryValue | null) {
+  return parseJsonRows<{
+    id?: string;
+    bandId?: string;
+    bandType?: unknown;
+    from?: unknown;
+    to?: unknown;
+    customerPays?: unknown;
+    amount?: unknown;
+    price?: unknown;
+    payoutAmount?: unknown;
+    payout?: unknown;
+    netPayout?: unknown;
+  }>(value)
+    .map((row, index) => {
+      const bandId = parseOptionalText(row.bandId);
+      if (!bandId) return null;
+      const bandType = parseOptionalText(row.bandType) === 'additional' ? 'additional' : 'group';
+      const customerPays = parseNumberPayload(row.customerPays ?? row.amount ?? row.price);
+
+      return {
+        id: parseOptionalText(row.id) ?? `${bandType}-price-${index + 1}`,
+        bandId,
+        bandType,
+        from: parseNumberPayload(row.from),
+        to: parseNumberPayload(row.to),
+        customerPays,
+        amount: customerPays,
+        payoutAmount: parseNumberPayload(row.payoutAmount ?? row.payout ?? row.netPayout),
       };
     })
     .filter((row): row is NonNullable<typeof row> => Boolean(row))
@@ -491,6 +555,97 @@ function normalizeOptionAddonPricingMode(value: unknown): OptionAddonPricingMode
     return 'quantity_based';
   }
   return 'per_person';
+}
+
+function parseOptionAddonRows(value: FormDataEntryValue | null) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (raw.startsWith('[')) {
+    return parseJsonRows<{
+      id?: string;
+      label: string;
+      amount?: unknown;
+      price?: unknown;
+      pricingMode?: unknown;
+      perPerson?: unknown;
+      description?: string;
+      quantityTiers?: Array<{
+        id?: string;
+        from?: unknown;
+        to?: unknown;
+        minQuantity?: unknown;
+        maxQuantity?: unknown;
+        customerPays?: unknown;
+        amount?: unknown;
+        price?: unknown;
+        payoutAmount?: unknown;
+        payout?: unknown;
+        netPayout?: unknown;
+      }>;
+    }>(value)
+      .filter((row) => row.label)
+      .map((row, index) => {
+        const quantityTiers = Array.isArray(row.quantityTiers)
+          ? row.quantityTiers
+              .map((tier, tierIndex) => {
+                const customerPays = parseNumberPayload(
+                  tier.customerPays ?? tier.amount ?? tier.price
+                );
+                return {
+                  id: parseOptionalText(tier.id) ?? `addon-${index + 1}-tier-${tierIndex + 1}`,
+                  from: parseNumberPayload(tier.from ?? tier.minQuantity) ?? 1,
+                  to: parseNumberPayload(tier.to ?? tier.maxQuantity) ?? 1,
+                  customerPays,
+                  amount: customerPays,
+                  payoutAmount: parseNumberPayload(
+                    tier.payoutAmount ?? tier.payout ?? tier.netPayout
+                  ),
+                };
+              })
+              .filter((tier) => tier.customerPays !== null || tier.payoutAmount !== null)
+          : [];
+        const firstAmount =
+          quantityTiers.find((tier) => tier.customerPays !== null)?.customerPays ??
+          parseNumberPayload(row.amount ?? row.price) ??
+          0;
+
+        return {
+          id: parseOptionalText(row.id) ?? `addon-${index + 1}`,
+          label: row.label,
+          amount: firstAmount,
+          pricingMode: normalizeOptionAddonPricingMode(row.pricingMode ?? row.perPerson),
+          description: row.description || null,
+          quantityTiers,
+        };
+      });
+  }
+
+  return parseDelimitedRows(value, (parts, index) => {
+    const [label, amountRaw, pricingModeRaw, description] = parts;
+    if (!label) {
+      return null;
+    }
+
+    const amount = amountRaw ? Number(amountRaw) : 0;
+    const safeAmount = Number.isFinite(amount) ? amount : 0;
+
+    return {
+      id: `addon-${index + 1}`,
+      label,
+      amount: safeAmount,
+      pricingMode: normalizeOptionAddonPricingMode(pricingModeRaw),
+      description: description || null,
+      quantityTiers: [
+        {
+          id: `addon-${index + 1}-tier-1`,
+          from: 1,
+          to: 20,
+          customerPays: safeAmount,
+          amount: safeAmount,
+          payoutAmount: null,
+        },
+      ],
+    };
+  });
 }
 
 function normalizeBookingQuestionType(value: unknown): BookingQuestionType {
@@ -961,6 +1116,13 @@ async function buildOptionPayload(formData: FormData) {
   const showPricingCategoryAdvanced = parseCheckbox(formData.get('showPricingCategoryAdvanced'));
   const pricingCategories = parsePricingCategoryRows(formData.get('pricingCategories'));
   const categoryPriceTiers = parseCategoryPriceTierRows(formData.get('categoryPriceTiers'));
+  const groupSizeBands = parseGroupSizeBandRows(formData.get('groupSizeBands'), 'group-size');
+  const additionalParticipantBands = parseGroupSizeBandRows(
+    formData.get('additionalParticipantBands'),
+    'additional-participant'
+  );
+  const groupPriceTiers = parseGroupPriceTierRows(formData.get('groupPriceTiers'));
+  const maxGroupsPerTimeSlot = parseOptionalInteger(formData.get('maxGroupsPerTimeSlot'));
   const ageRangeIdsFromCategories = pricingCategories
     .map((category) => category.travelerType)
     .filter((category): category is TravelerCategoryId => Boolean(category));
@@ -975,6 +1137,13 @@ async function buildOptionPayload(formData: FormData) {
   const seniorPrice = parseOptionalNumber(formData.get('seniorPrice'));
   const youthPrice = parseOptionalNumber(formData.get('youthPrice'));
   const pricingType = parseOptionalText(formData.get('pricingType')) ?? 'PER_PERSON';
+  const isGroupPricing = [
+    'PER_GROUP',
+    'PER_VEHICLE',
+    'PER_BOAT',
+    'PER_TABLE',
+    'PER_PACKAGE',
+  ].includes(pricingType);
   const childMustBeWithAdult =
     parseCheckbox(formData.get('childMustBeWithAdult')) ||
     pricingCategories.some(
@@ -1029,45 +1198,14 @@ async function buildOptionPayload(formData: FormData) {
   const slotCutoffOverridesEnabled =
     parseOptionalText(formData.get('slotCutoffOverridesEnabled')) === 'yes';
   const slotCutoffOverrideNotes = parseOptionalText(formData.get('slotCutoffOverrideNotes'));
-  const optionAddonsRaw =
-    typeof formData.get('optionAddons') === 'string'
-      ? (formData.get('optionAddons') as string).trim()
-      : '';
-  const addonRows = optionAddonsRaw.startsWith('[')
-    ? parseJsonRows<{
-        label: string;
-        amount: unknown;
-        pricingMode?: unknown;
-        perPerson?: unknown;
-        description?: string;
-      }>(formData.get('optionAddons'))
-        .filter((row) => row.label)
-        .map((row, index) => {
-          const amount = row.amount !== '' ? Number(row.amount) : 0;
-          return {
-            id: `addon-${index + 1}`,
-            label: row.label,
-            amount: Number.isFinite(amount) ? amount : 0,
-            pricingMode: normalizeOptionAddonPricingMode(row.pricingMode ?? row.perPerson),
-            description: row.description || null,
-          };
-        })
-    : parseDelimitedRows(formData.get('optionAddons'), (parts, index) => {
-        const [label, amountRaw, pricingModeRaw, description] = parts;
-        if (!label) {
-          return null;
-        }
-
-        const amount = amountRaw ? Number(amountRaw) : 0;
-
-        return {
-          id: `addon-${index + 1}`,
-          label,
-          amount: Number.isFinite(amount) ? amount : 0,
-          pricingMode: normalizeOptionAddonPricingMode(pricingModeRaw),
-          description: description || null,
-        };
-      });
+  const detailedAddonRows = parseOptionAddonRows(formData.get('optionAddons'));
+  const addonRows = detailedAddonRows.map((addon) => ({
+    id: addon.id,
+    label: addon.label,
+    amount: addon.amount,
+    pricingMode: addon.pricingMode,
+    description: addon.description,
+  }));
   const requiredQuestionsRaw =
     typeof formData.get('requiredQuestions') === 'string'
       ? (formData.get('requiredQuestions') as string).trim()
@@ -1170,6 +1308,32 @@ async function buildOptionPayload(formData: FormData) {
     blackoutDates.length > 0;
   const hasCapacityRules =
     capacityMode !== null || minGuests !== null || maxGuests !== null || perBookingMax !== null;
+  const customPricingTiers = parsePricingTierRows(formData.get('pricingTiers'));
+  const groupPricingTierMirror = isGroupPricing
+    ? groupPriceTiers
+        .filter((tier) => tier.customerPays !== null)
+        .map((tier, index) => ({
+          label:
+            tier.bandType === 'additional'
+              ? `Additional participants ${tier.from ?? ''}-${tier.to ?? ''}`.trim()
+              : `Group size ${tier.from ?? ''}-${tier.to ?? ''}`.trim(),
+          amount: tier.customerPays ?? 0,
+          kind: 'group_size',
+          appliesTo: null,
+          appliesToCategories: [],
+          minPartySize: tier.from,
+          maxPartySize: tier.to,
+          description: tier.payoutAmount !== null ? `Manual payout: ${tier.payoutAmount}` : null,
+          metadata: {
+            id: tier.id,
+            bandId: tier.bandId,
+            bandType: tier.bandType,
+            payoutAmount: tier.payoutAmount,
+            source: 'availability-pricing-group-flow',
+            order: index,
+          },
+        }))
+    : [];
 
   return {
     tourId: formData.get('tourId'),
@@ -1182,9 +1346,9 @@ async function buildOptionPayload(formData: FormData) {
     originalPrice: parseOptionalNumber(formData.get('originalPrice')),
     discountPct: parseOptionalInteger(formData.get('discountPct')),
     pricingType,
-    ageRangeIds,
-    travelerTypePricing,
-    childMustBeWithAdult,
+    ageRangeIds: isGroupPricing ? [] : ageRangeIds,
+    travelerTypePricing: isGroupPricing ? [] : travelerTypePricing,
+    childMustBeWithAdult: isGroupPricing ? false : childMustBeWithAdult,
     isDefault: parseCheckbox(formData.get('isDefault')),
     isPopular: parseCheckbox(formData.get('isPopular')),
     reserveNowPay: undefined,
@@ -1209,7 +1373,9 @@ async function buildOptionPayload(formData: FormData) {
             pickupOverrideEnabled: pickupEnabled,
           }
         : null,
-    pricingTiers: parsePricingTierRows(formData.get('pricingTiers')),
+    pricingTiers: isGroupPricing
+      ? [...groupPricingTierMirror, ...customPricingTiers]
+      : customPricingTiers,
     pricingDateBlocks: parsePricingDateBlockRows(formData.get('pricingDateBlocks')),
     scheduleRules: hasScheduleRules
       ? {
@@ -1252,11 +1418,15 @@ async function buildOptionPayload(formData: FormData) {
         pricingBasis: pricingType,
         pricingCategoryMode,
         showPricingCategoryAdvanced,
-        pricingCategories,
-        ageRangeIds,
-        travelerTypePricing,
-        childMustBeWithAdult,
-        categoryPriceTiers,
+        pricingCategories: isGroupPricing ? [] : pricingCategories,
+        ageRangeIds: isGroupPricing ? [] : ageRangeIds,
+        travelerTypePricing: isGroupPricing ? [] : travelerTypePricing,
+        childMustBeWithAdult: isGroupPricing ? false : childMustBeWithAdult,
+        categoryPriceTiers: isGroupPricing ? [] : categoryPriceTiers,
+        groupSizeBands: isGroupPricing ? groupSizeBands : [],
+        additionalParticipantBands: isGroupPricing ? additionalParticipantBands : [],
+        groupPriceTiers: isGroupPricing ? groupPriceTiers : [],
+        maxGroupsPerTimeSlot: isGroupPricing ? maxGroupsPerTimeSlot : null,
         pricingDateBlocks: parsePricingDateBlockRows(formData.get('pricingDateBlocks')),
       },
       operations: {
@@ -1264,7 +1434,7 @@ async function buildOptionPayload(formData: FormData) {
         scheduleDisplayName,
         timezone: scheduleTimezone,
         logisticsMode: logisticsMode ?? undefined,
-        ageRangeIds,
+        ageRangeIds: isGroupPricing ? [] : ageRangeIds,
         logistics:
           logisticsMode ||
           meetingAddresses.length > 0 ||
@@ -1322,7 +1492,7 @@ async function buildOptionPayload(formData: FormData) {
                 label,
               }))
             : undefined,
-        addons: addonRows,
+        addons: detailedAddonRows,
         requiredQuestions,
         conditionalQuestions,
         accessibility: wheelchairAccessible ? { wheelchairAccessible: true } : undefined,

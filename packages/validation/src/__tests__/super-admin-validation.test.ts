@@ -216,6 +216,51 @@ test('super-admin option update schema accepts release-grade pricing metadata', 
   assert.equal(parsed.success, true);
 });
 
+test('super-admin option update schema accepts group pricing without traveler categories', async () => {
+  const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
+
+  const parsed = superAdminOptionStudioUpdateSchema.safeParse({
+    tourId: 'tour_123',
+    optionId: 'opt_group',
+    title: 'Private yacht charter',
+    description: 'Private group experience.',
+    status: 'draft',
+    price: 500,
+    childPrice: null,
+    infantPrice: null,
+    originalPrice: null,
+    discountPct: null,
+    pricingType: 'PER_GROUP',
+    ageRangeIds: [],
+    travelerTypePricing: [],
+    childMustBeWithAdult: false,
+    isDefault: false,
+    isPopular: false,
+    reserveNowPay: true,
+    languages: ['English'],
+    timeSlots: ['10:00'],
+    meetingPoint: 'Marina gate',
+    pricingTiers: [
+      {
+        label: 'Group size 1-4',
+        amount: 500,
+        kind: 'group_size',
+        minPartySize: 1,
+        maxPartySize: 4,
+      },
+    ],
+    capacityRules: {
+      mode: 'per_time_slot',
+      minGuests: 1,
+      maxGuests: 8,
+      perBookingMax: 2,
+    },
+    addons: [],
+  });
+
+  assert.equal(parsed.success, true);
+});
+
 test('super-admin option update schema accepts unlabeled schedule windows with time rules', async () => {
   const { superAdminOptionStudioUpdateSchema } = require('../index.ts');
 

@@ -20,8 +20,16 @@ describe('option-consistency-checks', () => {
       cancellationHrs: 24,
       optionContent: {
         pricing: {
-          ageRangeIds: ['adult'],
-          travelerTypePricing: [{ travelerType: 'adult', price: 220 }],
+          groupSizeBands: [{ id: 'group-size-1', from: 1, to: 4 }],
+          groupPriceTiers: [
+            {
+              id: 'group-price-1',
+              bandId: 'group-size-1',
+              bandType: 'group',
+              customerPays: 220,
+            },
+          ],
+          maxGroupsPerTimeSlot: 1,
         },
         guestExperience: {
           requiredQuestions: [{ question: 'Hotel name' }],
@@ -38,6 +46,10 @@ describe('option-consistency-checks', () => {
         recurrence: {
           bookingCutoffHours: 12,
         },
+      },
+      capacityRules: {
+        perBookingMax: 1,
+        maxGuests: 4,
       },
       meetingOverride: {
         pickupOverrideEnabled: true,

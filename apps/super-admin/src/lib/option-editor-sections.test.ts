@@ -93,6 +93,37 @@ describe('getOptionEditorSectionCompletion', () => {
     expect(getOptionEditorSectionCompletion(option)['option-setup']).toBe('blocked');
   });
 
+  it('does not require traveler categories for a complete group-priced option', () => {
+    const option = createEmptyOptionCard({
+      title: 'Private Yacht',
+      price: 500,
+      pricingType: 'PER_GROUP',
+      scheduleSummary: 'Daily departures',
+      timeSlots: ['10:00'],
+      meetingSummary: 'Marina gate',
+      languages: ['en'],
+      capacityRules: { perBookingMax: 2, maxGuests: 8 },
+      pricingTiers: [{ label: 'Group size 1-4', amount: 500, kind: 'group_size' }],
+      optionContent: {
+        pricing: {
+          groupSizeBands: [{ id: 'group-size-1', from: 1, to: 4 }],
+          groupPriceTiers: [
+            {
+              id: 'group-price-1',
+              bandId: 'group-size-1',
+              bandType: 'group',
+              customerPays: 500,
+              payoutAmount: 430,
+            },
+          ],
+          maxGroupsPerTimeSlot: 2,
+        },
+      },
+    });
+
+    expect(getOptionEditorSectionCompletion(option)['availability-pricing']).toBe('ready');
+  });
+
   it('marks option setup ready when language coverage is configured', () => {
     const option = createEmptyOptionCard({
       title: 'Family Morning Cruise',

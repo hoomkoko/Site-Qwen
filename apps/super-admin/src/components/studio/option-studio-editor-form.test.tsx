@@ -180,4 +180,86 @@ describe('OptionStudioEditorForm', () => {
     expect(continueButton).toBeUndefined();
     expect(saveContinueButton).toBeTruthy();
   });
+
+  it('renders per-person pricing categories with payout and no commission column', async () => {
+    const option = createEmptyOptionCard({
+      title: 'Sunset Cruise',
+      price: 90,
+      pricingType: 'PER_PERSON',
+      optionContent: {
+        pricing: {
+          ageRangeIds: ['adult'],
+          travelerTypePricing: [{ travelerType: 'adult', price: 90 }],
+        },
+      },
+    });
+
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <OptionStudioEditorForm
+          tourId="tour-1"
+          tourCurrency="EUR"
+          option={option}
+          initialSection="availability-pricing"
+        />
+      );
+    });
+
+    expect(container.textContent).toContain('Tell us more about your prices');
+    expect(container.textContent).toContain('Payout');
+    expect(container.textContent).toContain('EUR');
+    expect(container.textContent).not.toContain('Commission');
+    expect(container.textContent).not.toContain('Number of people per group/vehicle');
+  });
+
+  it('renders group pricing branch without traveler category cards', async () => {
+    const option = createEmptyOptionCard({
+      title: 'Private Yacht',
+      price: 500,
+      pricingType: 'PER_GROUP',
+      capacityRules: { perBookingMax: 2, maxGuests: 8 },
+      optionContent: {
+        pricing: {
+          pricingBasis: 'PER_GROUP',
+          groupSizeBands: [{ id: 'group-size-1', from: 1, to: 4 }],
+          groupPriceTiers: [
+            {
+              id: 'group-price-1',
+              bandId: 'group-size-1',
+              bandType: 'group',
+              customerPays: 500,
+              payoutAmount: 430,
+            },
+          ],
+          maxGroupsPerTimeSlot: 2,
+        },
+      },
+    });
+
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <OptionStudioEditorForm
+          tourId="tour-1"
+          tourCurrency="TRY"
+          option={option}
+          initialSection="availability-pricing"
+        />
+      );
+    });
+
+    expect(container.textContent).toContain('Number of people per group/vehicle');
+    expect(container.textContent).toContain('Max # of groups');
+    expect(container.textContent).toContain('Payout');
+    expect(container.textContent).toContain('TRY');
+    expect(container.textContent).not.toContain('Offering multiple participant types');
+    expect(container.textContent).not.toContain('Commission');
+  });
 });

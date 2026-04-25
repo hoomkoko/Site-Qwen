@@ -56,6 +56,8 @@ export function mergeCanonicalOptionContent(
   const current = asRecord(baseContent) ?? {};
   const currentPricing = asRecord(current.pricing) ?? {};
   const currentGuestExperience = asRecord(current.guestExperience) ?? {};
+  const shouldPreserveDetailedGuestAddons =
+    hasOwn(source, 'optionContent') && hasMeaningfulValue(currentGuestExperience.addons);
 
   const nextPricing = emptyToNull(
     pruneUndefined({
@@ -79,7 +81,11 @@ export function mergeCanonicalOptionContent(
   const nextGuestExperience = emptyToNull(
     pruneUndefined({
       ...currentGuestExperience,
-      addons: hasOwn(source, 'addons') ? payload.addons : currentGuestExperience.addons,
+      addons: shouldPreserveDetailedGuestAddons
+        ? currentGuestExperience.addons
+        : hasOwn(source, 'addons')
+          ? payload.addons
+          : currentGuestExperience.addons,
       requiredQuestions: hasOwn(source, 'requiredQuestions')
         ? payload.requiredQuestions
         : currentGuestExperience.requiredQuestions,

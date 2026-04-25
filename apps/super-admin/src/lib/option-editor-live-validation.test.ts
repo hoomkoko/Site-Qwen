@@ -26,6 +26,9 @@ function baseSnapshot(): OptionEditorLiveSnapshot {
     pricingTierCount: 1,
     pricingDateBlockCount: 0,
     addonCount: 1,
+    groupSizeBandCount: 0,
+    groupPriceTierCount: 0,
+    maxGroupsPerTimeSlot: null,
     hasCutoffSignals: true,
   };
 }
@@ -72,5 +75,20 @@ describe('option-editor-live-validation', () => {
     };
 
     expect(getOptionEditorLiveSectionCompletion(snapshot)['option-setup']).toBe('blocked');
+  });
+
+  it('allows group pricing to complete without traveler categories', () => {
+    const snapshot: OptionEditorLiveSnapshot = {
+      ...baseSnapshot(),
+      pricingType: 'PER_GROUP',
+      selectedAgeRangeIds: [],
+      travelerPricingCount: 0,
+      pricingTierCount: 0,
+      groupSizeBandCount: 1,
+      groupPriceTierCount: 1,
+      maxGroupsPerTimeSlot: 2,
+    };
+
+    expect(getOptionEditorLiveSectionCompletion(snapshot)['availability-pricing']).toBe('ready');
   });
 });

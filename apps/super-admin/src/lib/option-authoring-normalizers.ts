@@ -148,8 +148,8 @@ export function normalizeTourOptionForAuthoring(
       blackoutDates,
       timeSlots: option.timeSlots,
       scheduleRules: option.scheduleRules,
-      capacityRules: option.capacityRules,
-      capacity: option.capacityRules,
+      capacityRules,
+      capacity: capacityRules,
       bookingCutoffHours: asNumber(operations?.bookingCutoffHours),
     },
     guestExperience: {
