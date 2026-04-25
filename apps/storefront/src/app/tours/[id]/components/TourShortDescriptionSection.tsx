@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { PDP_CONTENT_WIDTH, PDP_SHORT_DESCRIPTION_TEXT } from './pdpTypography';
 
 interface TourShortDescriptionSectionProps {
   description: string | null;
@@ -11,9 +12,7 @@ export function TourShortDescriptionSection({ description }: TourShortDescriptio
 
   return (
     <section id="short-description" className="tour-pdp-section gyg-short-description py-5">
-      <p className="text-foreground m-0 max-w-[760px] text-base leading-7 font-semibold">
-        {description}
-      </p>
+      <p className={`m-0 ${PDP_CONTENT_WIDTH} ${PDP_SHORT_DESCRIPTION_TEXT}`}>{description}</p>
     </section>
   );
 }

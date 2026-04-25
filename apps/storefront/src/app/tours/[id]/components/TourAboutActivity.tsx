@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Timer, PartyPopper, Zap, Ship } from 'lucide-react';
+import { PDP_CONTENT_TEXT } from './pdpTypography';
 import { TourSectionShell } from './TourSectionShell';
 
 interface TourAboutActivityProps {
@@ -62,8 +63,8 @@ export function TourAboutActivity({
               {item.icon}
             </div>
             <div>
-              <p className="text-foreground m-0 text-sm font-semibold">{item.label}</p>
-              {item.sub ? <p className="text-muted-foreground m-0 text-xs">{item.sub}</p> : null}
+              <p className={`m-0 ${PDP_CONTENT_TEXT}`}>{item.label}</p>
+              {item.sub ? <p className={`m-0 ${PDP_CONTENT_TEXT}`}>{item.sub}</p> : null}
             </div>
           </div>
         ))}

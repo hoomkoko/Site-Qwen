@@ -3,6 +3,7 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
+import { PDP_CONTENT_TEXT } from './pdpTypography';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -32,7 +33,7 @@ export function TourHighlightedReviewsSection({
           <h2 className="text-foreground m-0 text-lg leading-tight font-black">
             {uiText('highlighted_reviews', 'Highlighted reviews from other travelers')}
           </h2>
-          <p className="text-muted-foreground m-0 mt-2 text-sm">
+          <p className={`m-0 mt-2 ${PDP_CONTENT_TEXT}`}>
             {Number(avgRating).toFixed(1)} / 5 from {reviewCount} reviews
           </p>
         </div>
@@ -90,9 +91,7 @@ function HighlightedReviewCard({ review, index }: { review: any; index: number }
         className="mb-2 flex gap-0.5 text-[var(--color-star)]"
         size={13}
       />
-      <p className="text-muted-foreground m-0 line-clamp-4 text-sm leading-relaxed">
-        {review.content || review.text}
-      </p>
+      <p className={`m-0 line-clamp-4 ${PDP_CONTENT_TEXT}`}>{review.content || review.text}</p>
     </article>
   );
 }

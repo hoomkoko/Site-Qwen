@@ -20,7 +20,7 @@ export function TourPdpLayout({
 
   return (
     <div
-      className={`gyg-pdp-layout grid gap-7 lg:grid-cols-[minmax(0,720px)_320px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,760px)_336px] ${className}`}
+      className={`gyg-pdp-layout grid gap-7 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_380px] ${className}`}
     >
       <div className={`${mainOrderClass} min-w-0 ${mainClassName}`}>{children}</div>
       <aside

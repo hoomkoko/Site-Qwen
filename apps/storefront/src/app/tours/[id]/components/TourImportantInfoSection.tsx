@@ -3,6 +3,7 @@
 import React from 'react';
 import { Check, Headphones } from 'lucide-react';
 import { humanizeLabel } from './pdpUtils';
+import { PDP_CONTENT_LIST, PDP_CONTENT_TEXT, PDP_CONTENT_WIDTH } from './pdpTypography';
 import { TourSectionShell } from './TourSectionShell';
 
 interface TourImportantInfoSectionProps {
@@ -36,12 +37,10 @@ function InfoGroup({ title, items }: InfoGroupProps) {
   if (!items.length) return null;
   return (
     <div>
-      <h3 className="text-foreground m-0 mb-3 text-lg leading-tight font-black">{title}</h3>
-      <ul className="text-foreground m-0 list-disc space-y-1.5 pl-5">
+      <h3 className={`m-0 mb-3 ${PDP_CONTENT_TEXT}`}>{title}</h3>
+      <ul className={PDP_CONTENT_LIST}>
         {items.map((item, i) => (
-          <li key={i} className="text-lg leading-relaxed font-semibold">
-            {humanizeLabel(item)}
-          </li>
+          <li key={i}>{humanizeLabel(item)}</li>
         ))}
       </ul>
     </div>
@@ -73,7 +72,7 @@ export function TourImportantInfoSection({
 
   return (
     <TourSectionShell id="important-info" title={uiText('important_info', 'Important information')}>
-      <div className="grid max-w-[900px] gap-8">
+      <div className={`grid ${PDP_CONTENT_WIDTH} gap-8`}>
         <InfoGroup title={uiText('what_to_bring', 'What to bring')} items={whatToBring} />
         <InfoGroup title={uiText('not_allowed', 'Not allowed')} items={notAllowed} />
         <InfoGroup title={uiText('not_suitable_for', 'Not suitable for')} items={notSuitableFor} />
@@ -84,16 +83,17 @@ export function TourImportantInfoSection({
 
         {hasGuideInfo ? (
           <div>
-            <h3 className="text-foreground m-0 mb-3 text-lg leading-tight font-black">
+            <h3 className={`m-0 mb-3 ${PDP_CONTENT_TEXT}`}>
               {uiText('guide_options', 'Guide options')}
             </h3>
             {guideInfo?.inPersonType === 'OFFICIAL' ? (
-              <div className="mb-4 flex items-center gap-2 text-base font-semibold text-[var(--color-success)]">
-                <Check size={17} /> {uiText('official_guide', 'Official guide available')}
+              <div className={`mb-4 flex items-center gap-2 ${PDP_CONTENT_TEXT}`}>
+                <Check size={17} className="text-[var(--color-success)]" />
+                {uiText('official_guide', 'Official guide available')}
               </div>
             ) : null}
             {guideInfo?.inPersonType && guideInfo.inPersonType !== 'OFFICIAL' ? (
-              <p className="text-muted-foreground m-0 mb-4 text-base leading-relaxed">
+              <p className={`m-0 mb-4 ${PDP_CONTENT_TEXT}`}>
                 {humanizeLabel(guideInfo.inPersonType)}
               </p>
             ) : null}
@@ -114,14 +114,12 @@ export function TourImportantInfoSection({
 
             {audioGuide?.enabled && (audioGuide.description || audioGuide.languages.length > 0) ? (
               <div className="mt-6">
-                <div className="text-foreground mb-2 flex items-center gap-2 text-base font-black">
+                <div className={`mb-2 flex items-center gap-2 ${PDP_CONTENT_TEXT}`}>
                   <Headphones size={17} className="text-marine" />
                   {uiText('audio_guide_details', 'Audio guide details')}
                 </div>
                 {audioGuide.description ? (
-                  <p className="text-muted-foreground m-0 mb-3 text-base leading-relaxed">
-                    {audioGuide.description}
-                  </p>
+                  <p className={`m-0 mb-3 ${PDP_CONTENT_TEXT}`}>{audioGuide.description}</p>
                 ) : null}
                 {audioGuide.languages.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
@@ -154,7 +152,7 @@ function GuideLanguageGroup({
   if (!languages.length) return null;
   return (
     <div>
-      <div className="text-foreground mb-2 text-sm font-black">{title}</div>
+      <div className={`mb-2 ${PDP_CONTENT_TEXT}`}>{title}</div>
       <div className="flex flex-wrap gap-2">
         {languages.map((lang) => (
           <span

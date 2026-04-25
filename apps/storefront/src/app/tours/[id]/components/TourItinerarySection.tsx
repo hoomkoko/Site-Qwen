@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Map, MapPin, Route } from 'lucide-react';
+import { PDP_CONTENT_TEXT } from './pdpTypography';
 
 interface ItineraryStep {
   title: string;
@@ -36,14 +37,13 @@ export function TourItinerarySection({
   const hasMore = steps.length > INITIAL_VISIBLE;
 
   return (
-    <section id="itinerary" className="tour-pdp-section py-8">
+    <section id="itinerary" className="tour-pdp-section tour-itinerary-section py-8">
       <h2 className="text-foreground m-0 mb-5 text-2xl leading-tight font-black">
         {uiText('itinerary', 'Itinerary')}
       </h2>
-      <div className="grid gap-7 lg:grid-cols-[minmax(260px,0.72fr)_minmax(360px,1fr)] lg:items-start">
-        <div ref={itineraryRef} className="relative order-1 w-full min-w-0 pl-16">
-          <div className="absolute top-6 bottom-8 left-[24px] w-2 rounded-full bg-[#ff5a3d]" />
-          <div className="absolute bottom-0 left-[24px] h-14 w-2 bg-gradient-to-b from-[#ff5a3d]/70 to-transparent" />
+      <div className="grid gap-7 lg:grid-cols-[minmax(280px,0.78fr)_minmax(360px,1fr)] lg:items-start">
+        <div ref={itineraryRef} className="tour-itinerary-timeline relative order-1 w-full min-w-0">
+          <div className="tour-itinerary-rail" aria-hidden="true" />
 
           {visibleSteps.map((step, index) => {
             const isStart = index === 0;
@@ -51,26 +51,31 @@ export function TourItinerarySection({
               <div
                 key={`${step.title}-${index}`}
                 data-itinerary-step
-                className={`relative ${index < visibleSteps.length - 1 ? 'mb-8' : ''}`}
+                className={`tour-itinerary-step group relative ${
+                  index < visibleSteps.length - 1 ? 'mb-8' : ''
+                }`}
+                style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
               >
                 <span
                   className={[
-                    'absolute top-0 -left-[58px] z-10 flex h-11 w-11 items-center justify-center rounded-full border-4 border-white shadow-[0_8px_18px_rgba(15,35,55,0.18)]',
-                    isStart ? 'bg-[#ff5a3d] text-white' : 'bg-marine text-white',
+                    'tour-itinerary-marker',
+                    isStart ? 'tour-itinerary-marker--start' : 'tour-itinerary-marker--stop',
                   ].join(' ')}
                 >
                   {isStart ? <Route size={22} strokeWidth={3} /> : <MapPin size={22} />}
                 </span>
-                <h3 className="text-foreground m-0 text-lg leading-snug font-black">
-                  {isStart
-                    ? uiText('starting_pickup_location', 'Starting/pickup location')
-                    : step.title}
-                </h3>
-                <p className="text-foreground/90 m-0 mt-1 text-base leading-relaxed font-semibold">
-                  {isStart
-                    ? uiText('depends_on_selected_option', 'Depends on the selected option')
-                    : step.description || [step.duration, step.label].filter(Boolean).join(' - ')}
-                </p>
+                <div className="tour-itinerary-copy">
+                  <h3 className="tour-itinerary-title m-0 font-sans text-sm leading-relaxed font-semibold">
+                    {isStart
+                      ? uiText('starting_pickup_location', 'Starting/pickup location')
+                      : step.title}
+                  </h3>
+                  <p className="tour-itinerary-meta m-0 mt-1 font-sans text-sm leading-relaxed font-normal">
+                    {isStart
+                      ? uiText('depends_on_selected_option', 'Depends on the selected option')
+                      : step.description || [step.duration, step.label].filter(Boolean).join(' - ')}
+                  </p>
+                </div>
               </div>
             );
           })}
@@ -79,7 +84,7 @@ export function TourItinerarySection({
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="text-foreground mt-1 inline-flex items-center gap-1 border-b-2 border-current text-base font-black transition-opacity hover:opacity-70"
+              className="tour-itinerary-toggle mt-1 inline-flex items-center gap-1 font-sans text-sm leading-relaxed font-semibold"
             >
               {expanded ? (
                 <>
@@ -106,15 +111,15 @@ export function TourItinerarySection({
               <div className="absolute inset-0 z-10 flex items-center justify-center">
                 <div className="bg-background/90 max-w-[260px] rounded-xl p-4 text-center shadow-[var(--shadow-card)] backdrop-blur-sm">
                   <Map size={40} className="text-marine mx-auto mb-2" />
-                  <p className="text-foreground m-0 text-sm font-bold">Interactive Map</p>
-                  <p className="text-muted-foreground mt-1 mb-0 text-xs">
+                  <p className={`m-0 ${PDP_CONTENT_TEXT}`}>Interactive Map</p>
+                  <p className={`mt-1 mb-0 ${PDP_CONTENT_TEXT}`}>
                     Stops are plotted from the operator itinerary.
                   </p>
                 </div>
               </div>
             )}
           </div>
-          <div className="text-muted-foreground mt-4 flex items-center gap-2 text-base font-semibold">
+          <div className={`mt-4 flex items-center gap-2 ${PDP_CONTENT_TEXT}`}>
             <MapPin size={24} className="text-marine" />
             {uiText('main_stop', 'Main stop')}
           </div>

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { sanitizeHtml } from '@/lib/security';
+import { PDP_CONTENT_HTML } from './pdpTypography';
 import { TourSectionShell } from './TourSectionShell';
 
 interface TourDescriptionSectionProps {
@@ -15,7 +16,7 @@ export function TourDescriptionSection({ descriptionHtml, uiText }: TourDescript
   return (
     <TourSectionShell id="description" title={uiText('full_description', 'Full description')}>
       <div
-        className="prose prose-sm text-muted-foreground prose-p:my-4 prose-p:leading-8 prose-ul:my-4 prose-li:my-1 max-w-[760px] leading-relaxed"
+        className={PDP_CONTENT_HTML}
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(descriptionHtml) }}
       />
     </TourSectionShell>

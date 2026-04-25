@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { humanizeLabel } from './pdpUtils';
+import { PDP_CONTENT_LIST } from './pdpTypography';
 import { TourSectionShell } from './TourSectionShell';
 
 interface TourHighlightsSectionProps {
@@ -14,7 +15,7 @@ export function TourHighlightsSection({ highlights, uiText }: TourHighlightsSect
 
   return (
     <TourSectionShell id="highlights" title={uiText('highlights', 'Highlights')}>
-      <ul className="text-foreground m-0 max-w-[760px] list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
+      <ul className={PDP_CONTENT_LIST}>
         {highlights.map((h, i) => (
           <li key={i}>{humanizeLabel(h)}</li>
         ))}

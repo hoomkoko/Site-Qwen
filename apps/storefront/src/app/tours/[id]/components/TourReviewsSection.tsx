@@ -35,7 +35,7 @@ export function TourReviewsSection({
 
   return (
     <section id="reviews" className="gyg-reviews-section" aria-labelledby="reviews-heading">
-      <div className="mx-auto max-w-[1120px] px-0 py-12 sm:py-14">
+      <div className="mx-auto max-w-none px-0 py-12 sm:py-14">
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 id="reviews-heading" className="text-foreground m-0 text-xl font-black">

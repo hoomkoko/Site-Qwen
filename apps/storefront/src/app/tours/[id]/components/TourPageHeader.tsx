@@ -2,58 +2,24 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Star, MapPin, Heart, Share2, Play, ShieldCheck, Clock3, BadgeCheck } from 'lucide-react';
+import { Star, MapPin } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import type {
-  PdpIdentity,
-  PdpTrust,
-  PdpPricing,
-  PdpMedia,
-  PdpSummary,
-} from '../lib/pdp-view-model';
+import type { PdpIdentity, PdpTrust, PdpPricing } from '../lib/pdp-view-model';
 
 interface TourPageHeaderProps {
   identity: PdpIdentity;
   trust: PdpTrust;
   pricing: PdpPricing;
-  media: PdpMedia;
-  summary: PdpSummary;
-  wishlisted: boolean;
-  onToggleWishlist: () => void;
-  onShareClick: () => void;
-  onVideoClick: () => void;
+  actions?: React.ReactNode;
   uiText: (key: string, fallback: string) => string;
 }
 
-type HeaderTrustFact = { icon: React.ReactElement; label: string };
-
-export function TourPageHeader({
-  identity,
-  trust,
-  pricing,
-  media,
-  summary,
-  wishlisted,
-  onToggleWishlist,
-  onShareClick,
-  onVideoClick,
-  uiText,
-}: TourPageHeaderProps) {
+export function TourPageHeader({ identity, trust, pricing, actions, uiText }: TourPageHeaderProps) {
   const reviewLabel =
     trust.reviewCount === 1 ? uiText('review', 'Review') : uiText('reviews_label', 'Reviews');
 
   const avgRating = trust.rating > 0 ? trust.rating.toFixed(1) : '0';
-  const trustFacts: HeaderTrustFact[] = [
-    summary.cancellationLabel
-      ? { icon: <ShieldCheck size={15} />, label: summary.cancellationLabel }
-      : null,
-    summary.confirmationLabel
-      ? { icon: <BadgeCheck size={15} />, label: summary.confirmationLabel }
-      : null,
-    summary.durationLabel ? { icon: <Clock3 size={15} />, label: summary.durationLabel } : null,
-  ].filter((item): item is HeaderTrustFact => Boolean(item));
 
   return (
     <>
@@ -80,8 +46,8 @@ export function TourPageHeader({
       </nav>
 
       {/*  Headline Value Block  */}
-      <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="max-w-4xl">
+      <div className="tour-pdp-heading-row">
+        <div className="tour-pdp-heading-copy max-w-4xl">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {trust.badges.length > 0 && (
               <Badge variant={pricing.isGroupPackage ? 'coral' : 'teal'}>
@@ -122,52 +88,8 @@ export function TourPageHeader({
               </span>
             )}
           </div>
-          {trustFacts.length > 0 ? (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {trustFacts.slice(0, 4).map((fact) => (
-                <span
-                  key={fact.label}
-                  className="border-border bg-card text-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold"
-                >
-                  <span className="text-marine">{fact.icon}</span>
-                  {fact.label}
-                </span>
-              ))}
-            </div>
-          ) : null}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2 md:justify-end">
-          <Button
-            variant="outline"
-            size="sm"
-            pill
-            className={`gap-1.5 font-semibold ${wishlisted ? 'text-coral' : ''}`}
-            onClick={onToggleWishlist}
-          >
-            <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />{' '}
-            {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            pill
-            className="gap-1.5 font-semibold"
-            onClick={onShareClick}
-          >
-            <Share2 size={16} /> {uiText('share', 'Share')}
-          </Button>
-          {media.videoUrl && (
-            <Button
-              variant="outline"
-              size="sm"
-              pill
-              className="gap-1.5 font-semibold"
-              onClick={onVideoClick}
-            >
-              <Play size={16} /> {uiText('watch_video', 'Watch Video')}
-            </Button>
-          )}
-        </div>
+        {actions ? <div className="tour-pdp-heading-actions">{actions}</div> : null}
       </div>
     </>
   );

@@ -3,13 +3,14 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, Heart, Play, Share2 } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import ItineraryMap from '@/components/maps/ItineraryMap';
 import { toast } from '@/components/Toast';
+import { Button } from '@/components/ui/button';
 import { useHeaderOffset } from '@/hooks/useHeaderOffset';
 
 // Extracted components
@@ -35,6 +36,7 @@ import { TourImportantInfoSection } from './components/TourImportantInfoSection'
 import { TourPdpLoading, TourPdpNotFound } from './components/TourPdpEmptyStates';
 import { VideoModal } from './components/VideoModal';
 import { humanizeLabel } from './components/pdpUtils';
+import { PDP_CONTENT_TEXT } from './components/pdpTypography';
 import { ReviewLightbox } from './components/ReviewLightbox';
 import { ShareModal } from './components/ShareModal';
 import { getSectionPresence } from './lib/pdp-view-model';
@@ -403,12 +405,12 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
-  const [faqsOpen, setFaqsOpen] = useState(false);
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   // Map state
   const [loadedItineraryMapKey, setLoadedItineraryMapKey] = useState<string | null>(null);
 
-  // Itinerary animation ref
+  // Itinerary DOM ref for route list rendering.
   const itineraryRef = useRef<HTMLDivElement>(null);
 
   // Body scroll lock
@@ -447,25 +449,6 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
   }, [reviews]);
-
-  // Itinerary animation
-  useEffect(() => {
-    if (!itineraryRef.current) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            (entry.target as HTMLElement).style.opacity = '1';
-            (entry.target as HTMLElement).style.transform = 'translateY(0)';
-          }
-        });
-      },
-      { threshold: 0.15 }
-    );
-    const steps = itineraryRef.current.querySelectorAll('[data-itinerary-step]');
-    steps.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
-  }, [vm]);
 
   // Google Maps data
   const normalizedStops = useMemo(() => vm?.itinerary ?? [], [vm]);
@@ -640,6 +623,45 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
     />
   );
 
+  const mediaActions = (
+    <div className="tour-media-actions" aria-label="Tour media actions">
+      <Button
+        variant="outline"
+        size="sm"
+        pill
+        className={`gap-1.5 font-semibold ${wishlisted ? 'text-coral' : ''}`}
+        onClick={() => toggleWishlist(vm.identity.id)}
+      >
+        <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />{' '}
+        {wishlisted ? uiText('saved', 'Saved') : uiText('save', 'Save')}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        pill
+        className="gap-1.5 font-semibold"
+        onClick={() => setShareModalOpen(true)}
+      >
+        <Share2 size={16} /> {uiText('share', 'Share')}
+      </Button>
+      {vm.media.videoUrl ? (
+        <Button
+          variant="outline"
+          size="sm"
+          pill
+          className="gap-1.5 font-semibold"
+          onClick={() => setVideoModalOpen(true)}
+        >
+          <Play size={16} /> {uiText('watch_video', 'Watch Video')}
+        </Button>
+      ) : null}
+    </div>
+  );
+
+  const mediaGallery = (
+    <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
+  );
+
   const optionsSection =
     hasSelectableOptions && availabilityChecked ? (
       <TourOptionsSection
@@ -797,50 +819,59 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       )}
 
       {sp.faqs && (
-        <TourSectionShell
-          id="faqs"
-          title={uiText('faqs', 'FAQs')}
-          action={
-            <button
-              type="button"
-              aria-controls="tour-faqs-panel"
-              aria-expanded={faqsOpen}
-              aria-label={faqsOpen ? 'Hide FAQ options' : 'Show FAQ options'}
-              onClick={() => setFaqsOpen((open) => !open)}
-              className="border-border text-foreground hover:border-marine hover:text-marine inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white transition-colors"
-            >
-              {faqsOpen ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
-            </button>
-          }
-        >
-          {faqsOpen && (
-            <div id="tour-faqs-panel" className="max-w-[760px] space-y-5">
-              {vm.policyFaqs.map((item) => (
-                <article key={item.q}>
-                  <h3 className="text-foreground m-0 mb-2 text-sm font-black">{item.q}</h3>
-                  <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
+        <TourSectionShell id="faqs" title={uiText('faqs', 'FAQs')} className="tour-faq-section">
+          <div id="tour-faqs-panel" className="tour-faq-list">
+            {vm.policyFaqs.map((item, index) => {
+              const isOpen = openFaqIndex === index;
+              const questionId = `tour-faq-question-${index}`;
+              const answerId = `tour-faq-answer-${index}`;
+
+              return (
+                <article
+                  key={item.q}
+                  className={`tour-faq-item ${isOpen ? 'tour-faq-item--open' : ''}`}
+                >
+                  <button
+                    id={questionId}
+                    type="button"
+                    className="tour-faq-question"
+                    aria-expanded={isOpen}
+                    aria-controls={answerId}
+                    onClick={() => setOpenFaqIndex((current) => (current === index ? -1 : index))}
+                  >
+                    <span className="tour-faq-index">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="tour-faq-question-text">{item.q}</span>
+                    <span className="tour-faq-icon" aria-hidden="true">
+                      <ChevronDown size={18} />
+                    </span>
+                  </button>
+                  {isOpen ? (
+                    <div
+                      id={answerId}
+                      role="region"
+                      aria-labelledby={questionId}
+                      className="tour-faq-answer-wrap"
+                    >
+                      <p className={`tour-faq-answer ${PDP_CONTENT_TEXT}`}>{item.a}</p>
+                    </div>
+                  ) : null}
                 </article>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
         </TourSectionShell>
       )}
     </>
   );
 
   return (
-    <div className="tour-pdp-shell mx-auto max-w-[1120px] px-4 py-6 sm:px-6">
-      {/* Header: breadcrumbs, title, trust row, and actions */}
+    <div className="tour-pdp-shell mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+      {/* Header: breadcrumbs, title, and rating context */}
       <TourPageHeader
         identity={vm.identity}
         trust={vm.trust}
         pricing={vm.pricing}
-        media={vm.media}
-        summary={vm.summary}
-        wishlisted={wishlisted}
-        onToggleWishlist={() => toggleWishlist(vm.identity.id)}
-        onShareClick={() => setShareModalOpen(true)}
-        onVideoClick={() => setVideoModalOpen(true)}
+        actions={mediaActions}
         uiText={uiText}
       />
 
@@ -852,7 +883,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
 
       {hasSelectableOptions ? (
         <>
-          <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
+          {mediaGallery}
           {availabilityChecked ? (
             <>
               <TourPdpLayout sidebar={bookingSidebar} className="gyg-pdp-layout--with-options">
@@ -872,7 +903,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
         </>
       ) : (
         <>
-          <TourMediaGallery media={vm.media} title={vm.identity.title} uiText={uiText} />
+          {mediaGallery}
           <TourPdpLayout
             sidebar={bookingSidebar}
             className="gyg-pdp-layout--no-options"
