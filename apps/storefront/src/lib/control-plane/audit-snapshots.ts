@@ -96,16 +96,26 @@ export function buildLocationAuditSnapshot(location: {
 
 export function buildDestinationAuditSnapshot(destination: {
   name: string;
+  slug?: string | null;
+  description?: string | null;
   image?: string | null;
   tourCount?: string | number | null;
   langKey?: string | null;
+  isActive?: boolean | null;
+  isTop?: boolean | null;
+  metadata?: unknown;
   orderIndex?: number | null;
 }) {
   return {
     name: destination.name,
+    slug: destination.slug || '',
+    description: destination.description || '',
     image: destination.image || '',
     tourCount: destination.tourCount ?? '',
     langKey: destination.langKey || '',
+    isActive: destination.isActive ?? true,
+    isTop: destination.isTop ?? true,
+    metadata: destination.metadata ?? null,
     orderIndex: destination.orderIndex ?? 0,
   };
 }

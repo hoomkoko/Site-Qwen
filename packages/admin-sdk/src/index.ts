@@ -551,7 +551,10 @@ export interface AdminHomepageDestinationRecord {
   description?: string | null;
   image?: string | null;
   orderIndex?: number | null;
+  isActive?: boolean;
+  isTop?: boolean;
   isVisible?: boolean;
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface AdminHomepageDocument {

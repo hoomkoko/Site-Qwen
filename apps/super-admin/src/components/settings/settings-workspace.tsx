@@ -141,32 +141,6 @@ export function SettingsWorkspace({
       <section className="cp-panel sa-settings-tab-shell">
         <div className="cp-section-header">
           <div>
-            <h2>Shared operational masters</h2>
-            <p>
-              Manage the global pickup zones, age ranges, season plans, and season presets reused
-              across options.
-            </p>
-          </div>
-          <div className="stack-row">
-            <Link href="/settings/pickup-zones" className="control-secondary-link">
-              Pickup zones
-            </Link>
-            <Link href="/settings/age-ranges" className="control-secondary-link">
-              Age ranges
-            </Link>
-            <Link href="/settings/season-plans" className="control-secondary-link">
-              Season plans
-            </Link>
-            <Link href="/settings/season-presets" className="control-secondary-link">
-              Season presets
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="cp-panel sa-settings-tab-shell">
-        <div className="cp-section-header">
-          <div>
             <h2>{activeTabMeta.label}</h2>
             <p>{activeTabMeta.description}</p>
           </div>

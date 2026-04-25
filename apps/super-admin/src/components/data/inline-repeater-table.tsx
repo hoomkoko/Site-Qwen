@@ -71,6 +71,7 @@ interface InlineRepeaterTableProps {
   emptyMessage?: string;
   maxRows?: number;
   sortable?: boolean;
+  layout?: 'table' | 'itinerary';
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -226,6 +227,7 @@ export function InlineRepeaterTable({
   emptyMessage = 'No entries yet.',
   maxRows,
   sortable = true,
+  layout = 'table',
 }: InlineRepeaterTableProps) {
   const baseId = useId();
   const labelId = `${baseId}-label`;
@@ -285,9 +287,99 @@ export function InlineRepeaterTable({
   );
 
   const canAdd = maxRows === undefined || rows.length < maxRows;
+  const itineraryTitleColumn = columns.find((col) => col.key === 'title');
+  const itineraryDescriptionColumn = columns.find((col) => col.key === 'description');
+  const itineraryDurationColumn = columns.find((col) => col.key === 'duration');
+  const itineraryTypeColumn = columns.find((col) => col.key === 'type');
+  const useItineraryLayout = Boolean(
+    layout === 'itinerary' &&
+    itineraryTitleColumn &&
+    itineraryDescriptionColumn &&
+    itineraryDurationColumn &&
+    itineraryTypeColumn
+  );
+
+  function renderColumnLabel(col: ColumnDef) {
+    return (
+      <>
+        {col.label}
+        {col.required && (
+          <>
+            <span className="irt-required" aria-hidden="true">
+              {' '}
+              *
+            </span>
+            <span className="sr-only"> (required)</span>
+          </>
+        )}
+      </>
+    );
+  }
+
+  function renderOrderCell(rowIndex: number) {
+    if (!sortable) return null;
+
+    return (
+      <td className="irt-td irt-td-order">
+        <span className="irt-row-label">Row {rowIndex + 1}</span>
+        <div className="irt-order-btns">
+          <button
+            type="button"
+            className="irt-order-btn"
+            aria-label="Move up"
+            disabled={rowIndex === 0}
+            onClick={() => moveRow(rowIndex, rowIndex - 1)}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            className="irt-order-btn"
+            aria-label="Move down"
+            disabled={rowIndex === rows.length - 1}
+            onClick={() => moveRow(rowIndex, rowIndex + 1)}
+          >
+            ↓
+          </button>
+        </div>
+      </td>
+    );
+  }
+
+  function renderActionsCell(rowIndex: number) {
+    return (
+      <td className="irt-td irt-td-actions">
+        <span className="irt-cell-label">Actions</span>
+        {deleteConfirm === rowIndex ? (
+          <span className="irt-delete-confirm">
+            Remove?{' '}
+            <button type="button" className="irt-btn-danger" onClick={() => removeRow(rowIndex)}>
+              Yes
+            </button>{' '}
+            <button type="button" className="irt-btn-cancel" onClick={() => setDeleteConfirm(null)}>
+              No
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="irt-remove-btn"
+            aria-label={`Remove row ${rowIndex + 1}`}
+            onClick={() => setDeleteConfirm(rowIndex)}
+          >
+            ×
+          </button>
+        )}
+      </td>
+    );
+  }
 
   return (
-    <div className="irt-root" aria-labelledby={label ? labelId : undefined}>
+    <div
+      className="irt-root"
+      data-layout={useItineraryLayout ? 'itinerary' : 'table'}
+      aria-labelledby={label ? labelId : undefined}
+    >
       {label && (
         <span id={labelId} className="irt-label">
           {label}
@@ -299,6 +391,89 @@ export function InlineRepeaterTable({
 
       {rows.length === 0 ? (
         <p className="irt-empty">{emptyMessage}</p>
+      ) : useItineraryLayout ? (
+        <div className="irt-table-wrap">
+          <table className="irt-table irt-itinerary-table">
+            <caption className="sr-only">
+              {label ? `${label} rows` : 'Inline repeater rows'}
+            </caption>
+            <thead>
+              <tr>
+                {sortable && <th scope="col" className="irt-th irt-th-order" aria-label="Order" />}
+                <th scope="col" className="irt-th irt-itinerary-th-title">
+                  {renderColumnLabel(itineraryTitleColumn as ColumnDef)}
+                </th>
+                <th scope="col" className="irt-th irt-itinerary-th-description">
+                  {renderColumnLabel(itineraryDescriptionColumn as ColumnDef)}
+                </th>
+                <th scope="col" className="irt-th irt-th-actions" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className="irt-row irt-itinerary-row">
+                  {renderOrderCell(rowIndex)}
+                  <td className="irt-td irt-td-field irt-itinerary-title-cell">
+                    <div className="irt-itinerary-title-stack">
+                      <div className="irt-itinerary-title-field">
+                        <span className="irt-cell-label">{itineraryTitleColumn?.label}</span>
+                        <Cell
+                          col={itineraryTitleColumn as ColumnDef}
+                          value={row[itineraryTitleColumn?.key ?? 'title'] ?? ''}
+                          rowIndex={rowIndex}
+                          baseId={baseId}
+                          onChange={(key, val) => updateRow(rowIndex, key, val)}
+                        />
+                      </div>
+                      <div
+                        className="irt-itinerary-meta"
+                        aria-label={`Duration and type for row ${rowIndex + 1}`}
+                      >
+                        <div className="irt-itinerary-meta-head" aria-hidden="true">
+                          <span>{itineraryDurationColumn?.label}</span>
+                          <span>{itineraryTypeColumn?.label}</span>
+                        </div>
+                        <div className="irt-itinerary-meta-fields">
+                          <label className="irt-itinerary-meta-field">
+                            <span className="sr-only">{itineraryDurationColumn?.label}</span>
+                            <Cell
+                              col={itineraryDurationColumn as ColumnDef}
+                              value={row[itineraryDurationColumn?.key ?? 'duration'] ?? ''}
+                              rowIndex={rowIndex}
+                              baseId={baseId}
+                              onChange={(key, val) => updateRow(rowIndex, key, val)}
+                            />
+                          </label>
+                          <label className="irt-itinerary-meta-field">
+                            <span className="sr-only">{itineraryTypeColumn?.label}</span>
+                            <Cell
+                              col={itineraryTypeColumn as ColumnDef}
+                              value={row[itineraryTypeColumn?.key ?? 'type'] ?? ''}
+                              rowIndex={rowIndex}
+                              baseId={baseId}
+                              onChange={(key, val) => updateRow(rowIndex, key, val)}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="irt-td irt-td-field irt-itinerary-description-cell">
+                    <span className="irt-cell-label">{itineraryDescriptionColumn?.label}</span>
+                    <Cell
+                      col={itineraryDescriptionColumn as ColumnDef}
+                      value={row[itineraryDescriptionColumn?.key ?? 'description'] ?? ''}
+                      rowIndex={rowIndex}
+                      baseId={baseId}
+                      onChange={(key, val) => updateRow(rowIndex, key, val)}
+                    />
+                  </td>
+                  {renderActionsCell(rowIndex)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="irt-table-wrap">
           <table className="irt-table">
@@ -315,16 +490,7 @@ export function InlineRepeaterTable({
                     className="irt-th"
                     style={col.width ? { width: col.width } : undefined}
                   >
-                    {col.label}
-                    {col.required && (
-                      <>
-                        <span className="irt-required" aria-hidden="true">
-                          {' '}
-                          *
-                        </span>
-                        <span className="sr-only"> (required)</span>
-                      </>
-                    )}
+                    {renderColumnLabel(col)}
                   </th>
                 ))}
                 <th scope="col" className="irt-th irt-th-actions" aria-label="Actions" />
@@ -333,31 +499,7 @@ export function InlineRepeaterTable({
             <tbody>
               {rows.map((row, rowIndex) => (
                 <tr key={rowIndex} className="irt-row">
-                  {sortable && (
-                    <td className="irt-td irt-td-order">
-                      <span className="irt-row-label">Row {rowIndex + 1}</span>
-                      <div className="irt-order-btns">
-                        <button
-                          type="button"
-                          className="irt-order-btn"
-                          aria-label="Move up"
-                          disabled={rowIndex === 0}
-                          onClick={() => moveRow(rowIndex, rowIndex - 1)}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          className="irt-order-btn"
-                          aria-label="Move down"
-                          disabled={rowIndex === rows.length - 1}
-                          onClick={() => moveRow(rowIndex, rowIndex + 1)}
-                        >
-                          ↓
-                        </button>
-                      </div>
-                    </td>
-                  )}
+                  {renderOrderCell(rowIndex)}
                   {columns.map((col) => (
                     <td key={col.key} className="irt-td irt-td-field" data-column-type={col.type}>
                       <span className="irt-cell-label">{col.label}</span>
@@ -370,37 +512,7 @@ export function InlineRepeaterTable({
                       />
                     </td>
                   ))}
-                  <td className="irt-td irt-td-actions">
-                    <span className="irt-cell-label">Actions</span>
-                    {deleteConfirm === rowIndex ? (
-                      <span className="irt-delete-confirm">
-                        Remove?{' '}
-                        <button
-                          type="button"
-                          className="irt-btn-danger"
-                          onClick={() => removeRow(rowIndex)}
-                        >
-                          Yes
-                        </button>{' '}
-                        <button
-                          type="button"
-                          className="irt-btn-cancel"
-                          onClick={() => setDeleteConfirm(null)}
-                        >
-                          No
-                        </button>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="irt-remove-btn"
-                        aria-label={`Remove row ${rowIndex + 1}`}
-                        onClick={() => setDeleteConfirm(rowIndex)}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </td>
+                  {renderActionsCell(rowIndex)}
                 </tr>
               ))}
             </tbody>

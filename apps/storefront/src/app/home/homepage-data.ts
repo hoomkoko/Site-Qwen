@@ -154,6 +154,7 @@ function mapPreviewDestinationToHomeDestination(
   return {
     id: destination.id,
     name: destination.name,
+    slug: destination.slug?.trim() || liveDestination?.slug || fallbackSlug(destination.name),
     image: destination.image ?? liveDestination?.image ?? null,
     country: liveDestination?.country ?? null,
     region: liveDestination?.region ?? null,
@@ -394,14 +395,15 @@ async function fetchHomepageLiveData(): Promise<HomePageData> {
       select: { url: true },
     }),
     prisma.destination.findMany({
-      orderBy: [{ orderIndex: 'asc' }, { createdAt: 'desc' }],
-      take: 16,
-      select: { id: true, name: true, image: true, tourCount: true },
+      where: { isActive: true, isTop: true },
+      orderBy: [{ orderIndex: 'asc' }, { name: 'asc' }],
+      take: 12,
+      select: { id: true, name: true, slug: true, langKey: true, image: true, tourCount: true },
     }),
     prisma.tourLocation.findMany({
       orderBy: { name: 'asc' },
       take: 16,
-      select: { id: true, name: true, image: true, country: true },
+      select: { id: true, name: true, slug: true, image: true, country: true },
     }),
     prisma.tourCategory.findMany({
       orderBy: { name: 'asc' },
@@ -560,6 +562,7 @@ async function fetchHomepageLiveData(): Promise<HomePageData> {
   let destinations: HomeDestination[] = destinationsRaw.map((destination) => ({
     id: destination.id,
     name: destination.name,
+    slug: destination.slug?.trim() || destination.langKey?.trim() || fallbackSlug(destination.name),
     image: destination.image,
     country: null,
     experienceCount: parseDestinationCount(destination.tourCount),
@@ -576,13 +579,15 @@ async function fetchHomepageLiveData(): Promise<HomePageData> {
     destinations = locationsRaw.map((location) => ({
       id: location.id,
       name: location.name,
+      slug: location.slug,
       image: location.image,
       country: location.country,
       experienceCount: locationCounts[location.name] || 0,
     }));
+    destinations = destinations.sort((a, b) => b.experienceCount - a.experienceCount);
   }
 
-  destinations = destinations.sort((a, b) => b.experienceCount - a.experienceCount).slice(0, 12);
+  destinations = destinations.slice(0, 12);
 
   const categories: HomeCategory[] = categoriesRaw
     .map((category) => ({

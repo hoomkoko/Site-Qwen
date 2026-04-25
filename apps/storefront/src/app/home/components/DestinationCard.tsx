@@ -7,9 +7,11 @@ interface DestinationCardProps {
 }
 
 export function DestinationCard({ destination }: DestinationCardProps) {
+  const locationFilter = destination.slug || destination.name;
+
   return (
     <Link
-      href={`/tours?location=${encodeURIComponent(destination.name)}`}
+      href={`/tours?location=${encodeURIComponent(locationFilter)}`}
       className="home-destination-card destination-card group relative aspect-4/5 snap-start overflow-hidden rounded-3xl text-white no-underline"
     >
       <div className="absolute inset-0 overflow-hidden">

@@ -11,10 +11,30 @@ import {
   handlePrismaUniqueError,
 } from '@/lib/api-utils';
 import { buildDestinationAuditSnapshot } from '@/lib/control-plane/audit-snapshots';
+import { getDestinationSlugSource, normalizeDestinationSlug } from '@/lib/destinations';
 import { updateDestinationSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
+import { Prisma } from '@/generated/prisma';
 
 type Params = { params: Promise<{ id: string }> };
+
+async function resolveUniqueDestinationSlug(slugSource: string, currentId: string) {
+  const baseSlug = normalizeDestinationSlug(slugSource) ?? 'destination';
+  let candidate = baseSlug;
+  let suffix = 2;
+
+  while (
+    await prisma.destination.findFirst({
+      where: { slug: candidate, id: { not: currentId } },
+      select: { id: true },
+    })
+  ) {
+    candidate = `${baseSlug}-${suffix}`;
+    suffix += 1;
+  }
+
+  return candidate;
+}
 
 // PUT /api/destinations/[id] — admin update
 export async function PUT(req: NextRequest, { params }: Params) {
@@ -32,12 +52,41 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const validatedData = validation.data;
     const beforeSnapshot = buildDestinationAuditSnapshot(existing);
 
-    const data: Record<string, unknown> = {};
+    const data: Prisma.DestinationUpdateInput = {};
     if (validatedData.name !== undefined) data.name = validatedData.name;
+    if (validatedData.description !== undefined) {
+      data.description = validatedData.description || null;
+    }
     if (validatedData.image !== undefined) data.image = validatedData.image || null;
     if (validatedData.tourCount !== undefined) data.tourCount = validatedData.tourCount;
     if (validatedData.langKey !== undefined) data.langKey = validatedData.langKey;
+    if (validatedData.isActive !== undefined) data.isActive = validatedData.isActive;
+    if (validatedData.isTop !== undefined) {
+      data.isTop = (validatedData.isActive ?? existing.isActive) ? validatedData.isTop : false;
+    } else if (validatedData.isActive === false) {
+      data.isTop = false;
+    }
+    if (validatedData.metadata !== undefined) {
+      data.metadata =
+        validatedData.metadata === null
+          ? Prisma.JsonNull
+          : (validatedData.metadata as Prisma.InputJsonValue);
+    }
     if (validatedData.orderIndex !== undefined) data.orderIndex = validatedData.orderIndex;
+    if (
+      validatedData.slug !== undefined ||
+      validatedData.langKey !== undefined ||
+      (!existing.slug && validatedData.name !== undefined)
+    ) {
+      data.slug = await resolveUniqueDestinationSlug(
+        getDestinationSlugSource({
+          slug: validatedData.slug ?? undefined,
+          langKey: validatedData.langKey === undefined ? existing.langKey : validatedData.langKey,
+          name: validatedData.name ?? existing.name,
+        }),
+        id
+      );
+    }
 
     const updated = await prisma.destination.update({ where: { id }, data });
 

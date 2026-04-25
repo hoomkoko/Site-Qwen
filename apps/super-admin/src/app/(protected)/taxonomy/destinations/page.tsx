@@ -123,10 +123,16 @@ export default async function TaxonomyDestinationsPage({
           tone="info"
         />
         <MetricBlock
-          label="Homepage visible"
+          label="Top destinations"
           value={destinationsWorkspace.summary.visible}
-          support="Currently visible on homepage"
+          support="Active and eligible for storefront Top Destinations"
           tone="success"
+        />
+        <MetricBlock
+          label="Inactive"
+          value={destinationsWorkspace.summary.inactive}
+          support="Hidden from storefront destination surfaces"
+          tone={destinationsWorkspace.summary.inactive > 0 ? 'warning' : 'default'}
         />
         <MetricBlock
           label="Ordered"
@@ -167,15 +173,30 @@ export default async function TaxonomyDestinationsPage({
             />
           </label>
           <label className="field">
-            <span>Visibility</span>
-            <select name="visibility" defaultValue="visible">
-              <option value="visible">Visible</option>
-              <option value="hidden">Hidden</option>
+            <span>Status</span>
+            <select name="status" defaultValue="active">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Top Destinations</span>
+            <select name="topState" defaultValue="visible">
+              <option value="visible">Show on storefront</option>
+              <option value="hidden">Do not show</option>
             </select>
           </label>
           <label className="field">
             <span>Tour count label</span>
             <input type="text" name="tourCount" placeholder="18 tours" />
+          </label>
+          <label className="field field-span-full">
+            <span>Description / metadata note</span>
+            <textarea
+              name="description"
+              rows={3}
+              placeholder="Short internal or SEO note for this destination"
+            />
           </label>
           <div className="field field-span-full">
             <MediaPickerField
@@ -200,7 +221,7 @@ export default async function TaxonomyDestinationsPage({
               description="Edit destination visibility, ordering, and imagery in its own workspace."
               actions={
                 <StatusBadge tone={selectedDestination.homepageVisible ? 'ready' : 'watch'}>
-                  {selectedDestination.homepageVisible ? 'Homepage visible' : 'Hidden'}
+                  {selectedDestination.homepageVisible ? 'Top destination' : 'Not top'}
                 </StatusBadge>
               }
             />
@@ -232,13 +253,23 @@ export default async function TaxonomyDestinationsPage({
                 />
               </label>
               <label className="field">
-                <span>Visibility</span>
+                <span>Status</span>
                 <select
-                  name="visibility"
-                  defaultValue={selectedDestination.homepageVisible ? 'visible' : 'hidden'}
+                  name="status"
+                  defaultValue={selectedDestination.isActive ? 'active' : 'inactive'}
                 >
-                  <option value="visible">Visible</option>
-                  <option value="hidden">Hidden</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Top Destinations</span>
+                <select
+                  name="topState"
+                  defaultValue={selectedDestination.isTop ? 'visible' : 'hidden'}
+                >
+                  <option value="visible">Show on storefront</option>
+                  <option value="hidden">Do not show</option>
                 </select>
               </label>
               <label className="field">
@@ -247,6 +278,14 @@ export default async function TaxonomyDestinationsPage({
                   type="text"
                   name="tourCount"
                   defaultValue={selectedDestination.tourCount ?? ''}
+                />
+              </label>
+              <label className="field field-span-full">
+                <span>Description / metadata note</span>
+                <textarea
+                  name="description"
+                  rows={3}
+                  defaultValue={selectedDestination.description ?? ''}
                 />
               </label>
               <div className="field field-span-full">
@@ -289,7 +328,8 @@ export default async function TaxonomyDestinationsPage({
               <th scope="col">Destination</th>
               <th scope="col">Order</th>
               <th scope="col">Media</th>
-              <th scope="col">Homepage</th>
+              <th scope="col">Status</th>
+              <th scope="col">Top</th>
             </tr>
           </thead>
           <tbody>
@@ -315,8 +355,13 @@ export default async function TaxonomyDestinationsPage({
                   </SeverityBadge>
                 </td>
                 <td>
+                  <StatusBadge tone={destination.isActive ? 'ready' : 'watch'}>
+                    {destination.isActive ? 'Active' : 'Inactive'}
+                  </StatusBadge>
+                </td>
+                <td>
                   <StatusBadge tone={destination.homepageVisible ? 'ready' : 'watch'}>
-                    {destination.homepageVisible ? 'Visible' : 'Hidden'}
+                    {destination.homepageVisible ? 'Shown' : 'Hidden'}
                   </StatusBadge>
                 </td>
               </tr>

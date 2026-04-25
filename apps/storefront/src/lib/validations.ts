@@ -385,9 +385,14 @@ export const updateLocationSchema = locationSchemaBase
 
 export const createDestinationSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
+  slug: z.string().trim().max(120).optional().nullable(),
+  description: z.string().trim().max(500).optional().nullable(),
   image: z.string().optional().nullable(),
   tourCount: z.string().optional().nullable(),
   langKey: z.string().optional().nullable(),
+  isActive: z.boolean().optional().default(true),
+  isTop: z.boolean().optional().default(true),
+  metadata: z.record(z.string(), z.unknown()).optional().nullable(),
   orderIndex: z.number().int().nonnegative().default(0),
 });
 

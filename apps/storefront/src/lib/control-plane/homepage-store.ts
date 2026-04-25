@@ -4,6 +4,7 @@ import {
   filterActiveGalleryAssetUrls,
   sanitizeHomepageBlocksGalleryAssets,
 } from '@/lib/gallery-backed-assets';
+import { getDestinationSlugSource, normalizeDestinationSlug } from '@/lib/destinations';
 
 const HERO_TITLE_KEY = 'hero_title';
 const HERO_SUBTITLE_KEY = 'hero_subtitle';
@@ -478,8 +479,9 @@ async function readLiveHomepageSnapshot(tx: PrismaScope) {
       select: { id: true },
     }),
     tx.destination.findMany({
+      where: { isActive: true },
       orderBy: { orderIndex: 'asc' },
-      select: { id: true },
+      select: { id: true, isTop: true },
     }),
   ]);
 
@@ -497,8 +499,11 @@ async function readLiveHomepageSnapshot(tx: PrismaScope) {
   ];
   const destinationOrderIds = destinations.map((destination) => destination.id);
   const hiddenDestinationIds = parseStoredStringArray(settingsMap[HIDDEN_DESTINATIONS_KEY]);
+  const topDestinationIds = new Set(
+    destinations.filter((destination) => destination.isTop).map((destination) => destination.id)
+  );
   const visibleDestinationIds = destinationOrderIds.filter(
-    (id) => !hiddenDestinationIds.includes(id)
+    (id) => topDestinationIds.has(id) && !hiddenDestinationIds.includes(id)
   );
   const baseSnapshot = {
     hero: buildHomepageHero(settingsMap),
@@ -549,6 +554,7 @@ async function hydrateHomepageState(tx: PrismaScope, snapshot: HomepageSnapshot)
       },
     }),
     tx.destination.findMany({
+      where: { isActive: true },
       orderBy: { orderIndex: 'asc' },
     }),
   ]);
@@ -580,6 +586,14 @@ async function hydrateHomepageState(tx: PrismaScope, snapshot: HomepageSnapshot)
       .filter((destination): destination is NonNullable<typeof destination> => Boolean(destination))
       .map((destination) => ({
         ...destination,
+        slug:
+          normalizeDestinationSlug(
+            getDestinationSlugSource({
+              slug: destination.slug,
+              langKey: destination.langKey,
+              name: destination.name,
+            })
+          ) ?? destination.id,
         isVisible: snapshot.visibleDestinationIds.includes(destination.id),
       })),
     insights: {
@@ -648,7 +662,7 @@ export async function saveHomepageDraft(tx: PrismaScope, snapshot: HomepageSnaps
 
 export async function applyHomepageSnapshot(tx: PrismaScope, snapshot: HomepageSnapshot) {
   const sanitizedSnapshot = await sanitizeHomepageSnapshotAssets(tx, snapshot);
-  const hiddenDestinationIds = snapshot.destinationOrderIds.filter(
+  const hiddenDestinationIds = sanitizedSnapshot.destinationOrderIds.filter(
     (id) => !sanitizedSnapshot.visibleDestinationIds.includes(id)
   );
 
@@ -702,9 +716,27 @@ export async function applyHomepageSnapshot(tx: PrismaScope, snapshot: HomepageS
     });
   }
 
+  await tx.destination.updateMany({
+    where: {
+      isTop: true,
+      id: { notIn: sanitizedSnapshot.visibleDestinationIds },
+    },
+    data: { isTop: false },
+  });
+
+  if (sanitizedSnapshot.visibleDestinationIds.length > 0) {
+    await tx.destination.updateMany({
+      where: {
+        id: { in: sanitizedSnapshot.visibleDestinationIds },
+        isActive: true,
+      },
+      data: { isTop: true },
+    });
+  }
+
   await Promise.all(
     sanitizedSnapshot.destinationOrderIds.map((id, index) =>
-      tx.destination.update({
+      tx.destination.updateMany({
         where: { id },
         data: { orderIndex: index },
       })

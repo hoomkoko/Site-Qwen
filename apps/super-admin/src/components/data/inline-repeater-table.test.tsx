@@ -69,4 +69,49 @@ describe('InlineRepeaterTable', () => {
       expect.arrayContaining(['Stop title', 'Description', 'Duration', 'Type', 'Actions'])
     );
   });
+
+  it('uses the itinerary layout to group duration and type under the stop title', async () => {
+    const columns: ColumnDef[] = [
+      { key: 'title', label: 'Stop title', type: 'text' },
+      { key: 'description', label: 'Description', type: 'textarea' },
+      { key: 'duration', label: 'Duration', type: 'text' },
+      {
+        key: 'type',
+        label: 'Type',
+        type: 'select',
+        options: [{ value: 'visit', label: 'Visit' }],
+      },
+    ];
+
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root?.render(
+        <InlineRepeaterTable
+          name="itineraryEntries"
+          columns={columns}
+          layout="itinerary"
+          value={[
+            {
+              title: 'Hotel Pickup',
+              description: '',
+              duration: '30-45 min',
+              type: '',
+            },
+          ]}
+        />
+      );
+    });
+
+    const headerLabels = [...container.querySelectorAll('thead .irt-th')]
+      .map((node) => node.textContent?.trim())
+      .filter(Boolean);
+
+    expect(headerLabels).toEqual(['Stop title', 'Description']);
+    expect(container.querySelector('.irt-itinerary-title-cell')?.textContent).toContain('Duration');
+    expect(container.querySelector('.irt-itinerary-title-cell')?.textContent).toContain('Type');
+    expect(container.querySelector('.irt-itinerary-description-cell textarea')).toBeTruthy();
+  });
 });

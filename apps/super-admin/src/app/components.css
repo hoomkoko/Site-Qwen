@@ -6573,7 +6573,158 @@ body {
   color: var(--accent, hsl(210 100% 60%));
 }
 
+.irt-root[data-layout='itinerary'] .irt-table-wrap {
+  border-radius: var(--radius-lg);
+}
+
+.irt-root[data-layout='itinerary'] .irt-table {
+  min-width: 980px;
+  table-layout: fixed;
+}
+
+.irt-root[data-layout='itinerary'] .irt-th {
+  padding: 18px 18px;
+  background: var(--surface-toolbar, #f8f8f6);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.irt-root[data-layout='itinerary'] .irt-th-order,
+.irt-root[data-layout='itinerary'] .irt-th-actions {
+  width: 72px;
+}
+
+.irt-root[data-layout='itinerary'] .irt-itinerary-th-title {
+  width: 40%;
+}
+
+.irt-root[data-layout='itinerary'] .irt-itinerary-th-description {
+  width: auto;
+}
+
+.irt-itinerary-row .irt-td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line-subtle, var(--line));
+}
+
+.irt-itinerary-row:last-child .irt-td {
+  border-bottom: none;
+}
+
+.irt-itinerary-row .irt-td-order,
+.irt-itinerary-row .irt-td-actions {
+  vertical-align: middle;
+}
+
+.irt-itinerary-row .irt-td-actions {
+  text-align: center;
+}
+
+.irt-itinerary-title-cell,
+.irt-itinerary-description-cell {
+  vertical-align: top;
+}
+
+.irt-itinerary-title-stack {
+  display: grid;
+  gap: 24px;
+}
+
+.irt-itinerary-title-field {
+  min-width: 0;
+}
+
+.irt-root[data-layout='itinerary'] .irt-input,
+.irt-root[data-layout='itinerary'] .irt-select,
+.irt-root[data-layout='itinerary'] .irt-textarea {
+  border-color: var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-editor, #f7fbfd);
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.irt-root[data-layout='itinerary'] .irt-itinerary-title-field .irt-input {
+  min-height: 90px;
+  padding: 0 18px;
+}
+
+.irt-itinerary-description-cell .irt-textarea {
+  min-height: 260px;
+  padding: 18px;
+}
+
+.irt-itinerary-meta {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-content, #fff);
+}
+
+.irt-itinerary-meta-head,
+.irt-itinerary-meta-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+.irt-itinerary-meta-head {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-toolbar, #f8f8f6);
+}
+
+.irt-itinerary-meta-head span {
+  padding: 16px 30px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.irt-itinerary-meta-fields {
+  gap: 30px;
+  padding: 12px 28px 16px;
+}
+
+.irt-itinerary-meta-field {
+  min-width: 0;
+}
+
+.irt-itinerary-meta-field .irt-input,
+.irt-itinerary-meta-field .irt-select {
+  min-height: 68px;
+  padding: 0 18px;
+}
+
+.irt-root[data-layout='itinerary'] .irt-order-btns {
+  align-items: center;
+  gap: 4px;
+}
+
+.irt-root[data-layout='itinerary'] .irt-order-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  font-size: 1.15rem;
+}
+
+.irt-root[data-layout='itinerary'] .irt-remove-btn {
+  width: 54px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
 @media (max-width: 760px) {
+  .irt-root[data-layout='itinerary'] .irt-table {
+    min-width: 0;
+  }
+
   .irt-table-wrap {
     overflow: visible;
     border: none;
@@ -6670,6 +6821,51 @@ body {
   .irt-delete-confirm {
     white-space: normal;
     flex-wrap: wrap;
+  }
+
+  .irt-root[data-layout='itinerary'] .irt-itinerary-title-field .irt-input,
+  .irt-root[data-layout='itinerary'] .irt-itinerary-description-cell .irt-textarea,
+  .irt-root[data-layout='itinerary'] .irt-itinerary-meta-field .irt-input,
+  .irt-root[data-layout='itinerary'] .irt-itinerary-meta-field .irt-select {
+    min-height: 48px;
+  }
+
+  .irt-root[data-layout='itinerary'] .irt-itinerary-description-cell .irt-textarea {
+    min-height: 120px;
+  }
+
+  .irt-itinerary-title-stack {
+    gap: 12px;
+  }
+
+  .irt-itinerary-meta-head,
+  .irt-itinerary-meta-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .irt-itinerary-meta-head {
+    display: none;
+  }
+
+  .irt-itinerary-meta-fields {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .irt-itinerary-meta-field .sr-only {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 6px;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    display: block;
+    color: var(--text-secondary);
+    font-size: var(--text-helper);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: uppercase;
   }
 
   .irt-add-btn {

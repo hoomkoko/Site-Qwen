@@ -10,19 +10,74 @@ import { log } from '@/lib/logger';
 const VALID_STATUSES = ['pending', 'approved', 'rejected', 'hidden'] as const;
 type ReviewStatus = (typeof VALID_STATUSES)[number];
 
-async function recalculateTourReviewAggregate(tourId: string) {
-  const aggregate = await prisma.review.aggregate({
-    where: { tourId, status: 'approved' },
-    _avg: { overallRating: true },
-    _count: { _all: true },
-  });
+function safeReviewLog(
+  level: 'info' | 'warn' | 'error',
+  event: string,
+  extra?: Parameters<typeof log>[2]
+) {
+  try {
+    log(level, event, extra);
+  } catch {
+    // Logging must not be able to turn a completed review mutation into a 500.
+  }
+}
 
-  await prisma.tour.update({
-    where: { id: tourId },
-    data: {
-      rating: aggregate._avg.overallRating ?? 0,
-      reviewCount: aggregate._count._all,
-    },
+async function recalculateTourReviewAggregate(tourId: string, reviewId: string) {
+  try {
+    const aggregate = await prisma.review.aggregate({
+      where: { tourId, status: 'approved' },
+      _avg: { overallRating: true },
+      _count: { _all: true },
+    });
+
+    await prisma.tour.update({
+      where: { id: tourId },
+      data: {
+        rating: aggregate._avg.overallRating ?? 0,
+        reviewCount: aggregate._count._all,
+      },
+    });
+  } catch (error) {
+    safeReviewLog('error', 'ADMIN_REVIEW_AGGREGATE_SYNC_FAILED', {
+      details: { reviewId, tourId, error: String(error) },
+    });
+  }
+}
+
+async function recordReviewMutationAudit(params: {
+  req: NextRequest;
+  admin: Awaited<ReturnType<typeof requireAdminCapability>>;
+  reviewId: string;
+  before: { status: string; isFeatured: boolean };
+  updates: Prisma.ReviewUpdateInput;
+}) {
+  const ip = getClientIp(params.req);
+
+  try {
+    await logAudit({
+      userId: params.admin.id,
+      userEmail: params.admin.email ?? '',
+      action: 'UPDATE_REVIEW',
+      targetType: 'Review',
+      targetId: params.reviewId,
+      metadata: {
+        before: params.before,
+        after: params.updates,
+      },
+      ip,
+    });
+  } catch (error) {
+    safeReviewLog('error', 'ADMIN_REVIEW_AUDIT_LOG_FAILED', {
+      userId: params.admin.id,
+      ip,
+      details: { reviewId: params.reviewId, error: String(error) },
+    });
+  }
+
+  safeReviewLog('info', 'ADMIN_ACTION', {
+    userId: params.admin.id,
+    ip,
+    details: { action: 'UPDATE_REVIEW', targetId: params.reviewId, updates: params.updates },
   });
 }
 
@@ -72,25 +127,15 @@ export async function PATCH(req: NextRequest, context: { params: Promise<unknown
     });
 
     if (nextStatus && nextStatus !== review.status) {
-      await recalculateTourReviewAggregate(review.tourId);
+      await recalculateTourReviewAggregate(review.tourId, id);
     }
 
-    await logAudit({
-      userId: admin.id,
-      userEmail: admin.email ?? '',
-      action: 'UPDATE_REVIEW',
-      targetType: 'Review',
-      targetId: id,
-      metadata: {
-        before: { status: review.status, isFeatured: review.isFeatured },
-        after: updates,
-      },
-      ip: getClientIp(req),
-    });
-    log('info', 'ADMIN_ACTION', {
-      userId: admin.id,
-      ip: getClientIp(req),
-      details: { action: 'UPDATE_REVIEW', targetId: id, updates },
+    await recordReviewMutationAudit({
+      req,
+      admin,
+      reviewId: id,
+      before: { status: review.status, isFeatured: review.isFeatured },
+      updates,
     });
 
     return successResponse(updated);

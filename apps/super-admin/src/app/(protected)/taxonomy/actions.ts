@@ -20,6 +20,17 @@ function parseOptionalNumber(value: FormDataEntryValue | null) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function parseDestinationIsActive(formData: FormData) {
+  return parseOptionalText(formData.get('status')) !== 'inactive';
+}
+
+function parseDestinationIsTop(formData: FormData) {
+  const topState =
+    parseOptionalText(formData.get('topState')) ?? parseOptionalText(formData.get('visibility'));
+
+  return topState !== 'hidden' && topState !== 'not-top';
+}
+
 function buildRedirectPath(
   basePath: '/taxonomy' | '/taxonomy/categories' | '/taxonomy/destinations',
   status: 'success' | 'error',
@@ -75,6 +86,7 @@ async function syncHomepageDestinationPlacement(input: {
   const orderedIds = [...destinationResponse.destinations]
     .sort((left, right) => (left.orderIndex ?? 0) - (right.orderIndex ?? 0))
     .map((destination) => destination.id);
+  const orderedIdSet = new Set(orderedIds);
 
   const visibleIds = new Set(
     input.visibleDestinationIds ?? homepage.draftSnapshot?.visibleDestinationIds ?? []
@@ -99,7 +111,7 @@ async function syncHomepageDestinationPlacement(input: {
         ? orderedIds.filter((id) => id !== input.removeId)
         : orderedIds,
       visibleDestinationIds: [...visibleIds].filter(
-        (id) => !input.removeId || id !== input.removeId
+        (id) => orderedIdSet.has(id) && (!input.removeId || id !== input.removeId)
       ),
     }),
   });
@@ -237,23 +249,27 @@ export async function createDestinationAction(formData: FormData) {
   await requireSuperAdminSurfaceAccess('taxonomy');
   const redirectTarget = resolveTaxonomyReturn(formData, '/taxonomy/destinations', 'destinations');
 
-  const visibility =
-    parseOptionalText(formData.get('visibility')) === 'hidden' ? 'hidden' : 'visible';
+  const isActive = parseDestinationIsActive(formData);
+  const isTop = isActive && parseDestinationIsTop(formData);
 
   try {
     const created = await fetchAdminGateway<{ id: string }>('/api/destinations', {
       method: 'POST',
       body: JSON.stringify({
         name: parseOptionalText(formData.get('name')),
+        slug: parseOptionalText(formData.get('langKey')),
+        description: parseOptionalText(formData.get('description')),
         image: parseOptionalText(formData.get('image')),
         tourCount: parseOptionalText(formData.get('tourCount')),
         langKey: parseOptionalText(formData.get('langKey')),
+        isActive,
+        isTop,
         orderIndex: parseOptionalNumber(formData.get('orderIndex')) ?? 0,
       }),
     });
     await syncHomepageDestinationPlacement({
       selectedId: created.id,
-      selectedVisibility: visibility,
+      selectedVisibility: isTop ? 'visible' : 'hidden',
     });
     revalidateTaxonomySurfaces();
     redirect(
@@ -277,8 +293,8 @@ export async function updateDestinationAction(formData: FormData) {
   const redirectTarget = resolveTaxonomyReturn(formData, '/taxonomy/destinations', 'destinations');
 
   const destinationId = parseOptionalText(formData.get('destinationId'));
-  const visibility =
-    parseOptionalText(formData.get('visibility')) === 'hidden' ? 'hidden' : 'visible';
+  const isActive = parseDestinationIsActive(formData);
+  const isTop = isActive && parseDestinationIsTop(formData);
 
   if (!destinationId) {
     redirect(
@@ -297,15 +313,19 @@ export async function updateDestinationAction(formData: FormData) {
       method: 'PUT',
       body: JSON.stringify({
         name: parseOptionalText(formData.get('name')),
+        slug: parseOptionalText(formData.get('langKey')),
+        description: parseOptionalText(formData.get('description')),
         image: parseOptionalText(formData.get('image')),
         tourCount: parseOptionalText(formData.get('tourCount')),
         langKey: parseOptionalText(formData.get('langKey')),
+        isActive,
+        isTop,
         orderIndex: parseOptionalNumber(formData.get('orderIndex')) ?? 0,
       }),
     });
     await syncHomepageDestinationPlacement({
       selectedId: destinationId,
-      selectedVisibility: visibility,
+      selectedVisibility: isTop ? 'visible' : 'hidden',
     });
     revalidateTaxonomySurfaces();
   } catch (error) {

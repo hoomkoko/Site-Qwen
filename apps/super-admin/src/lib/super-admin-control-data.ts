@@ -61,9 +61,14 @@ interface LocationRecord {
 interface DestinationRecord {
   id: string;
   name: string;
+  slug?: string | null;
+  description?: string | null;
   image?: string | null;
   tourCount?: string | null;
   langKey?: string | null;
+  isActive?: boolean;
+  isTop?: boolean;
+  metadata?: Record<string, unknown> | null;
   orderIndex?: number | null;
   createdAt?: string;
   updatedAt?: string;
@@ -841,13 +846,16 @@ export async function getCategoryGovernanceData() {
 
 export async function getDestinationGovernanceData() {
   const [destinationResponse, homepageWorkspace] = await Promise.all([
-    fetchAdminGateway<DestinationsResponse>('/api/destinations?page=1&limit=200'),
+    fetchAdminGateway<DestinationsResponse>('/api/destinations?page=1&limit=200&scope=admin'),
     getHomepageMerchandisingWorkspace(),
   ]);
 
   const destinations = destinationResponse.destinations;
   const orderedIds = new Set(homepageWorkspace.homepage.draftSnapshot?.destinationOrderIds ?? []);
   const visibleIds = new Set(homepageWorkspace.homepage.draftSnapshot?.visibleDestinationIds ?? []);
+  const liveVisibleIds = new Set(
+    homepageWorkspace.homepage.liveSnapshot?.visibleDestinationIds ?? []
+  );
   const destinationsWithoutImage = destinations.filter(
     (destination) => !destination.image || destination.image.trim().length === 0
   ).length;
@@ -856,28 +864,47 @@ export async function getDestinationGovernanceData() {
     ...destination,
     image: resolveStorefrontAssetUrl(destination.image),
     slug:
-      typeof destination.langKey === 'string' && destination.langKey.trim().length > 0
-        ? destination.langKey.trim().toLowerCase()
-        : destination.name.trim().toLowerCase().replace(/\s+/g, '-'),
-    homepageVisible: visibleIds.has(destination.id),
+      typeof destination.slug === 'string' && destination.slug.trim().length > 0
+        ? destination.slug.trim().toLowerCase()
+        : typeof destination.langKey === 'string' && destination.langKey.trim().length > 0
+          ? destination.langKey.trim().toLowerCase()
+          : destination.name.trim().toLowerCase().replace(/\s+/g, '-'),
+    isActive: destination.isActive ?? true,
+    isTop: destination.isTop ?? visibleIds.has(destination.id),
+    homepageVisible:
+      (destination.isActive ?? true) && (destination.isTop ?? visibleIds.has(destination.id)),
+    homepageDraftVisible: visibleIds.has(destination.id),
+    homepageLiveVisible: liveVisibleIds.has(destination.id),
     homepageOrder:
       orderedList.findIndex((entry) => entry === destination.id) >= 0
         ? orderedList.findIndex((entry) => entry === destination.id) + 1
         : null,
     usageReferences: [
-      ...(visibleIds.has(destination.id) ? ['Homepage visible'] : []),
+      ...((destination.isActive ?? true) ? ['Active'] : ['Inactive']),
+      ...((destination.isTop ?? visibleIds.has(destination.id)) ? ['Top destination'] : []),
+      ...(visibleIds.has(destination.id) ? ['Homepage draft visible'] : []),
+      ...(liveVisibleIds.has(destination.id) ? ['Homepage live visible'] : []),
       ...(orderedIds.has(destination.id) ? ['Homepage ordered'] : []),
     ],
   }));
 
+  const activeDestinations = enrichedDestinations.filter((destination) => destination.isActive);
+  const topDestinations = enrichedDestinations.filter(
+    (destination) => destination.isActive && destination.isTop
+  );
+
   return {
-    destinations: enrichedDestinations,
+    destinations: enrichedDestinations.sort(
+      (left, right) => (left.orderIndex ?? 0) - (right.orderIndex ?? 0)
+    ),
     orderedIds,
     visibleIds,
     summary: {
       total: destinations.length,
+      active: activeDestinations.length,
+      inactive: enrichedDestinations.length - activeDestinations.length,
       ordered: orderedIds.size,
-      visible: visibleIds.size,
+      visible: topDestinations.length,
       missingImage: destinationsWithoutImage,
     },
   };

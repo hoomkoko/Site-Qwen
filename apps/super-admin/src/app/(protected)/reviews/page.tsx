@@ -47,7 +47,8 @@ async function loadReviewsWorkspace(params: {
       return error;
     }
 
-    throw error;
+    console.error('Reviews workspace failed to load', error);
+    return new AdminGatewayError('Reviews failed to load. Please try again.', 500);
   }
 }
 

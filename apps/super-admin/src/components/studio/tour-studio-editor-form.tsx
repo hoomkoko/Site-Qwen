@@ -1049,6 +1049,7 @@ export function TourStudioEditorForm({
               label="Itinerary"
               columns={itineraryColumns}
               value={itineraryRows}
+              layout="itinerary"
               emptyMessage="No itinerary stops configured."
               hint="Step-by-step route and activity breakdown."
               onChange={(rows) => {

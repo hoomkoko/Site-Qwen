@@ -1,8 +1,18 @@
 import type { AdminGatewayErrorResponse } from '@sealand/admin-sdk';
-import { createHmac, randomBytes } from 'crypto';
 
 const CSRF_COOKIE_NAME = 'csrf_token';
 const CSRF_HEADER_NAME = 'x-csrf-token';
+const CSRF_EXCLUDE_PATHS = [
+  '/api/payments/callback',
+  '/api/cron/cleanup',
+  '/api/cron/emails',
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/verify-email',
+  '/api/auth/csrf',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+];
 
 export class AdminGatewayError extends Error {
   status: number;
@@ -106,21 +116,62 @@ function isMutationMethod(method: string | null | undefined) {
   return method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
 }
 
-function createCsrfToken() {
-  const secret = process.env.CSRF_SECRET ?? process.env.JWT_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new AdminGatewayError('The storefront CSRF secret is not configured.', 500);
+function isCsrfExcludedPath(path: string) {
+  const pathname = path.split('?')[0] || path;
+  return CSRF_EXCLUDE_PATHS.some((excludedPath) => pathname.startsWith(excludedPath));
+}
+
+function upsertCookieValue(cookieHeader: string | null, name: string, value: string) {
+  const nextCookie = `${name}=${value}`;
+  const existingCookies =
+    cookieHeader
+      ?.split(';')
+      .map((cookie) => cookie.trim())
+      .filter((cookie) => cookie.length > 0 && !cookie.startsWith(`${name}=`)) ?? [];
+
+  return [...existingCookies, nextCookie].join('; ');
+}
+
+async function fetchStorefrontCsrfToken(baseUrl: string, forwardedCookies: string | null) {
+  let response: Response;
+
+  try {
+    response = await fetch(`${baseUrl}/api/auth/csrf`, {
+      headers: {
+        accept: 'application/json',
+        ...(forwardedCookies ? { cookie: forwardedCookies } : {}),
+      },
+      cache: 'no-store',
+    });
+  } catch {
+    throw new AdminGatewayError('The storefront CSRF token endpoint is unavailable.', 503);
   }
 
-  const nonce = randomBytes(32).toString('base64url');
-  const signature = createHmac('sha256', secret).update(nonce).digest('base64url');
-  return `${nonce}.${signature}`;
+  if (!response.ok) {
+    throw new AdminGatewayError(
+      'The storefront CSRF token endpoint rejected the request.',
+      response.status
+    );
+  }
+
+  const payload = (await response.json().catch(() => null)) as { csrfToken?: unknown } | null;
+  const csrfToken = typeof payload?.csrfToken === 'string' ? payload.csrfToken : null;
+
+  if (!csrfToken) {
+    throw new AdminGatewayError(
+      'The storefront CSRF token endpoint returned an invalid token.',
+      502
+    );
+  }
+
+  return csrfToken;
 }
 
 export async function fetchAdminGateway<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   const isFormDataBody = typeof FormData !== 'undefined' && init?.body instanceof FormData;
   const method = (init?.method ?? 'GET').toUpperCase();
+  const baseUrl = getAdminGatewayBaseUrl();
 
   if (!headers.has('accept')) {
     headers.set('accept', 'application/json');
@@ -132,30 +183,20 @@ export async function fetchAdminGateway<T>(path: string, init?: RequestInit): Pr
 
   const forwardedCookies = await buildForwardedCookieHeader();
   const needsCsrf = isMutationMethod(method);
-  const existingCsrfCookieMatch = forwardedCookies?.match(
-    new RegExp(`(?:^|;\\s*)${CSRF_COOKIE_NAME}=([^;]+)`)
-  );
-  const csrfToken = existingCsrfCookieMatch?.[1] ?? (needsCsrf ? createCsrfToken() : null);
+  const needsStorefrontCsrf = needsCsrf && !isCsrfExcludedPath(path);
 
-  if (forwardedCookies) {
-    headers.set(
-      'cookie',
-      csrfToken && !existingCsrfCookieMatch
-        ? `${forwardedCookies}; ${CSRF_COOKIE_NAME}=${csrfToken}`
-        : forwardedCookies
-    );
-  } else if (csrfToken) {
-    headers.set('cookie', `${CSRF_COOKIE_NAME}=${csrfToken}`);
-  }
-
-  if (csrfToken && needsCsrf && !headers.has(CSRF_HEADER_NAME)) {
+  if (needsStorefrontCsrf) {
+    const csrfToken = await fetchStorefrontCsrfToken(baseUrl, forwardedCookies);
+    headers.set('cookie', upsertCookieValue(forwardedCookies, CSRF_COOKIE_NAME, csrfToken));
     headers.set(CSRF_HEADER_NAME, csrfToken);
+  } else if (forwardedCookies) {
+    headers.set('cookie', forwardedCookies);
   }
 
   let response: Response;
 
   try {
-    response = await fetch(`${getAdminGatewayBaseUrl()}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       ...init,
       headers,
       cache: 'no-store',

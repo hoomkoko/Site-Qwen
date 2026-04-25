@@ -154,10 +154,15 @@ export type LocationsListResponse = ApiLocation[] | { locations: ApiLocation[] }
 export interface ApiDestination {
   id: string;
   name: string;
+  slug?: string | null;
+  description?: string | null;
   image?: string | null;
   orderIndex?: number;
   tourCount?: string | number | null;
   langKey?: string | null;
+  isActive?: boolean;
+  isTop?: boolean;
+  metadata?: Record<string, unknown> | null;
   createdAt?: string;
   updatedAt?: string;
 }
