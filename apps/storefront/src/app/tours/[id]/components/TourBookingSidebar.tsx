@@ -318,7 +318,7 @@ export function TourBookingSidebar({
 
         <button
           type="button"
-          className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-lg py-3 text-base font-bold text-white shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+          className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-lg py-3 text-base font-bold !text-white shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-70"
           disabled={availabilityChecking}
           onClick={onAvailabilityCheck}
         >

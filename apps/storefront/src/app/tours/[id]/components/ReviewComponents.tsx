@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { Plus, ThumbsUp, X } from 'lucide-react';
+import { Plus, Star, ThumbsUp, X } from 'lucide-react';
 import { RenderStars } from './pdpUtils';
 import { reviewsApi } from '@/lib/api-client';
 import { toast } from '@/components/Toast';
@@ -273,6 +273,7 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
     text: '',
     previews: [],
   });
+  const [hoveredRating, setHoveredRating] = useState<number | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const uiText = (key: string, fallback: string) => {
@@ -356,22 +357,44 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
         {uiText('write_review', 'Write a review')}
       </h4>
       <div className="mb-4">
-        <div className="flex items-center gap-3">
-          <label htmlFor="review-rating" className="text-foreground text-sm font-semibold">
+        <div className="flex flex-col gap-2 sm:grid sm:grid-cols-[minmax(120px,160px)_minmax(0,1fr)] sm:items-center">
+          <span id="review-rating-label" className="text-foreground text-sm font-semibold">
             {uiText('overall_rating', 'Overall')}
-          </label>
-          <select
-            id="review-rating"
-            value={form.rating}
-            onChange={(e) => setForm((p) => ({ ...p, rating: Number(e.target.value) }))}
-            className="border-border focus:ring-marine/30 rounded-lg border px-3 py-2 text-sm font-semibold outline-none focus:ring-2"
+          </span>
+          <div
+            role="radiogroup"
+            aria-labelledby="review-rating-label"
+            className="flex flex-wrap items-center gap-2"
+            onMouseLeave={() => setHoveredRating(null)}
           >
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={n}>
-                {n} stars
-              </option>
-            ))}
-          </select>
+            {[1, 2, 3, 4, 5].map((score) => {
+              const activeRating = hoveredRating ?? form.rating;
+              const selected = form.rating === score;
+
+              return (
+                <button
+                  key={score}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={`${score} ${score === 1 ? 'star' : 'stars'}`}
+                  onMouseEnter={() => setHoveredRating(score)}
+                  onClick={() => setForm((p) => ({ ...p, rating: score }))}
+                  className="text-muted-foreground focus-visible:ring-marine/30 inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:text-amber-500 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <Star
+                    size={28}
+                    strokeWidth={2}
+                    className={activeRating >= score ? 'text-amber-500' : 'text-slate-300'}
+                    fill={activeRating >= score ? 'currentColor' : 'none'}
+                  />
+                </button>
+              );
+            })}
+            <span className="text-muted-foreground ml-1 text-sm font-semibold">
+              {form.rating}/5
+            </span>
+          </div>
         </div>
       </div>
       <div className="mb-4">
@@ -426,7 +449,7 @@ export function ReviewComposer({ tourId, onSubmitted, t }: ReviewComposerProps) 
       <button
         type="submit"
         disabled={submitting}
-        className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-lg px-6 py-3 text-base font-bold text-white shadow-md transition-colors disabled:opacity-50"
+        className="bg-marine hover:bg-marine/90 mt-4 w-full rounded-lg px-6 py-3 text-base font-bold !text-white shadow-md transition-colors disabled:opacity-50"
       >
         {submitting
           ? uiText('submitting', 'Submitting...')

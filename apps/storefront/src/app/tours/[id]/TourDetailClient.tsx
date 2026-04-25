@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useI18n } from '@/context/I18nContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCart } from '@/context/CartContext';
@@ -402,6 +403,7 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [faqsOpen, setFaqsOpen] = useState(false);
 
   // Map state
   const [loadedItineraryMapKey, setLoadedItineraryMapKey] = useState<string | null>(null);
@@ -795,15 +797,32 @@ export default function TourDetailClient({ initialTour }: TourDetailClientProps)
       )}
 
       {sp.faqs && (
-        <TourSectionShell id="faqs" title={uiText('faqs', 'FAQs')}>
-          <div className="max-w-[760px] space-y-5">
-            {vm.policyFaqs.map((item) => (
-              <article key={item.q}>
-                <h3 className="text-foreground m-0 mb-2 text-sm font-black">{item.q}</h3>
-                <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
-              </article>
-            ))}
-          </div>
+        <TourSectionShell
+          id="faqs"
+          title={uiText('faqs', 'FAQs')}
+          action={
+            <button
+              type="button"
+              aria-controls="tour-faqs-panel"
+              aria-expanded={faqsOpen}
+              aria-label={faqsOpen ? 'Hide FAQ options' : 'Show FAQ options'}
+              onClick={() => setFaqsOpen((open) => !open)}
+              className="border-border text-foreground hover:border-marine hover:text-marine inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white transition-colors"
+            >
+              {faqsOpen ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+            </button>
+          }
+        >
+          {faqsOpen && (
+            <div id="tour-faqs-panel" className="max-w-[760px] space-y-5">
+              {vm.policyFaqs.map((item) => (
+                <article key={item.q}>
+                  <h3 className="text-foreground m-0 mb-2 text-sm font-black">{item.q}</h3>
+                  <p className="m-0 text-sm leading-relaxed text-[var(--text-body)]">{item.a}</p>
+                </article>
+              ))}
+            </div>
+          )}
         </TourSectionShell>
       )}
     </>
