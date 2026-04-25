@@ -13,10 +13,13 @@ export default function ProtectedError({
     console.error('Super admin protected route error', error);
   }, [error]);
 
+  const fallbackMessage = 'A protected SeaLand admin page failed while loading.';
   const message =
-    typeof error?.message === 'string' && error.message.trim().length > 0
-      ? error.message
-      : 'A protected SeaLand admin page failed while loading.';
+    process.env.NODE_ENV === 'production'
+      ? fallbackMessage
+      : typeof error?.message === 'string' && error.message.trim().length > 0
+        ? error.message
+        : fallbackMessage;
 
   return (
     <div className="control-error-shell">

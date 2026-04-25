@@ -35,6 +35,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.2.2",
+    "axe-core": "^4.11.3",
     "eslint": "^9",
     "eslint-config-next": "16.2.3",
     "eslint-plugin-jsx-a11y": "^6.10.2",

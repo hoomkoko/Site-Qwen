@@ -7,6 +7,11 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const message =
+    process.env.NODE_ENV === 'production'
+      ? 'Something went wrong. Please try again.'
+      : error.message || 'Something went wrong. Please try again.';
+
   return (
     <div
       style={{
@@ -21,7 +26,7 @@ export default function Error({
         <h2 style={{ fontSize: '1.5rem', color: '#1e293b', marginBottom: '1rem' }}>
           Something went wrong
         </h2>
-        <p style={{ color: '#64748b', marginBottom: '1rem' }}>{error.message}</p>
+        <p style={{ color: '#64748b', marginBottom: '1rem' }}>{message}</p>
         {error.digest && (
           <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Error ID: {error.digest}</p>
         )}

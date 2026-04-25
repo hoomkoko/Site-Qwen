@@ -7,6 +7,11 @@ export default function ProfileError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const message =
+    process.env.NODE_ENV === 'production'
+      ? 'Profil bilgilerinizi getirirken bir hata oluştu.'
+      : error.message || 'Profil bilgilerinizi getirirken bir hata oluştu.';
+
   return (
     <div
       style={{
@@ -21,9 +26,7 @@ export default function ProfileError({
         <h2 style={{ fontSize: '1.5rem', color: '#1e293b', marginBottom: '1rem' }}>
           Profil yüklenemedi
         </h2>
-        <p style={{ color: '#64748b', marginBottom: '1rem' }}>
-          {error.message || 'Profil bilgilerinizi getirirken bir hata oluştu.'}
-        </p>
+        <p style={{ color: '#64748b', marginBottom: '1rem' }}>{message}</p>
         {error.digest && (
           <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Hata Kodu: {error.digest}</p>
         )}

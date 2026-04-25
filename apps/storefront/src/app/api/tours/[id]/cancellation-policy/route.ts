@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
@@ -31,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 // POST /api/tours/[id]/cancellation-policy — admin only
 export async function POST(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('tours:write');
     const { id: tourId } = await params;
 
     const tour = await prisma.tour.findUnique({ where: { id: tourId }, select: { id: true } });
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 // PUT /api/tours/[id]/cancellation-policy — admin only
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('tours:write');
     const { id: tourId } = await params;
 
     const body = await safeJsonParse(req);
@@ -105,7 +105,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
 // DELETE /api/tours/[id]/cancellation-policy — admin only
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('tours:write');
     const { id: tourId } = await params;
 
     const policy = await prisma.cancellationPolicy.findUnique({ where: { tourId } });

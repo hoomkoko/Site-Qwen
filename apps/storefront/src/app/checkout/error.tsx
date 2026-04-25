@@ -9,6 +9,11 @@ export default function CheckoutError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const message =
+    process.env.NODE_ENV === 'production'
+      ? 'Ödeme sayfası yüklenirken bir hata oluştu. Ödemeniz alınmadı.'
+      : error.message || 'Ödeme sayfası yüklenirken bir hata oluştu. Ödemeniz alınmadı.';
+
   return (
     <div
       style={{
@@ -23,9 +28,7 @@ export default function CheckoutError({
         <h2 style={{ fontSize: '1.5rem', color: '#1e293b', marginBottom: '1rem' }}>
           Ödeme işlemi başarısız
         </h2>
-        <p style={{ color: '#64748b', marginBottom: '1rem' }}>
-          {error.message || 'Ödeme sayfası yüklenirken bir hata oluştu. Ödemeniz alınmadı.'}
-        </p>
+        <p style={{ color: '#64748b', marginBottom: '1rem' }}>{message}</p>
         {error.digest && (
           <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Hata Kodu: {error.digest}</p>
         )}

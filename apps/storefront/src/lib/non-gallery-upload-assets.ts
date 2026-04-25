@@ -18,7 +18,20 @@ function normalizeUploadPath(url: string) {
 
   const [pathOnly] = trimmed.split(/[?#]/, 1);
   const relativePath = pathOnly.slice(UPLOAD_PREFIX.length).replace(/^\/+/, '');
-  return relativePath.replace(/[\\/]+/g, '/');
+  if (relativePath.includes('\\')) {
+    return '';
+  }
+
+  const normalized = relativePath.replace(/[\\/]+/g, '/');
+
+  if (
+    normalized.startsWith('/') ||
+    normalized.split('/').some((segment) => segment === '..' || segment === '')
+  ) {
+    return '';
+  }
+
+  return normalized;
 }
 
 async function uploadPathExists(relativePath: string) {
@@ -44,9 +57,10 @@ export async function sanitizeLocalUploadAssetUrl(url: string | null | undefined
     return '';
   }
 
+  const isLocalUpload = normalized.startsWith(UPLOAD_PREFIX);
   const relativePath = normalizeUploadPath(normalized);
   if (!relativePath) {
-    return normalized;
+    return isLocalUpload ? '' : normalized;
   }
 
   return (await uploadPathExists(relativePath)) ? normalized : '';

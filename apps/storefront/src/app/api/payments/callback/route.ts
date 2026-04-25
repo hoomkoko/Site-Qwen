@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
 
       if (Math.abs(returnedPrice - expectedTotal) > 0.01) {
         log('error', 'CALLBACK_PRICE_MISMATCH', {
-          details: { returnedPrice, expectedTotal, bookingIds, token },
+          details: { returnedPrice, expectedTotal, bookingIds },
         });
         const response = NextResponse.redirect(
           new URL('/checkout/failure?reason=price_mismatch', baseUrl)
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       // Idempotency: if all bookings already PAID, this is a duplicate callback
       if (newlyPaidBookings.length === 0) {
         log('warn', 'CALLBACK_DUPLICATE', {
-          details: { bookingIds, token, message: 'All bookings already PAID, skipping' },
+          details: { bookingIds, message: 'All bookings already PAID, skipping' },
         });
         const response = NextResponse.redirect(
           new URL(`/checkout/success?bookingIds=${bookingIds.join(',')}`, baseUrl)
@@ -269,7 +269,7 @@ export async function POST(req: NextRequest) {
       }
 
       log('info', 'PAYMENT_SUCCESS', {
-        details: { bookingIds, paymentId: result.paymentId, token },
+        details: { bookingIds, paymentId: result.paymentId },
       });
 
       const response = NextResponse.redirect(
@@ -304,7 +304,7 @@ export async function POST(req: NextRequest) {
 
     const reason = (result.errorMessage as string) || 'payment_failed';
     log('warn', 'PAYMENT_FAILED', {
-      details: { bookingIds, reason, token },
+      details: { bookingIds, reason },
     });
 
     const response = NextResponse.redirect(

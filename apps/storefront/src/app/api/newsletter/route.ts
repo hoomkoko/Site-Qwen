@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, parsePagination, safeJsonParse } from '@/lib/api-utils';
 import { newsletterSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
@@ -9,7 +9,7 @@ import { log } from '@/lib/logger';
 // GET /api/newsletter — admin: list subscribers
 export async function GET(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('newsletter:read');
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
 
     const [subscribers, total] = await Promise.all([

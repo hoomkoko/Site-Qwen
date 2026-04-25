@@ -7,6 +7,11 @@ export interface PageErrorProps {
 }
 
 export function PageError({ error, reset, surface }: PageErrorProps) {
+  const message =
+    process.env.NODE_ENV === 'production'
+      ? 'An unexpected error occurred. Please try again.'
+      : error.message || 'An unexpected error occurred. Please try again.';
+
   return (
     <div className="control-page-error" role="alert">
       <div className="control-page-error-icon" aria-hidden="true">
@@ -15,9 +20,7 @@ export function PageError({ error, reset, surface }: PageErrorProps) {
       <h2 className="control-page-error-title">
         {surface ? `${surface} failed to load` : 'Something went wrong'}
       </h2>
-      <p className="control-page-error-message">
-        {error.message || 'An unexpected error occurred. Please try again.'}
-      </p>
+      <p className="control-page-error-message">{message}</p>
       {error.digest && <p className="control-page-error-digest">Error ID: {error.digest}</p>}
       <button
         type="button"

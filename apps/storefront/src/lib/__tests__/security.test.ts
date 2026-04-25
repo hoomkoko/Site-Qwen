@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 // ─── Tests for pure functions (no Prisma needed) ─────────────────────────────
 
@@ -37,6 +37,22 @@ describe('sanitizeHtml', () => {
   it('strips data attributes', () => {
     const result = sanitizeHtml('<div data-evil="payload">content</div>');
     expect(result).not.toContain('data-evil');
+  });
+
+  it('strips styling and target attributes from rich text', () => {
+    const result = sanitizeHtml(
+      '<p id="x" class="hero" style="color:red"><a href="/tours" target="_blank">Tours</a></p>'
+    );
+    expect(result).not.toContain(' id=');
+    expect(result).not.toContain(' class=');
+    expect(result).not.toContain(' style=');
+    expect(result).not.toContain(' target=');
+    expect(result).toContain('href="/tours"');
+  });
+
+  it('strips unsafe javascript URLs', () => {
+    const result = sanitizeHtml('<a href="javascript:alert(1)">Bad link</a>');
+    expect(result).not.toContain('javascript:');
   });
 });
 

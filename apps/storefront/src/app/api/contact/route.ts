@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, parsePagination, safeJsonParse } from '@/lib/api-utils';
 import { contactSchema, validateBody } from '@/lib/validations';
 import { sendContactNotification } from '@/lib/email';
@@ -11,7 +11,7 @@ import { log } from '@/lib/logger';
 // GET /api/contact — admin: list messages
 export async function GET(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('messages:manage');
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
     const unreadOnly = req.nextUrl.searchParams.get('unread') === 'true';
 

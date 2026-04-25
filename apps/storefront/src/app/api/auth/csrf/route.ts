@@ -4,7 +4,7 @@ import { generateCsrfToken, CSRF_COOKIE } from '@/lib/csrf';
 // GET /api/auth/csrf — returns a CSRF token and sets the cookie
 // Call this on app bootstrap if no csrf_token cookie is present
 export async function GET() {
-  const token = generateCsrfToken();
+  const token = await generateCsrfToken();
   const res = NextResponse.json({ csrfToken: token });
 
   res.cookies.set(CSRF_COOKIE, token, {

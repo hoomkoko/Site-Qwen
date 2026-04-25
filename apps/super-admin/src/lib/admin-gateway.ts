@@ -1,5 +1,5 @@
 import type { AdminGatewayErrorResponse } from '@sealand/admin-sdk';
-import { randomBytes } from 'crypto';
+import { createHmac, randomBytes } from 'crypto';
 
 const CSRF_COOKIE_NAME = 'csrf_token';
 const CSRF_HEADER_NAME = 'x-csrf-token';
@@ -107,7 +107,14 @@ function isMutationMethod(method: string | null | undefined) {
 }
 
 function createCsrfToken() {
-  return randomBytes(32).toString('hex');
+  const secret = process.env.CSRF_SECRET ?? process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new AdminGatewayError('The storefront CSRF secret is not configured.', 500);
+  }
+
+  const nonce = randomBytes(32).toString('base64url');
+  const signature = createHmac('sha256', secret).update(nonce).digest('base64url');
+  return `${nonce}.${signature}`;
 }
 
 export async function fetchAdminGateway<T>(path: string, init?: RequestInit): Promise<T> {
@@ -159,10 +166,14 @@ export async function fetchAdminGateway<T>(path: string, init?: RequestInit): Pr
 
   let payload: unknown = null;
 
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
+  if (response.status !== 204) {
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      payload = await response.json().catch(() => null);
+    } else {
+      const text = await response.text().catch(() => '');
+      payload = text ? { error: text } : null;
+    }
   }
 
   if (!response.ok) {

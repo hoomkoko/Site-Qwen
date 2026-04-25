@@ -6,12 +6,12 @@ import { hiddenTourOptionStatuses } from '@sealand/catalog-types';
 import {
   errorResponse,
   successResponse,
-  parsePagination,
   logApiTrace,
   startRequestTrace,
   withTraceHeaders,
 } from '@/lib/api-utils';
 import { log } from '@/lib/logger';
+import { tourFilterSchema, validateQuery } from '@/lib/validations';
 
 // Full select — used for fields=full (default)
 const publicTourSelect = {
@@ -129,51 +129,48 @@ const lightTourSelect = {
 export async function GET(req: NextRequest) {
   const trace = startRequestTrace(req, '/api/tours');
   try {
-    const sp = req.nextUrl.searchParams;
-    const { page, limit, skip } = parsePagination(sp);
+    const queryValidation = validateQuery(tourFilterSchema, req.nextUrl.searchParams);
+    if (!queryValidation.success) return withTraceHeaders(queryValidation.response, trace);
 
-    // Filters
-    const category = sp.get('category');
-    const location = sp.get('location');
-    const search = sp.get('search');
-    const minPrice = sp.get('minPrice');
-    const maxPrice = sp.get('maxPrice');
-    const minDuration = sp.get('minDuration');
-    const maxDuration = sp.get('maxDuration');
-    const minRating = sp.get('minRating');
-    const dateFrom = sp.get('dateFrom');
-    const dateTo = sp.get('dateTo');
-    const sort = sp.get('sort'); // price_asc, price_desc, rating, newest, most_booked
-    const fields = sp.get('fields'); // light | full
-    const cursor = sp.get('cursor'); // cursor-based pagination
+    const {
+      page,
+      limit,
+      category,
+      location,
+      search,
+      minPrice,
+      maxPrice,
+      minDuration,
+      maxDuration,
+      minRating,
+      dateFrom,
+      dateTo,
+      sort,
+      fields,
+      cursor,
+    } = queryValidation.data;
+    const skip = (page - 1) * limit;
 
-    const where: Record<string, unknown> = { status: 'active' };
+    const where: Prisma.TourWhereInput = { status: 'active' };
     if (category) where.category = { slug: category };
     if (location) where.location = { slug: location };
-    // Full-text search is handled separately via rawQuery below
-    if (!search) {
-      // non-search filters applied to standard Prisma query
-    }
-    if (minPrice || maxPrice) {
+    if (minPrice !== undefined || maxPrice !== undefined) {
       where.price = {
-        ...(minPrice ? { gte: parseFloat(minPrice) } : {}),
-        ...(maxPrice ? { lte: parseFloat(maxPrice) } : {}),
+        ...(minPrice !== undefined ? { gte: minPrice } : {}),
+        ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
       };
     }
-    if (minDuration || maxDuration) {
+    if (minDuration !== undefined || maxDuration !== undefined) {
       where.durationHours = {
-        ...(minDuration ? { gte: parseFloat(minDuration) } : {}),
-        ...(maxDuration ? { lte: parseFloat(maxDuration) } : {}),
+        ...(minDuration !== undefined ? { gte: minDuration } : {}),
+        ...(maxDuration !== undefined ? { lte: maxDuration } : {}),
       };
     }
-    if (minRating) {
-      const mr = parseFloat(minRating);
-      if (!isNaN(mr) && mr >= 0 && mr <= 5) where.rating = { gte: mr };
-    }
+    if (minRating !== undefined) where.rating = { gte: minRating };
     if (dateFrom) where.endDate = { gte: new Date(dateFrom) };
     if (dateTo) where.startDate = { lte: new Date(dateTo) };
 
-    let orderBy: Record<string, string> = { createdAt: 'desc' };
+    let orderBy: Prisma.TourOrderByWithRelationInput = { createdAt: 'desc' };
     if (sort === 'price_asc') orderBy = { price: 'asc' };
     else if (sort === 'price_desc') orderBy = { price: 'desc' };
     else if (sort === 'rating') orderBy = { rating: 'desc' };
@@ -186,55 +183,55 @@ export async function GET(req: NextRequest) {
     if (search && search.trim().length > 0) {
       const searchTerm = search.trim();
 
-      // Build additional filter conditions for the raw SQL
-      const conditions: string[] = [`status = 'active'`];
-      const sqlParams: unknown[] = [searchTerm];
-      let paramIdx = 2;
+      const conditions: Prisma.Sql[] = [Prisma.sql`status = 'active'`];
 
       if (category) {
         conditions.push(
-          `"categoryId" IN (SELECT id FROM "TourCategory" WHERE slug = $${paramIdx})`
+          Prisma.sql`"categoryId" IN (SELECT id FROM "TourCategory" WHERE slug = ${category})`
         );
-        sqlParams.push(category);
-        paramIdx++;
       }
       if (location) {
         conditions.push(
-          `"locationId" IN (SELECT id FROM "TourLocation" WHERE slug = $${paramIdx})`
+          Prisma.sql`"locationId" IN (SELECT id FROM "TourLocation" WHERE slug = ${location})`
         );
-        sqlParams.push(location);
-        paramIdx++;
       }
-      if (minPrice) {
-        conditions.push(`price >= $${paramIdx}`);
-        sqlParams.push(parseFloat(minPrice));
-        paramIdx++;
+      if (minPrice !== undefined) {
+        conditions.push(Prisma.sql`price >= ${minPrice}`);
       }
-      if (maxPrice) {
-        conditions.push(`price <= $${paramIdx}`);
-        sqlParams.push(parseFloat(maxPrice));
-        paramIdx++;
+      if (maxPrice !== undefined) {
+        conditions.push(Prisma.sql`price <= ${maxPrice}`);
       }
-
-      const whereClause = conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
+      if (minDuration !== undefined) {
+        conditions.push(Prisma.sql`"durationHours" >= ${minDuration}`);
+      }
+      if (maxDuration !== undefined) {
+        conditions.push(Prisma.sql`"durationHours" <= ${maxDuration}`);
+      }
+      if (minRating !== undefined) {
+        conditions.push(Prisma.sql`rating >= ${minRating}`);
+      }
+      if (dateFrom) {
+        conditions.push(Prisma.sql`"endDate" >= ${new Date(dateFrom)}`);
+      }
+      if (dateTo) {
+        conditions.push(Prisma.sql`"startDate" <= ${new Date(dateTo)}`);
+      }
 
       // Count matching tours for pagination
-      const countRows = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
-        `SELECT COUNT(*) as count FROM "Tour"
-         WHERE search_vector @@ plainto_tsquery('simple', $1) ${whereClause}`,
-        ...sqlParams
+      const countRows = await prisma.$queryRaw<{ count: bigint }[]>(
+        Prisma.sql`SELECT COUNT(*)::bigint AS count FROM "Tour"
+          WHERE search_vector @@ plainto_tsquery('simple', ${searchTerm})
+          AND ${Prisma.join(conditions, ' AND ')}`
       );
       const total = Number(countRows[0]?.count ?? 0);
 
       // Fetch IDs ordered by relevance score
-      const rawResults = await prisma.$queryRawUnsafe<{ id: string }[]>(
-        `SELECT id FROM "Tour"
-         WHERE search_vector @@ plainto_tsquery('simple', $1) ${whereClause}
-         ORDER BY ts_rank(search_vector, plainto_tsquery('simple', $1)) DESC
-         LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
-        ...sqlParams,
-        limit,
-        skip
+      const rawResults = await prisma.$queryRaw<{ id: string }[]>(
+        Prisma.sql`SELECT id FROM "Tour"
+          WHERE search_vector @@ plainto_tsquery('simple', ${searchTerm})
+          AND ${Prisma.join(conditions, ' AND ')}
+          ORDER BY ts_rank(search_vector, plainto_tsquery('simple', ${searchTerm})) DESC
+          LIMIT ${limit} OFFSET ${skip}`
       );
 
       const tourIds = rawResults.map((r) => r.id);

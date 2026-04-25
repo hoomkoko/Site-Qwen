@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
 import { processScheduledEmails, processAbandonedCartEmails } from '@/lib/email-scheduler';
 import { completeAdminJobRun, failAdminJobRun, startAdminJobRun } from '@/lib/admin-job-runs';
@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   let jobRunId: string | null = null;
 
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('settings:manage');
     const jobRun = await startAdminJobRun('process-emails', admin, '/api/admin/process-emails');
     jobRunId = jobRun.id;
 

@@ -1,8 +1,14 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
-import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  successResponse,
+  logAudit,
+  getClientIp,
+  safeJsonParse,
+} from '@/lib/api-utils';
 import { log } from '@/lib/logger';
 
 type Params = { params: Promise<{ id: string }> };
@@ -10,9 +16,10 @@ type Params = { params: Promise<{ id: string }> };
 // PUT /api/contact/[id] — admin: mark as read
 export async function PUT(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('messages:manage');
     const { id } = await params;
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const existing = await prisma.contactMessage.findUnique({ where: { id } });
     if (!existing) return errorResponse('Message not found', 404);
@@ -38,7 +45,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
 // DELETE /api/contact/[id] — admin
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('messages:manage');
     const { id } = await params;
 
     const existing = await prisma.contactMessage.findUnique({ where: { id } });

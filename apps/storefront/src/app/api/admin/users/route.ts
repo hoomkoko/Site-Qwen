@@ -1,7 +1,8 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
+import { randomBytes } from 'crypto';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError, hashPassword } from '@/lib/auth';
+import { requireAdminCapability, AuthError, hashPassword } from '@/lib/auth';
 import {
   errorResponse,
   isDatabaseUnavailableError,
@@ -9,10 +10,20 @@ import {
   parsePagination,
   logAudit,
   getClientIp,
+  safeJsonParse,
 } from '@/lib/api-utils';
-import { adminRoleValues } from '@sealand/auth';
+import { adminRoleValues, hasAdminCapability } from '@sealand/auth';
 import { log } from '@/lib/logger';
 import { sanitizeUserUploadAvatar } from '@/lib/non-gallery-upload-assets';
+import { sendPasswordResetEmail } from '@/lib/email';
+
+function generateTemporaryStaffPassword() {
+  return `SL-${randomBytes(18).toString('base64url')}`;
+}
+
+function generateStaffInviteToken() {
+  return randomBytes(32).toString('hex');
+}
 
 // GET /api/admin/users — admin only
 export async function GET(req: NextRequest) {
@@ -25,7 +36,7 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get('q');
 
   try {
-    await requireAdmin();
+    await requireAdminCapability('users:manage');
 
     const where: Record<string, unknown> = {};
 
@@ -128,8 +139,13 @@ export async function GET(req: NextRequest) {
 // POST /api/admin/users — create a staff user
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireAdmin();
-    const body = await req.json();
+    const admin = await requireAdminCapability('users:manage');
+    if (!hasAdminCapability(admin.role, 'roles:manage')) {
+      throw new AuthError('Forbidden', 403);
+    }
+
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const name =
       typeof body.name === 'string' && body.name.trim().length > 0 ? body.name.trim() : null;
@@ -148,19 +164,34 @@ export async function POST(req: NextRequest) {
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) return errorResponse('A user with this email already exists.', 409);
 
-    // Generate a temporary password (user must reset on first login)
-    const tempPassword = `SL-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const tempPassword = generateTemporaryStaffPassword();
     const hashedPassword = await hashPassword(tempPassword);
+    const inviteToken = generateStaffInviteToken();
+    const inviteExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    const created = await prisma.user.create({
-      data: {
-        name,
-        email,
-        role: role as Parameters<typeof prisma.user.create>[0]['data']['role'],
-        password: hashedPassword,
-      },
-      select: { id: true, name: true, email: true, role: true, createdAt: true },
+    const created = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          name,
+          email,
+          role: role as Parameters<typeof prisma.user.create>[0]['data']['role'],
+          password: hashedPassword,
+        },
+        select: { id: true, name: true, email: true, role: true, createdAt: true },
+      });
+
+      await tx.passwordReset.create({
+        data: {
+          userId: user.id,
+          token: inviteToken,
+          expiresAt: inviteExpiresAt,
+        },
+      });
+
+      return user;
     });
+
+    sendPasswordResetEmail(email, inviteToken);
 
     await logAudit({
       userId: admin.id,
@@ -178,7 +209,12 @@ export async function POST(req: NextRequest) {
     });
 
     return successResponse(
-      { ...created, tempPassword, createdAt: created.createdAt.toISOString() },
+      {
+        ...created,
+        createdAt: created.createdAt.toISOString(),
+        inviteDelivery: 'queued',
+        inviteExpiresAt: inviteExpiresAt.toISOString(),
+      },
       201
     );
   } catch (err: unknown) {

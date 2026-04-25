@@ -47,22 +47,11 @@ export function sanitizeHtml(dirty: string): string {
       'pre',
       'code',
     ],
-    ALLOWED_ATTR: [
-      'href',
-      'src',
-      'alt',
-      'title',
-      'class',
-      'id',
-      'target',
-      'rel',
-      'width',
-      'height',
-      'style',
-      'colspan',
-      'rowspan',
-    ],
+    ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'rel', 'width', 'height', 'colspan', 'rowspan'],
     ALLOW_DATA_ATTR: false,
+    ALLOW_UNKNOWN_PROTOCOLS: false,
+    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
+    FORBID_ATTR: ['style', 'class', 'id', 'target'],
   });
 }
 

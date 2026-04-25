@@ -7,6 +7,18 @@ export function getCsrfToken(): string | undefined {
   return match?.[1] || undefined;
 }
 
+async function parseResponseBody(res: Response): Promise<unknown> {
+  if (res.status === 204) return null;
+
+  const contentType = res.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    return res.json().catch(() => null);
+  }
+
+  const text = await res.text().catch(() => '');
+  return text ? { error: text } : null;
+}
+
 async function request<T = unknown>(url: string, options?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -25,7 +37,7 @@ async function request<T = unknown>(url: string, options?: RequestInit): Promise
     throw new ApiError('Network error — please check your connection', 0);
   }
 
-  const data = await res.json();
+  const data = await parseResponseBody(res);
   const requestId =
     res.headers.get('x-request-id') ||
     (data &&

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
 import {
   logAdminOperationFailure,
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   let jobRunId: string | null = null;
 
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('tours:write');
     const limitRaw = Number(req.nextUrl.searchParams.get('limit') ?? '25');
     const limit = Number.isFinite(limitRaw) ? limitRaw : 25;
 

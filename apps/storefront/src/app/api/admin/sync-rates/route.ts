@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdminCapability } from '@/lib/auth';
 import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
 import { log } from '@/lib/logger';
 import { completeAdminJobRun, failAdminJobRun, startAdminJobRun } from '@/lib/admin-job-runs';
@@ -13,7 +13,7 @@ const SUPPORTED_CURRENCIES = ['EUR', 'USD', 'TRY', 'GBP'];
 export async function POST(req: NextRequest) {
   let jobRunId: string | null = null;
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('settings:manage');
     const jobRun = await startAdminJobRun('sync-rates', admin, '/api/admin/sync-rates');
     jobRunId = jobRun.id;
 

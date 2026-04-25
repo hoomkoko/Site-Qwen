@@ -4,6 +4,16 @@ import path from 'path';
 import * as Sentry from '@sentry/nextjs';
 
 type LogLevel = 'info' | 'warn' | 'error';
+type LogExtra = {
+  userId?: string;
+  ip?: string;
+  requestId?: string;
+  method?: string;
+  route?: string;
+  statusCode?: number;
+  durationMs?: number;
+  details?: unknown;
+};
 
 interface LogEntry {
   timestamp: string;
@@ -46,6 +56,9 @@ const LOG_DIR = path.join(process.cwd(), 'logs');
 const LOG_FILE = path.join(LOG_DIR, 'app.log');
 const MAX_LOG_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_ROTATED_FILES = 5;
+const SECRET_KEYS = /token|secret|password|authorization|cookie|paymentid|iyzico|captcha/i;
+const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const PHONE_PATTERN = /(?:\+?\d[\d\s().-]{6,}\d)/g;
 
 function ensureLogDir() {
   if (!fs.existsSync(LOG_DIR)) {
@@ -53,50 +66,49 @@ function ensureLogDir() {
   }
 }
 
-function rotateIfNeeded() {
-  try {
-    if (!fs.existsSync(LOG_FILE)) return;
-    const stats = fs.statSync(LOG_FILE);
-    if (stats.size < MAX_LOG_SIZE) return;
-
-    // Shift existing rotated files: app.4.log → app.5.log, etc.
-    for (let i = MAX_ROTATED_FILES - 1; i >= 1; i--) {
-      const older = path.join(LOG_DIR, `app.${i + 1}.log`);
-      const newer = path.join(LOG_DIR, `app.${i}.log`);
-      if (fs.existsSync(newer)) {
-        if (i + 1 > MAX_ROTATED_FILES) {
-          fs.unlinkSync(newer);
-        } else {
-          fs.renameSync(newer, older);
-        }
-      }
-    }
-    // Current app.log → app.1.log
-    fs.renameSync(LOG_FILE, path.join(LOG_DIR, 'app.1.log'));
-  } catch {
-    // Rotation failure should not break logging
+export function redactLogValue(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return value
+      .replace(EMAIL_PATTERN, '[redacted-email]')
+      .replace(PHONE_PATTERN, '[redacted-phone]');
   }
+
+  if (Array.isArray(value)) {
+    return value.map(redactLogValue);
+  }
+
+  if (value instanceof Error) {
+    return {
+      name: value.name,
+      message: redactLogValue(value.message),
+    };
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+        key,
+        SECRET_KEYS.test(key) ? '[redacted]' : redactLogValue(entry),
+      ])
+    );
+  }
+
+  return value;
 }
 
-export function log(
-  level: LogLevel,
-  event: string,
-  extra?: {
-    userId?: string;
-    ip?: string;
-    requestId?: string;
-    method?: string;
-    route?: string;
-    statusCode?: number;
-    durationMs?: number;
-    details?: unknown;
-  }
-) {
+export function log(level: LogLevel, event: string, extra?: LogExtra) {
+  const redactedExtra = extra
+    ? ({
+        ...extra,
+        ip: extra.ip ? (redactLogValue(extra.ip) as string) : undefined,
+        details: redactLogValue(extra.details),
+      } satisfies LogExtra)
+    : undefined;
   const entry: LogEntry = {
     timestamp: new Date().toISOString(),
     level,
     event,
-    ...extra,
+    ...redactedExtra,
   };
 
   // Forward to Sentry
@@ -104,14 +116,14 @@ export function log(
     Sentry.captureException(
       extra?.details instanceof Error
         ? extra.details
-        : new Error(`[${event}] ${JSON.stringify(extra?.details)}`),
-      { tags: { event }, extra: { ...extra } }
+        : new Error(`[${event}] ${JSON.stringify(redactedExtra?.details)}`),
+      { tags: { event }, extra: { ...redactedExtra } }
     );
   } else if (level === 'warn') {
-    Sentry.captureMessage(`[${event}] ${JSON.stringify(extra?.details ?? '')}`, {
+    Sentry.captureMessage(`[${event}] ${JSON.stringify(redactedExtra?.details ?? '')}`, {
       level: 'warning',
       tags: { event },
-      extra: { ...extra },
+      extra: { ...redactedExtra },
     });
   }
 
@@ -122,7 +134,7 @@ export function log(
     });
   } else {
     const prefix = level === 'error' ? '❌' : level === 'warn' ? '⚠️' : 'ℹ️';
-    console.log(`${prefix} [${event}]`, extra?.details ?? '');
+    console.log(`${prefix} [${event}]`, redactedExtra?.details ?? '');
   }
 }
 

@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse } from '@/lib/api-utils';
 import { log } from '@/lib/logger';
 import { deleteUploadFile, sanitizeUploadFilename } from '@/lib/upload-storage';
@@ -10,7 +10,7 @@ type Params = { params: Promise<{ filename: string }> };
 // DELETE /api/upload/[filename] - admin: remove an orphaned upload file
 export async function DELETE(_req: NextRequest, { params }: Params) {
   try {
-    await requireAdmin();
+    await requireAdminCapability('gallery:manage');
     const { filename } = await params;
 
     const safe = sanitizeUploadFilename(filename);

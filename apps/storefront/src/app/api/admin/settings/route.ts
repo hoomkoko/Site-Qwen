@@ -1,8 +1,14 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
-import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  successResponse,
+  logAudit,
+  getClientIp,
+  safeJsonParse,
+} from '@/lib/api-utils';
 import { log } from '@/lib/logger';
 
 const ALLOWED_KEYS = [
@@ -121,7 +127,7 @@ const SETTING_DESCRIPTORS: Record<
 // GET /api/admin/settings — list all settings (admin only)
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminCapability('settings:manage');
     const [settings, history] = await Promise.all([
       prisma.siteSetting.findMany(),
       prisma.auditLog.findMany({
@@ -157,8 +163,8 @@ export async function GET() {
 // PATCH /api/admin/settings — upsert multiple settings (admin only)
 export async function PATCH(req: NextRequest) {
   try {
-    const admin = await requireAdmin();
-    const body = await req.json();
+    const admin = await requireAdminCapability('settings:manage');
+    const body = await safeJsonParse(req);
 
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return errorResponse('Body must be a key-value object', 400);

@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth, requireAdmin, AuthError } from '@/lib/auth';
+import { requireAuth, requireAdminCapability, AuthError } from '@/lib/auth';
 import {
   errorResponse,
   successResponse,
@@ -12,9 +12,8 @@ import {
 import { updateBookingSchema, validateBody } from '@/lib/validations';
 import { sendBookingStatusEmail } from '@/lib/email';
 import { log } from '@/lib/logger';
-import { hasAdminAccess } from '@sealand/auth';
+import { hasAdminCapability } from '@sealand/auth';
 import {
-  adjustOptionBookedSlotsForBooking,
   extractOptionIdFromSelection,
   validateTourOptionSelectionAvailability,
 } from '@/lib/option-availability';
@@ -36,7 +35,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     });
 
     if (!booking) return errorResponse('Booking not found', 404);
-    if (booking.userId !== user.id && !hasAdminAccess(user.role)) {
+    if (booking.userId !== user.id && !hasAdminCapability(user.role, 'bookings:read')) {
       return errorResponse('Access denied', 403);
     }
 
@@ -63,9 +62,14 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const booking = await prisma.booking.findUnique({ where: { id } });
     if (!booking) return errorResponse('Booking not found', 404);
 
-    // User can only cancel or reschedule their own; admin can update any status
-    if (!hasAdminAccess(user.role)) {
+    const isBookingOperator = hasAdminCapability(user.role, 'bookings:write');
+
+    // User can only cancel or reschedule their own; booking operators can update any status.
+    if (!isBookingOperator) {
       if (booking.userId !== user.id) return errorResponse('Access denied', 403);
+      if (paymentStatus || iyzicoToken || iyzicoPaymentId) {
+        return errorResponse('Access denied', 403);
+      }
 
       // Reschedule flow
       if (rescheduleDate) {
@@ -243,6 +247,27 @@ export async function PUT(req: NextRequest, { params }: Params) {
           },
         });
       }
+
+      const cancelled = await prisma.booking.update({
+        where: { id },
+        data: { status: 'CANCELLED' },
+        include: { tour: { select: { id: true, title: true, slug: true } } },
+      });
+
+      const bookingUser = await prisma.user.findUnique({
+        where: { id: booking.userId },
+        select: { name: true, email: true },
+      });
+      if (bookingUser?.email) {
+        sendBookingStatusEmail(
+          { name: bookingUser.name, email: bookingUser.email },
+          { title: cancelled.tour?.title ?? 'Tour' },
+          'CANCELLED',
+          id
+        );
+      }
+
+      return successResponse(cancelled);
     }
 
     const updated = await prisma.booking.update({
@@ -256,7 +281,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       include: { tour: { select: { id: true, title: true, slug: true } } },
     });
 
-    if (hasAdminAccess(user.role)) {
+    if (isBookingOperator) {
       await logAudit({
         userId: user.id,
         userEmail: user.email ?? '',
@@ -352,7 +377,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
 // DELETE /api/bookings/[id] — admin only
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('bookings:write');
     const { id } = await params;
 
     const booking = await prisma.booking.findUnique({ where: { id } });

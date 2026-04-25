@@ -24,16 +24,16 @@ import {
   calculateCheckoutQuote,
   PromoCalculationInput,
 } from '@/lib/pricing';
-import { hasAdminAccess } from '@sealand/auth';
+import { hasAdminCapability } from '@sealand/auth';
 
 // GET /api/bookings - user gets own bookings, admin gets all
 export async function GET(req: NextRequest) {
   try {
     const user = await requireAuth();
     const { page, limit, skip } = parsePagination(req.nextUrl.searchParams);
-    const isAdmin = hasAdminAccess(user.role);
+    const canReadAllBookings = hasAdminCapability(user.role, 'bookings:read');
 
-    const where = isAdmin ? {} : { userId: user.id };
+    const where = canReadAllBookings ? {} : { userId: user.id };
 
     const statusFilter = req.nextUrl.searchParams.get('status');
     if (statusFilter) {
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
         where,
         include: {
           tour: { select: { id: true, title: true, slug: true, mainImage: true, price: true } },
-          user: isAdmin ? { select: { id: true, name: true, email: true } } : false,
+          user: canReadAllBookings ? { select: { id: true, name: true, email: true } } : false,
         },
         orderBy: { createdAt: 'desc' },
         ...paginationArgs,
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
     const validation = validateBody(createCheckoutOrderSchema, body);
     if (!validation.success) return validation.response;
 
-    const { cartItems, firstName, lastName, email, phone, promoCode } = validation.data;
+    const { cartItems, firstName, lastName, email, promoCode } = validation.data;
     const user = await resolveCheckoutUser({ firstName, lastName, email });
 
     const tours = await prisma.tour.findMany({

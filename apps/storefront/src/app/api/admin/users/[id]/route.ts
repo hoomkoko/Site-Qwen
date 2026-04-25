@@ -1,8 +1,14 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
-import { errorResponse, successResponse, logAudit, getClientIp } from '@/lib/api-utils';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
+import {
+  errorResponse,
+  successResponse,
+  logAudit,
+  getClientIp,
+  safeJsonParse,
+} from '@/lib/api-utils';
 import { adminUpdateUserSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
 import { hasAdminAccess } from '@sealand/auth';
@@ -10,9 +16,10 @@ import { hasAdminAccess } from '@sealand/auth';
 // PUT /api/admin/users/[id] — admin update user role
 export async function PUT(req: NextRequest, context: { params: Promise<unknown> }) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('roles:manage');
     const { id } = (await context.params) as { id: string };
-    const body = await req.json();
+    const body = await safeJsonParse(req);
+    if (!body) return errorResponse('Invalid JSON body', 400);
 
     const validation = validateBody(adminUpdateUserSchema, body);
     if (!validation.success) return validation.response;

@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, getClientIp, logAudit, successResponse } from '@/lib/api-utils';
 import { completeAdminJobRun, failAdminJobRun, startAdminJobRun } from '@/lib/admin-job-runs';
 
@@ -32,7 +32,7 @@ async function buildSnapshot() {
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminCapability('reviews:moderate');
     return successResponse(await buildSnapshot());
   } catch (err: unknown) {
     if (err instanceof AuthError) {
@@ -46,7 +46,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   let jobRunId: string | null = null;
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminCapability('reviews:moderate');
     const jobRun = await startAdminJobRun(
       'sync-reviews',
       admin,

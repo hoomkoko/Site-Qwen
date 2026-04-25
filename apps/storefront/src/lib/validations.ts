@@ -71,8 +71,8 @@ export const tourFilterSchema = z.object({
   minDuration: z.coerce.number().nonnegative().optional(),
   maxDuration: z.coerce.number().nonnegative().optional(),
   minRating: z.coerce.number().min(0).max(5).optional(),
-  dateFrom: z.string().optional(),
-  dateTo: z.string().optional(),
+  dateFrom: z.string().date().optional(),
+  dateTo: z.string().date().optional(),
   sort: z.enum(['price_asc', 'price_desc', 'rating', 'newest', 'most_booked']).default('newest'),
   fields: z.enum(['light', 'full']).default('full'),
 });

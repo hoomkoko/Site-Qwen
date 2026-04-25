@@ -2,6 +2,18 @@ import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs';
 import path from 'path';
 
+const isDev = process.env.NODE_ENV !== 'production';
+const scriptSrc = [
+  "'self'",
+  "'unsafe-inline'",
+  ...(isDev ? ["'unsafe-eval'"] : []),
+  'https://hcaptcha.com',
+  'https://*.hcaptcha.com',
+  'https://sandbox-static.iyzipay.com',
+  'https://static.iyzipay.com',
+  'https://maps.googleapis.com',
+].join(' ');
+
 const securityHeaders = [
   { key: 'X-DNS-Prefetch-Control', value: 'on' },
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
@@ -22,10 +34,10 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-static.iyzipay.com https://static.iyzipay.com https://maps.googleapis.com",
+      `script-src ${scriptSrc}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://hcaptcha.com https://*.hcaptcha.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://flagcdn.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleusercontent.com https://img.youtube.com https://i.ytimg.com",
+      "img-src 'self' data: blob: https://sitesealandtrip.duckdns.org https://sealandtrip.com https://www.sealandtrip.com https://flagcdn.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleusercontent.com https://img.youtube.com https://i.ytimg.com",
       "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://*.sentry.io https://*.ingest.sentry.io https://maps.googleapis.com",
       "worker-src 'self' blob:",
       'frame-src https://hcaptcha.com https://*.hcaptcha.com https://sandbox-api.iyzipay.com https://api.iyzipay.com https://www.youtube.com https://www.youtube-nocookie.com https://www.instagram.com https://*.instagram.com',
@@ -57,6 +69,7 @@ const legacySeoRedirects = [
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   ...(distDir ? { distDir } : {}),
   transpilePackages: [
     '@sealand/admin-sdk',
@@ -76,7 +89,17 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2560, 3840],
     qualities: [75, 90],
-    remotePatterns: [{ protocol: 'https', hostname: '**' }],
+    remotePatterns: [
+      { protocol: 'https', hostname: 'sitesealandtrip.duckdns.org' },
+      { protocol: 'https', hostname: 'sealandtrip.com' },
+      { protocol: 'https', hostname: 'www.sealandtrip.com' },
+      { protocol: 'https', hostname: 'img.youtube.com' },
+      { protocol: 'https', hostname: 'i.ytimg.com' },
+      { protocol: 'https', hostname: 'maps.gstatic.com' },
+      { protocol: 'https', hostname: 'maps.googleapis.com' },
+      { protocol: 'https', hostname: 'flagcdn.com' },
+      { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
+    ],
   },
   async redirects() {
     // HTTP → HTTPS: second safety layer behind Traefik. Only active when

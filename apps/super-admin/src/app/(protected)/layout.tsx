@@ -6,6 +6,8 @@ import { AdminGatewayError, getAdminGatewayBaseUrl } from '@/lib/admin-gateway';
 import { requireSuperAdminSession } from '@/lib/super-admin-auth';
 
 function AdminGatewayFailure({ error }: { error: AdminGatewayError }) {
+  const isProduction = process.env.NODE_ENV === 'production';
+
   return (
     <SuperAdminTelemetryProvider>
       <DevAxeAudit />
@@ -15,11 +17,19 @@ function AdminGatewayFailure({ error }: { error: AdminGatewayError }) {
             eyebrow="Gateway"
             title="Super-admin cannot reach the storefront gateway"
             description="The protected admin shell is available, but the session check could not be completed. This prevents reviews, media, and other protected workflows from loading with a production Server Components 500."
-            meta={`${error.status} from ${getAdminGatewayBaseUrl()}`}
+            meta={
+              isProduction
+                ? `Status ${error.status}`
+                : `${error.status} from ${getAdminGatewayBaseUrl()}`
+            }
           />
           <ErrorState
             title="Gateway request failed"
-            description={error.message}
+            description={
+              isProduction
+                ? 'The storefront admin gateway could not complete this request.'
+                : error.message
+            }
             actions={
               <a className="control-secondary-link" href="/login">
                 Return to login

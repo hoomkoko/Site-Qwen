@@ -22,7 +22,7 @@ import { analyzeImageAutomation } from '@/lib/media-automation';
 import { writeUploadFile } from '@/lib/upload-storage';
 
 const MAX_IMAGE_FILE_SIZE = 25 * 1024 * 1024; // 25MB
-const MAX_VIDEO_FILE_SIZE = 250 * 1024 * 1024; // 250MB
+const MAX_VIDEO_FILE_SIZE = 100 * 1024 * 1024; // 100MB
 const GENERIC_UPLOAD_TYPES = ['', 'application/octet-stream', 'binary/octet-stream'];
 const ALLOWED_IMAGE_TYPES = [
   'image/jpeg',
@@ -181,7 +181,7 @@ export async function POST(req: NextRequest) {
     if (file.size > maxFileSize) {
       const response = errorResponse(
         mediaType === 'VIDEO'
-          ? 'File too large. Maximum 250MB allowed for videos'
+          ? 'File too large. Maximum 100MB allowed for videos'
           : 'File too large. Maximum 25MB allowed for images',
         400
       );

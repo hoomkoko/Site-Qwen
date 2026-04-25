@@ -24,8 +24,6 @@ export async function GET(req: NextRequest) {
         uptime,
         database: 'connected',
         storage: storageResult.storage,
-        uploadDirectory: storageResult.writableDirectory,
-        uploadDirectories: storageResult.directories,
         dbLatencyMs,
         timestamp: new Date().toISOString(),
       },

@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdmin, AuthError } from '@/lib/auth';
+import { requireAdminCapability, AuthError } from '@/lib/auth';
 import { errorResponse, successResponse, safeJsonParse } from '@/lib/api-utils';
 import { promoValidateSchema, validateBody } from '@/lib/validations';
 import { log } from '@/lib/logger';
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
 // GET /api/promo — admin: list all promo codes
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminCapability('settings:manage');
     const promos = await prisma.promoCode.findMany({ orderBy: { createdAt: 'desc' } });
     return successResponse(promos);
   } catch (err: unknown) {

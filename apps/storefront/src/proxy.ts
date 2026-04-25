@@ -9,6 +9,13 @@ import {
   validateCsrfToken,
 } from '@/lib/csrf';
 
+const ORIGIN_EXCLUDE_PATHS = [
+  '/api/payments/callback',
+  '/api/cron/cleanup',
+  '/api/cron/emails',
+  '/api/cron/catalog-releases',
+];
+
 let _proxyJwtSecret: Uint8Array | null = null;
 function getProxyJwtSecret(): Uint8Array {
   if (!_proxyJwtSecret) {
@@ -71,6 +78,37 @@ function isRateLimited(key: string): boolean {
   return entry.count > RATE_LIMIT;
 }
 
+function normalizeOrigin(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedMutationOrigin(req: NextRequest) {
+  const origin = normalizeOrigin(req.headers.get('origin'));
+  const refererOrigin = normalizeOrigin(req.headers.get('referer'));
+  const candidate = origin ?? refererOrigin;
+  if (!candidate) return true;
+
+  const allowed = new Set(
+    [
+      req.nextUrl.origin,
+      process.env.NEXT_PUBLIC_BASE_URL,
+      process.env.SUPER_ADMIN_ORIGIN,
+      process.env.STOREFRONT_PUBLIC_URL,
+      process.env.SEALAND_STOREFRONT_PUBLIC_URL,
+      process.env.NEXT_PUBLIC_STOREFRONT_URL,
+    ]
+      .map(normalizeOrigin)
+      .filter((value): value is string => Boolean(value))
+  );
+
+  return allowed.has(candidate);
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -99,15 +137,21 @@ export async function proxy(req: NextRequest) {
   }
 
   // ── 2. CSRF validation for API mutation routes ────────────
+  const isApiMutation = pathname.startsWith('/api/') && CSRF_PROTECTED_METHODS.has(req.method);
+
   if (
-    pathname.startsWith('/api/') &&
-    CSRF_PROTECTED_METHODS.has(req.method) &&
-    !CSRF_EXCLUDE_PATHS.some((p) => pathname.startsWith(p))
+    isApiMutation &&
+    !ORIGIN_EXCLUDE_PATHS.some((p) => pathname.startsWith(p)) &&
+    !isAllowedMutationOrigin(req)
   ) {
+    return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 });
+  }
+
+  if (isApiMutation && !CSRF_EXCLUDE_PATHS.some((p) => pathname.startsWith(p))) {
     const csrfCookie = req.cookies.get(CSRF_COOKIE)?.value;
     const csrfHeader = req.headers.get(CSRF_HEADER) ?? undefined;
 
-    if (!validateCsrfToken(csrfCookie, csrfHeader)) {
+    if (!(await validateCsrfToken(csrfCookie, csrfHeader))) {
       return NextResponse.json({ error: 'Invalid CSRF token' }, { status: 403 });
     }
   }
@@ -116,9 +160,9 @@ export async function proxy(req: NextRequest) {
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
 
   // Helper: ensure CSRF cookie exists on every response
-  function withCsrfCookie(res: NextResponse) {
+  async function withCsrfCookie(res: NextResponse) {
     if (!req.cookies.get(CSRF_COOKIE)) {
-      res.cookies.set(CSRF_COOKIE, generateCsrfToken(), {
+      res.cookies.set(CSRF_COOKIE, await generateCsrfToken(), {
         httpOnly: false,
         sameSite: 'strict',
         path: '/',

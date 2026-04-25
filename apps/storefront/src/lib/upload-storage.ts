@@ -11,11 +11,11 @@ function dedupeDirectories(paths: string[]) {
 }
 
 export function getUploadDirectoryCandidates() {
-  const cwd = normalizeDirectory(join(/* turbopackIgnore: true */ process.cwd()));
-  const candidates = [join(cwd, 'public', 'uploads')];
+  const cwd = normalizeDirectory(process.cwd());
+  const candidates = [join(/*turbopackIgnore: true*/ process.cwd(), 'public', 'uploads')];
 
   if (/[\\/]app[\\/]apps[\\/]storefront$/i.test(cwd)) {
-    candidates.push(join(cwd, '..', '..', 'public', 'uploads'));
+    candidates.push(join(/*turbopackIgnore: true*/ process.cwd(), '..', '..', 'public', 'uploads'));
   }
 
   return dedupeDirectories(candidates);
@@ -28,7 +28,9 @@ export function getPrimaryUploadDirectory() {
 export async function ensureUploadDirectories(subdirectory?: string) {
   await Promise.all(
     getUploadDirectoryCandidates().map((directory) =>
-      mkdir(subdirectory ? join(directory, subdirectory) : directory, { recursive: true })
+      mkdir(/*turbopackIgnore: true*/ subdirectory ? join(directory, subdirectory) : directory, {
+        recursive: true,
+      })
     )
   );
 }
@@ -39,6 +41,7 @@ export async function writeUploadFile(filename: string, buffer: Buffer, subdirec
   await Promise.all(
     getUploadDirectoryCandidates().map((directory) =>
       writeFile(
+        /*turbopackIgnore: true*/
         subdirectory ? join(directory, subdirectory, filename) : join(directory, filename),
         buffer
       )
@@ -53,7 +56,7 @@ export async function findExistingUploadFile(filename: string, subdirectory?: st
       : join(directory, filename);
 
     try {
-      await stat(filePath);
+      await stat(/*turbopackIgnore: true*/ filePath);
       return filePath;
     } catch {
       // Try the next candidate directory.
@@ -71,7 +74,7 @@ export async function readUploadFile(filename: string, subdirectory?: string) {
 
   return {
     filePath,
-    buffer: await readFile(filePath),
+    buffer: await readFile(/*turbopackIgnore: true*/ filePath),
   };
 }
 
@@ -79,6 +82,7 @@ export async function deleteUploadFile(filename: string, subdirectory?: string) 
   await Promise.all(
     getUploadDirectoryCandidates().map((directory) =>
       unlink(
+        /*turbopackIgnore: true*/
         subdirectory ? join(directory, subdirectory, filename) : join(directory, filename)
       ).catch(() => {
         /* already gone */
@@ -91,7 +95,7 @@ export async function getUploadDirectoryHealth() {
   const directories = await Promise.all(
     getUploadDirectoryCandidates().map(async (directory) => {
       try {
-        await access(directory, constants.R_OK | constants.W_OK);
+        await access(/*turbopackIgnore: true*/ directory, constants.R_OK | constants.W_OK);
         return { path: directory, status: 'writable' as const };
       } catch {
         return { path: directory, status: 'unavailable' as const };
