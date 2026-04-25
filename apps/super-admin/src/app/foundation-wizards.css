@@ -1027,19 +1027,28 @@
 
 .ts-tier-price-grid {
   display: grid;
-  grid-template-columns: minmax(150px, 0.8fr) minmax(150px, 1fr) auto;
-  gap: 10px 12px;
+  grid-template-columns:
+    minmax(210px, 0.92fr)
+    minmax(180px, 1fr)
+    minmax(180px, 1fr)
+    minmax(72px, auto);
+  gap: 10px 14px;
   align-items: center;
 }
 
 .ts-tier-price-grid-with-payout {
-  grid-template-columns: minmax(150px, 0.8fr) minmax(150px, 1fr) minmax(150px, 1fr) auto;
+  grid-template-columns:
+    minmax(210px, 0.92fr)
+    minmax(180px, 1fr)
+    minmax(180px, 1fr)
+    minmax(72px, auto);
 }
 
 .ts-tier-price-grid > span {
   color: var(--text-secondary);
   font-size: 0.78rem;
   font-weight: 800;
+  line-height: 1.25;
 }
 
 .ts-tier-price-row {
@@ -1056,6 +1065,13 @@
 
 .ts-money-input {
   grid-template-columns: auto minmax(0, 1fr);
+}
+
+.ts-tier-party-size > span {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-align: center;
 }
 
 .ts-money-input input {
@@ -1079,6 +1095,11 @@
   color: var(--text-secondary);
   font-size: 0.78rem;
   font-weight: 800;
+}
+
+.ts-remove-tier-button {
+  justify-self: end;
+  min-height: 38px;
 }
 
 .ts-readonly-input input,
