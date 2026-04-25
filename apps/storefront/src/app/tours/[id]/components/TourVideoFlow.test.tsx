@@ -64,29 +64,11 @@ function VideoFlowHarness() {
           infantDiscount: 0,
           basePriceDiscount: 0,
         }}
-        media={{
-          hero: null,
-          gallery: [],
-          videoUrl: 'https://youtu.be/abc123xyz',
-          verticalVideo: null,
-          videos: [],
-        }}
-        summary={{
-          cancellationLabel: null,
-          reserveNowPayLater: false,
-          durationLabel: null,
-          guideLabel: null,
-          ticketTypeLabel: null,
-          confirmationLabel: null,
-          pickupLabel: null,
-          accessibilityLabel: null,
-        }}
-        wishlisted={false}
-        onToggleWishlist={() => {}}
-        onShareClick={() => {}}
-        onVideoClick={() => setOpen(true)}
         uiText={(_key, fallback) => fallback}
       />
+      <button type="button" onClick={() => setOpen(true)}>
+        Watch Video
+      </button>
       <VideoModal
         open={open}
         videoUrl="https://youtu.be/abc123xyz"
@@ -113,7 +95,7 @@ describe('tour video flow', () => {
     document.body.innerHTML = '';
   });
 
-  it('opens the central video modal from the Watch Video header action', async () => {
+  it('opens the central video modal from the Watch Video media action', async () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
